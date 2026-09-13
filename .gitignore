@@ -1,0 +1,9 @@
+# Study notes only — course material stays local
+*.pdf
+*.apkg
+*-Transcript.txt
+Day-*-Notes.md
+
+Thumbs.db
+desktop.ini
+.DS_Store

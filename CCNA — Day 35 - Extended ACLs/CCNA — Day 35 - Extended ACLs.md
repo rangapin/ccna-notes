@@ -1,0 +1,170 @@
+# CCNA — Day 35: Extended ACLs
+
+## Editing ACLs with Sequence Numbers
+
+ACL entries have **sequence numbers**. Named ACL configuration mode allows individual entries to be removed without deleting the entire ACL.
+
+Delete one ACE:
+
+```text
+R1(config-std-nacl)# no sequence-number
+```
+
+Individual entries cannot be removed from a numbered ACL using the old global `access-list` syntax. Removing the numbered ACL from global configuration deletes the entire ACL.
+
+Resequence an ACL:
+
+```text
+R1(config)# ip access-list resequence acl-id starting-seq-num increment
+```
+
+Example:
+
+```text
+R1(config)# ip access-list resequence 10 10 10
+```
+
+---
+
+## Extended ACLs
+
+Extended ACLs can match much more specific traffic than standard ACLs.
+
+They can match:
+
+- Layer 3 protocol
+- source IPv4 address
+- destination IPv4 address
+- source TCP/UDP port
+- destination TCP/UDP port
+
+Because they can precisely identify unwanted traffic, extended ACLs should generally be placed as close to the **source** as possible so denied packets do not travel unnecessarily through the network.
+
+---
+
+## Extended ACL Numbers
+
+Extended numbered ACL ranges are:
+
+```text
+100–199
+2000–2699
+```
+
+Enter named or numbered extended ACL configuration mode:
+
+```text
+R1(config)# ip access-list extended { name | number }
+```
+
+---
+
+## Matching Protocols
+
+An extended ACL begins by specifying the protocol to match.
+
+Important IP protocol numbers include:
+
+| Protocol | IP protocol number |
+| --- | ---: |
+| ICMP | **1** |
+| TCP | **6** |
+| UDP | **17** |
+| EIGRP | **88** |
+| OSPF | **89** |
+
+`ip` can be used to match all IPv4 traffic regardless of the encapsulated protocol.
+
+---
+
+## Matching Source and Destination IP Addresses
+
+General extended ACL syntax:
+
+```text
+{ permit | deny } protocol source source-wildcard destination destination-wildcard
+```
+
+Example:
+
+```text
+deny ip 192.168.2.0 0.0.0.255 10.0.2.0 0.0.0.255
+```
+
+Use `host` for one specific address:
+
+```text
+deny tcp host 192.168.1.10 host 10.0.1.100
+```
+
+Use `any` to match all addresses:
+
+```text
+permit ip any any
+```
+
+A final explicit `permit ip any any` is often used when an ACL should deny only selected traffic and permit everything else; otherwise the **implicit deny** blocks unmatched traffic.
+
+---
+
+## Matching TCP and UDP Ports
+
+When the selected protocol is TCP or UDP, source and destination port conditions can also be specified.
+
+| Operator | Meaning |
+| --- | --- |
+| `eq number` | Equal to one port |
+| `gt number` | Greater than the port |
+| `lt number` | Less than the port |
+| `neq number` | Any port except this port |
+| `range low high` | Inclusive range of ports |
+
+Example — block HTTPS from `192.168.1.0/24` to one server:
+
+```text
+R1(config)# ip access-list extended HTTP_SRV1
+R1(config-ext-nacl)# deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 443
+R1(config-ext-nacl)# permit ip any any
+```
+
+The port condition after the destination address matches the **destination port**.
+
+Full syntax can include ports on both sides:
+
+```text
+{ permit | deny } protocol src-ip src-port dst-ip dst-port
+```
+
+---
+
+## Numbered Extended ACL Syntax
+
+A numbered extended ACE can be created directly from global configuration mode:
+
+```text
+R1(config)# access-list number { permit | deny } protocol source destination
+```
+
+Source and destination can use `host`, `any`, or an address with a wildcard mask.
+
+---
+
+## Applying and Verifying ACLs
+
+Apply an ACL to an interface:
+
+```text
+R1(config-if)# ip access-group acl { in | out }
+```
+
+Display ACL information:
+
+```text
+R1# show ip access-lists
+```
+
+View which ACLs are applied to an interface:
+
+```text
+R1# show ip interface interface-id
+```
