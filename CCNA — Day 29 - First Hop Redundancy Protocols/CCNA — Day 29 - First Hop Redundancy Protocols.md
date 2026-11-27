@@ -83,7 +83,7 @@ FHRPs are **non-preemptive by default**. If the original active router returns a
 
 HSRP elects one **active** router and one **standby** router. HSRP version 2 adds IPv6 support and supports more groups than version 1.
 
-HSRP v1 and v2 are **not compatible** on the same group; participating routers must use the same version.
+HSRP v1 and v2 are **not compatible** on the same group; participating routers must use the same version. On a mismatch, **both routers become active** and log duplicate address messages.
 
 The active router is selected by:
 
@@ -98,7 +98,9 @@ Different routers can be active for different VLANs, allowing load balancing acr
 
 ## Basic HSRP Configuration
 
-Use HSRP version 2:
+HSRP is configured **on the interface** facing the hosts (e.g. `interface g0/0`).
+
+Use HSRP version 2 (applies to all groups, so no group number):
 
 ```text
 R1(config-if)# standby version 2
@@ -121,6 +123,35 @@ Enable preemption:
 ```text
 R1(config-if)# standby GROUP-NUMBER preempt
 ```
+
+If you leave out `GROUP-NUMBER`, group **0** is used. Matching the group number to the VLAN number is a common habit.
+
+Example from the lab (R1 active, R2 standby):
+
+```text
+R1(config)# interface g0/0
+R1(config-if)# standby version 2
+R1(config-if)# standby 1 ip 10.0.1.254
+R1(config-if)# standby 1 priority 200
+R1(config-if)# standby 1 preempt
+
+R2(config)# interface g0/0
+R2(config-if)# standby version 2
+R2(config-if)# standby 1 ip 10.0.1.254
+R2(config-if)# standby 1 priority 50
+```
+
+Verify the state (Active/Standby) and the other router's address:
+
+```text
+R1# show standby
+```
+
+On the hosts:
+
+- Set the default gateway to the **virtual IP** (10.0.1.254).
+- `arp -a` shows the VIP mapped to the virtual MAC, e.g. `0000.0c9f.f001` for HSRPv2 group 1.
+- `tracert` shows the active router's **physical interface IP** (10.0.1.253) as the first hop, not the VIP. Use it to check which router is active.
 
 ---
 
