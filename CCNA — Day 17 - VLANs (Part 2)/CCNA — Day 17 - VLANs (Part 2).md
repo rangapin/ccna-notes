@@ -107,6 +107,12 @@ SW1# show interfaces trunk
 
 In `show interfaces trunk`, check port, mode (`on` = manually forced trunk), encapsulation, status and native VLAN. The VLAN lists distinguish allowed VLANs, allowed VLANs that exist and are active locally, and those forwarding under STP and not pruned. Allowing a VLAN does not create it; create it separately on each required switch.
 
+**Troubleshooting:** if an allowed VLAN doesn't exist on the switch, it's missing from **"Vlans allowed and active in management domain"** and its traffic isn't forwarded over the trunk. Assigning an access port to a VLAN creates it automatically. A VLAN used only on the trunk must be created by hand:
+
+```text
+SW2(config)# vlan 30
+```
+
 
 ## Allowed VLANs on a Trunk
 
@@ -117,6 +123,8 @@ SW1(config-if)# switchport trunk allowed vlan 10,30
 ```
 
 This replaces the current allowed list with VLANs 10 and 30.
+
+Allow only the VLANs the far side needs. If no VLAN 20 hosts sit behind a trunk, leave VLAN 20 off it.
 
 Other useful forms are:
 
