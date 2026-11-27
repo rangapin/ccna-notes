@@ -95,7 +95,27 @@ Interface descriptions are optional text documenting an interface's purpose or c
 
 Prompts identify the current mode. `(config-if)#` indicates **interface configuration mode**.
 
+### Set the Hostname
+
+```text
+Router> enable
+Router# configure terminal
+Router(config)# hostname HOSTNAME
+Router(config)# hostname R1          ! example: prompt changes to R1(config)#
+```
+
 ### Configure the Three Router Interfaces
+
+Syntax:
+
+```text
+R1(config)# interface INTERFACE-ID
+R1(config-if)# ip address IP-ADDRESS SUBNET-MASK
+R1(config-if)# description TEXT
+R1(config-if)# no shutdown
+```
+
+Example from the lesson:
 
 ```text
 R1# configure terminal
@@ -121,7 +141,8 @@ You can switch directly between interface configuration modes. Short forms shown
 
 ```text
 R1# show ip interface brief
-R1# show interfaces g0/0
+R1# show interfaces [INTERFACE-ID]
+R1# show interfaces g0/0          ! example
 R1# show interfaces description
 ```
 
@@ -138,3 +159,51 @@ R1(config-if)# do show interfaces description
 ```
 
 The text after `description` is your label. The transcript also uses the abbreviation `desc`.
+
+### Leave Configuration Mode and Save
+
+```text
+R1(config-if)# end                ! straight back to R1#
+R1# show running-config
+R1# copy running-config startup-config
+```
+
+- `end` returns directly to privileged EXEC. `exit` goes back one level at a time: `exit` twice from `(config-if)#` gets you to `R1#`.
+- Equivalent save commands: `copy running-config startup-config`, `write memory`, `write`, or just `wr`.
+- In `show running-config`, each interface shows the default `duplex auto` and `speed auto` lines. Interfaces you didn't enable still show `shutdown`.
+
+## 5. Lab: Configuring IP Addresses on R1
+
+The lab uses the same topology as the lesson with different networks: Class A `15.0.0.0/8`, Class B `182.98.0.0/16` and Class C `201.191.20.0/24`.
+
+```text
+Router> enable
+Router# configure terminal
+Router(config)# hostname R1
+R1(config)# do show ip interface brief
+R1(config)# interface g0/0
+R1(config-if)# ip address 15.255.255.254 255.0.0.0
+R1(config-if)# description ## to SW1 ##
+R1(config-if)# no shutdown
+R1(config-if)# interface g0/1
+R1(config-if)# ip address 182.98.255.254 255.255.0.0
+R1(config-if)# description ## to SW2 ##
+R1(config-if)# no shutdown
+R1(config-if)# interface g0/2
+R1(config-if)# ip address 201.191.20.254 255.255.255.0
+R1(config-if)# description ## to SW3 ##
+R1(config-if)# no shutdown
+R1(config-if)# end
+R1# show ip interface brief
+R1# show running-config
+R1# write
+```
+
+Points from the lab:
+
+- **`show` commands run in privileged EXEC.** Typed in global config, `show ip interface brief` is rejected. Put `do` in front of it to run it from any config mode.
+- **CLI shortcuts:** the **Up arrow** recalls the previous command. **Ctrl+A** moves the cursor to the start of the line, which is handy for adding `do`.
+- **Before configuration**, every interface is `administratively down/down` and Method is `unset`. **After** `ip address` and `no shutdown`, the interfaces are `up/up` and Method is `manual`.
+- **Descriptions** are free text. `## to SW1 ##` is just Jeremy's style.
+- **PC setup in Packet Tracer:** PC → Config → FastEthernet0 → enter the IP address. Packet Tracer fills in the **classful default mask** automatically (`255.0.0.0` for 15.0.0.1, `255.255.0.0` for 182.98.0.1, `255.255.255.0` for 201.191.20.1). The PCs' **default gateway** is set to R1's interface address in their network; routing is covered later.
+- **Verify** from PC1 → Desktop → Command Prompt: `ping 182.98.0.1` (PC2) and `ping 201.191.20.1` (PC3) both succeed, through R1.
