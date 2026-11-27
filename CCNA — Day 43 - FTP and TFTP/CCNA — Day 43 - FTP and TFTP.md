@@ -138,7 +138,7 @@ R1# show version
 The general IOS copy syntax is:
 
 ```text
-copy source destination
+R1# copy SOURCE DESTINATION
 ```
 
 Copy a file from a TFTP server to flash:
