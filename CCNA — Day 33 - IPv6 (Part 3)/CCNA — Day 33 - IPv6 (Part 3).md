@@ -107,6 +107,9 @@ Host generates interface ID
 Host creates IPv6 address
 ```
 
+- The router only sends RAs if **`ipv6 unicast-routing`** is enabled. Without it, SLAAC doesn't work.
+- The host also learns its **default gateway** from the RA. It's the router's **link-local** address.
+
 ---
 
 ## Duplicate Address Detection
@@ -162,3 +165,22 @@ R1(config)# ipv6 route 2001:DB8:2::/64 g0/0 FE80::2
 ```
 
 Without the interface, IOS rejects the command with "Interface has to be specified for a link-local nexthop". The exit interface goes **before** the next-hop address.
+
+---
+
+## IPv6 Floating Static Routes
+
+Add an AD at the end. It must be higher than the primary route's AD (static = 1):
+
+```text
+R1(config)# ipv6 route DESTINATION-PREFIX/PREFIX-LENGTH EXIT-INTERFACE NEXT-HOP-IPV6 AD
+R1(config)# ipv6 route 2001:db8:0:3::/64 s0/0/0 FE80::2 5        ! example: backup via R2
+```
+
+As with IPv4, the floating route doesn't show in `show ipv6 route` while the primary route is up. Check the config instead:
+
+```text
+R1# show running-config | include ipv6 route
+```
+
+A router with only link-local addresses (such as R2 in the lab) may not answer in `tracert`, because link-local addresses aren't routable. Traffic still passes through it.
