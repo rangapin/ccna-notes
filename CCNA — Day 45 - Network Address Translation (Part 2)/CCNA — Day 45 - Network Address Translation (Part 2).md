@@ -57,13 +57,15 @@ R1(config-if)# ip nat outside
 Identify the inside traffic:
 
 ```text
-R1(config)# access-list 1 permit 192.168.0.0 0.0.0.255
+R1(config)# access-list ACL-NUMBER permit SOURCE-IP WILDCARD-MASK
+R1(config)# access-list 1 permit 192.168.0.0 0.0.0.255        ! example
 ```
 
 Create the NAT pool:
 
 ```text
-R1(config)# ip nat pool POOL1 100.0.0.0 100.0.0.255 prefix-length 24
+R1(config)# ip nat pool POOL-NAME START-IP END-IP {prefix-length PREFIX-LENGTH | netmask SUBNET-MASK}
+R1(config)# ip nat pool POOL1 100.0.0.0 100.0.0.255 prefix-length 24    ! example
 ```
 
 The subnet mask can be supplied instead:
@@ -75,8 +77,11 @@ R1(config)# ip nat pool POOL1 100.0.0.0 100.0.0.255 netmask 255.255.255.0
 Map the ACL to the pool:
 
 ```text
-R1(config)# ip nat inside source list 1 pool POOL1
+R1(config)# ip nat inside source list ACL-NUMBER pool POOL-NAME
+R1(config)# ip nat inside source list 1 pool POOL1            ! example
 ```
+
+Example of pool exhaustion from the lab: the pool had only 2 addresses (100.0.0.1–100.0.0.2). PC1 and PC2 got them, and PC3's pings failed.
 
 Verify with:
 
@@ -128,8 +133,13 @@ The `overload` keyword allows multiple inside hosts to share inside global addre
 PAT can use the router's own outside-interface IP instead of a separate NAT pool.
 
 ```text
-R1(config)# ip nat inside source list 1 interface g0/0 overload
+R1(config)# ip nat inside source list ACL-NUMBER interface INTERFACE-ID overload
+R1(config)# ip nat inside source list 1 interface g0/0 overload      ! example
 ```
+
+Entering a new `ip nat inside source list 1 ...` **replaces** the old statement for that ACL, so you don't need to delete it first. The unused pool stays in the config until you remove it with `no ip nat pool POOL-NAME`.
+
+In `show ip nat translations`, all inside local addresses map to the same inside global (the interface IP). Each flow is told apart by its **protocol and port**.
 
 This is a common design because many inside hosts can share the single public IP address configured on the router's outside interface.
 
