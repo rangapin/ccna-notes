@@ -79,6 +79,8 @@ Messages can also be sent to:
 
 ## Console Logging
 
+Messages are shown on the console by default. Example: `shutdown` on an interface logs **two** level 5 (notification) messages. One is for the interface status (administratively down) and one is for the line protocol (down).
+
 Configure the maximum severity sent to the console:
 
 ```text
@@ -93,6 +95,7 @@ Configure the local logging buffer and severity:
 
 ```text
 R1(config)# logging buffered [SIZE] LEVEL
+R1(config)# logging buffered 8192 debugging      ! example: 8192 bytes, all levels
 ```
 
 View stored messages:
@@ -100,6 +103,8 @@ View stored messages:
 ```text
 R1# show logging
 ```
+
+`show logging` shows the settings for each destination (console, monitor, buffer, trap) and then the messages in the buffer. Trap logging (to a Syslog server) defaults to **informational** (level 6).
 
 ---
 
@@ -116,6 +121,8 @@ When connected through Telnet or SSH, enable log display for the current session
 ```text
 R1# terminal monitor
 ```
+
+Syslog messages are **not** shown on VTY lines by default. `terminal monitor` only applies to the **current session**, so you need it again after reconnecting.
 
 ---
 
@@ -158,7 +165,7 @@ R1(config-line)# logging synchronous
 Configure timestamps using either the event date/time or device uptime:
 
 ```text
-R1(config)# service timestamps log [datetime | uptime]
+R1(config)# service timestamps log {datetime | uptime} [msec]
 ```
 
 Add sequence numbers:
