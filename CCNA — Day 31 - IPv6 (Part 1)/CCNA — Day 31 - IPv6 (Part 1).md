@@ -145,6 +145,8 @@ Enable IPv6 routing on a router:
 R1(config)# ipv6 unicast-routing
 ```
 
+IPv4 routing is enabled by default, but **IPv6 routing is not**. Without `ipv6 unicast-routing`, hosts can still ping the router's interfaces, including ones in other subnets. The router just won't **forward** IPv6 packets between subnets, so PC1 → PC2 fails.
+
 Configure an IPv6 address on an interface:
 
 ```text
@@ -156,3 +158,15 @@ Example:
 ```text
 R1(config-if)# ipv6 address 2001:DB8:0:1::1/64
 ```
+
+Verify:
+
+```text
+R1# show ipv6 interface brief
+```
+
+This lists the configured addresses **and** an automatically created **link-local** address on each interface.
+
+On the hosts, set the IPv6 address, prefix length (/64) and the router's interface address as the IPv6 default gateway.
+
+**Dual stack** means running IPv4 and IPv6 at the same time on the same devices. IPv6 is added on top of the existing IPv4 config, and it's one way to transition a network to IPv6.
