@@ -53,6 +53,20 @@ VLAN20 ----/
 
 VLANs are configured on switch interfaces. Each access interface is assigned to the VLAN of the connected end host.
 
+### Inter-VLAN Routing with One Router Interface per VLAN
+
+The simplest design connects **one router interface to each VLAN** (one access port per VLAN on the switch). Each router interface's IP is the **default gateway** for its VLAN's subnet:
+
+```text
+R1(config)# interface g0/0
+R1(config-if)# ip address 10.0.0.62 255.255.255.192      ! VLAN 10 gateway
+R1(config-if)# no shutdown
+```
+
+- Traffic between VLANs goes **host → switch → router → switch → host**, even when both hosts are on the same switch.
+- A broadcast (e.g. a ping to VLAN 10's broadcast address `10.0.0.63`) reaches **only devices in that VLAN**, including the router's VLAN 10 interface.
+- This uses one physical link per VLAN, so it doesn't scale. Day 17 covers trunks and router-on-a-stick.
+
 
 ## Default VLANs
 
