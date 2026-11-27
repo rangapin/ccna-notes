@@ -28,6 +28,21 @@ R1(config-router)# auto-cost reference-bandwidth MBPS
 
 Use the same reference bandwidth on all OSPF routers.
 
+Example: to give FastEthernet a cost of 100, solve `X / 100 Mbps = 100`, so X = 10,000.
+
+```text
+R1(config-router)# auto-cost reference-bandwidth 10000
+```
+
+| Interface speed | Cost with reference 10,000 |
+| ---: | ---: |
+| 100 Mbps | **100** |
+| 1 Gbps | **10** |
+| 10 Gbps and faster | **1** |
+
+<br>
+Check the cost with `show ip ospf interface [INTERFACE-ID]` or `show ip ospf interface brief`.
+
 ---
 
 ## Changing OSPF Interface Cost
@@ -60,6 +75,12 @@ On Ethernet connections, the default timers are:
 | Dead | **40 seconds** |
 
 OSPF Hello packets are multicast to **224.0.0.5**, the All OSPF Routers address.
+
+In `show ip ospf neighbor`, the **Dead Time** counts down from 40 and resets each time a Hello arrives. With 10-second Hellos, it normally never goes below about 30.
+
+OSPF messages are carried directly in IP with **protocol number 89** (`0x59` in hex).
+
+The **area ID** is a 32-bit number and can be written in dotted decimal, so area 0 = `0.0.0.0`.
 
 ---
 
@@ -135,10 +156,20 @@ OSPF can be enabled without a router-level `network` command:
 R1(config-if)# ip ospf PROCESS-ID area AREA-ID
 ```
 
+Example: enable OSPF on several interfaces at once. Use commas when the interface types differ, and a hyphen for a range of the same type (`g0/0 - 3`).
+
+```text
+R1(config)# interface range g0/0, f1/0, l0
+R1(config-if-range)# ip ospf 1 area 0
+```
+
+In `show ip protocols`, these interfaces appear under **"Routing on Interfaces Configured Explicitly"** instead of "Routing for Networks". Packet Tracer doesn't show this.
+
 Make all OSPF interfaces passive by default:
 
 ```text
 R1(config-router)# passive-interface default
+R1(config-router)# no passive-interface INTERFACE-ID
 ```
 
-Specific interfaces that should form neighbors can then be made non-passive.
+`passive-interface default` immediately brings down existing neighbors (FULL → DOWN). Use `no passive-interface` on the interfaces that should form neighbors.
