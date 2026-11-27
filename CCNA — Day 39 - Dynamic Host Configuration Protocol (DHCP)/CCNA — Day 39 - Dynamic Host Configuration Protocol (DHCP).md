@@ -97,8 +97,12 @@ R1(config-if)# ip helper-address DHCP-SERVER-IP
 Exclude addresses that should not be leased:
 
 ```text
-R1(config)# ip dhcp excluded-address LOW-ADDRESS HIGH-ADDRESS
+R1(config)# ip dhcp excluded-address LOW-ADDRESS [HIGH-ADDRESS]
+R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.10   ! example: a range
+R1(config)# ip dhcp excluded-address 203.0.113.1                ! example: one address
 ```
+
+This is a **global config** command, not a pool command. Clients get the first non-excluded address (e.g. .11).
 
 Create a DHCP pool:
 
@@ -153,6 +157,18 @@ View current DHCP bindings:
 ```text
 R1# show ip dhcp binding
 ```
+
+Example pool from the lab:
+
+```text
+R2(config)# ip dhcp pool POOL1
+R2(dhcp-config)# network 192.168.1.0 255.255.255.0
+R2(dhcp-config)# dns-server 8.8.8.8
+R2(dhcp-config)# domain-name jeremysitlab.com
+R2(dhcp-config)# default-router 192.168.1.1
+```
+
+Check the pools with `show running-config | section dhcp`. On a Windows client, `ipconfig /all` shows everything that was learned: address, mask, gateway, DHCP server, DNS server and domain name.
 
 ---
 
