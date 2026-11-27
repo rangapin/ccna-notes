@@ -77,7 +77,7 @@ An **alternate port** is a backup for the root port. If the root port fails, the
 
 A **backup port** is a backup for a designated port. It occurs when two interfaces on the same switch connect to the same collision domain, typically through a hub.
 
-- This can happen **even on the root bridge**. The precise rule is that the root bridge has **one designated port per collision domain**, not that all its ports are designated. A second root port on the same hub becomes **Backup**.
+- This can happen **even on the root bridge**. The precise rule is that the root bridge has **one designated port per collision domain**, not that all its ports are designated. If two of the root bridge's ports connect to the same hub, one is designated and the other becomes **Backup**.
 - A hub adds **no cost**: the path cost through a hub is just the switch port's cost.
 - `show spanning-tree` shows discarding ports as `BLK`.
 
