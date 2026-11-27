@@ -13,6 +13,10 @@ Traffic can be classified in several ways, including:
 
 **Marking** means setting a QoS field so downstream devices can identify the traffic class.
 
+By default, PCs send traffic with **DSCP 0** (DF), and switches and routers don't add markings unless configured to.
+
+**Per-hop behavior (PHB):** QoS is applied **per device, per hop**. If R1 marks and prioritizes traffic, that only affects R1's outgoing link. R2 treats the packets equally unless R2 is also configured for QoS. QoS has to be configured everywhere it's needed across the network.
+
 ---
 
 ## PCP / CoS
@@ -193,3 +197,22 @@ Both **shaping** and **policing** control traffic rate.
 
 <br>
 A configurable amount of short-term **burst traffic** can be allowed. This accommodates applications that send data in bursts rather than at a constant rate.
+
+---
+
+## QoS Configuration (Not an Exam Topic)
+
+Three steps: **class maps** identify traffic, **policy maps** set the actions, and a **service policy** applies the policy map to an interface.
+
+```text
+R1(config)# class-map [match-all | match-any] CLASS-MAP-NAME     ! default match-all
+R1(config-cmap)# match protocol PROTOCOL
+R1(config)# policy-map POLICY-MAP-NAME
+R1(config-pmap)# class CLASS-MAP-NAME
+R1(config-pmap-c)# set ip dscp DSCP-VALUE
+R1(config-pmap-c)# priority percent PERCENT        ! LLQ priority queue
+R1(config-pmap-c)# bandwidth percent PERCENT       ! minimum bandwidth, not priority
+R1(config-if)# service-policy {input | output} POLICY-MAP-NAME
+```
+
+Traffic that matches no class isn't marked and gets no special treatment.
