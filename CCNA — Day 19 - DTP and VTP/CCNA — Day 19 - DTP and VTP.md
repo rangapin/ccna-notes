@@ -71,7 +71,7 @@ V3 server updates require a primary server role; this qualifies the V1/V2 table 
 
 ## Domains, Revisions and Commands
 
-In V1/V2, VLAN changes increase the revision. Eligible switches in the same domain accept the higher revision as newer, including servers. A NULL-domain switch can learn a domain from received advertisements.
+In V1/V2, each VLAN change increases the revision by 1 (creating VLANs 10, 20 and 30 takes it from 0 to 3). Eligible switches in the same domain accept the higher revision as newer, including servers. A NULL-domain switch can learn a domain from received advertisements.
 
 A reused switch with matching domain and higher revision can replace the domain's intended database and remove needed VLANs. Reset its revision before connection: change to an unused domain or transparent mode, then verify revision 0.
 
@@ -87,4 +87,4 @@ SW1(config)# vtp version 2
 
 Syntax: `SW1(config)# vtp domain DOMAIN-NAME`, `SW1(config)# vtp mode {server | client | transparent}`, `SW1(config)# vtp version {1 | 2 | 3}`. Use the exact intended domain name and a supported version `1`, `2`, or `3`.
 
-Verify with `SW1# show vtp status` (supported/running version, mode, domain, revision, VLAN counts) and `SW1# show vlan brief` (actual VLAN database).
+Verify with `SW1# show vtp status` (supported/running version, mode, domain, revision, VLAN counts; the count includes the 5 default VLANs, and "VTP version 2" with "V2 mode disabled" means V1 is actually running) and `SW1# show vlan brief` (actual VLAN database).
