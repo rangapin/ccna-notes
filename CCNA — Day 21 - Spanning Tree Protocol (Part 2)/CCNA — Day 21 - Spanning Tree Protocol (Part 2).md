@@ -169,6 +169,8 @@ A trunk can be explicitly configured for PortFast when appropriate:
 SW1(config-if)# spanning-tree portfast trunk
 ```
 
+Plain `spanning-tree portfast` on a trunk gives a warning that it "will only have effect when the interface is in a non-trunking mode". For a trunk to an end host (e.g. a WLC), use `portfast trunk`.
+
 View detailed STP information for an interface:
 
 ```text

@@ -163,6 +163,8 @@ View only the OSPF part of the config:
 R1# show running-config | section ospf
 ```
 
+Other output filters: `| include TEXT` (only matching lines) and `| exclude TEXT` (hide matching lines). For example, `show ip interface brief | exclude unassigned` lists only interfaces that have an IP.
+
 ---
 
 ## OSPF Authentication

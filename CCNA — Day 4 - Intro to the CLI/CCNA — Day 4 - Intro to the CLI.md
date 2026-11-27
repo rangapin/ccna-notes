@@ -119,6 +119,15 @@ Router(config)# enable password PASSWORD
 Router(config)# enable secret PASSWORD
 ```
 
+On devices that support it, choose a stronger hash with `algorithm-type`. **Type 9 = scrypt** (strongest) and **Type 5 = MD5** (the default `secret`). The same option exists for user accounts:
+
+```text
+SW1(config)# enable algorithm-type scrypt secret PASSWORD
+SW1(config)# username USERNAME algorithm-type scrypt secret PASSWORD
+```
+
+Check which type was used with `show running-config | include secret`. The number before the hash (`5` or `9`) is the type.
+
 These are the demonstration passwords from the transcript:
 
 ```text

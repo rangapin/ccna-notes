@@ -53,6 +53,8 @@ SSID Guest    -> VLAN 200
 
 The switch then performs Layer 3 routing between VLANs where permitted.
 
+Without FlexConnect, all client traffic is tunneled to the WLC. So a remote site's AP only needs an access port in the management VLAN, and that site doesn't need a Wi-Fi VLAN. Clients are put into the Wi-Fi VLAN at the WLC's site.
+
 ---
 
 ## AP Discovery

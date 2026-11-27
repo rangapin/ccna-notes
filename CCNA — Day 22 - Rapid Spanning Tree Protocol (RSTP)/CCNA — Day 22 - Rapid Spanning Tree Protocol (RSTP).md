@@ -162,3 +162,5 @@ Enable Rapid PVST+:
 ```text
 SW1(config)# spanning-tree mode rapid-pvst
 ```
+
+`show spanning-tree` then shows "Spanning tree enabled protocol **rstp**" instead of "ieee" (PVST+, often the default).

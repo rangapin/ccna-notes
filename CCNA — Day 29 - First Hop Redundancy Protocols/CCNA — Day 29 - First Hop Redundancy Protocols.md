@@ -94,6 +94,13 @@ The default HSRP priority is **100**.
 
 Different routers can be active for different VLANs, allowing load balancing across multiple subnets even though each subnet has one active HSRP router.
 
+Best practice: make each VLAN's **HSRP active router also its STP root bridge**, and the HSRP standby router the secondary root. For example, priority 0 on the active and 4096 on the standby. Then the Layer 2 path leads straight to the active gateway.
+
+```text
+DSW1(config)# spanning-tree vlan 10,99 priority 0        ! HSRP active for VLANs 10, 99
+DSW1(config)# spanning-tree vlan 20,40 priority 4096     ! HSRP standby for VLANs 20, 40
+```
+
 ---
 
 ## Basic HSRP Configuration

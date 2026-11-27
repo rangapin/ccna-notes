@@ -103,6 +103,8 @@ R1(config-router)# passive-interface g0/1           ! example
 
 This is useful on interfaces connected to end-host networks where no OSPF neighbor should exist. Make **loopbacks** passive too, because routers send hellos on them otherwise.
 
+On two multilayer switches sharing several VLANs, make all SVIs passive **except one** (e.g. the management VLAN). Otherwise they become OSPF neighbors once **per SVI**.
+
 ---
 
 ## Default Route Advertisement
