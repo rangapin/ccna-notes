@@ -77,6 +77,10 @@ An **alternate port** is a backup for the root port. If the root port fails, the
 
 A **backup port** is a backup for a designated port. It occurs when two interfaces on the same switch connect to the same collision domain, typically through a hub.
 
+- This can happen **even on the root bridge**. The precise rule is that the root bridge has **one designated port per collision domain**, not that all its ports are designated. A second root port on the same hub becomes **Backup**.
+- A hub adds **no cost**: the path cost through a hub is just the switch port's cost.
+- `show spanning-tree` shows discarding ports as `BLK`.
+
 ---
 
 ## UplinkFast, BackboneFast, and PortFast
@@ -136,7 +140,18 @@ Manually specify a shared link:
 SW1(config-if)# spanning-tree link-type shared
 ```
 
-Point-to-point and shared types are normally detected from duplex settings.
+Point-to-point and shared types are normally detected from duplex settings, so normally the only one you must configure is **PortFast** on host ports.
+
+**Edge is combined with the other two, not a replacement.** Point-to-point/shared describes the duplex, and edge means PortFast is on:
+
+| Port | Type shown (real switch) |
+| --- | --- |
+| PortFast host port, full duplex | `P2p Edge` |
+| PortFast port to a hub with only end hosts behind it | `Shr Edge` |
+| Switch-to-switch, full duplex | `P2p` |
+| Switch port to a hub | `Shr` |
+
+Packet Tracer doesn't show `Edge` in the Type column.
 
 ---
 
