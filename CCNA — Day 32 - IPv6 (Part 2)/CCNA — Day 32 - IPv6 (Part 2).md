@@ -30,7 +30,10 @@ Configure an IPv6 address using EUI-64:
 
 ```text
 R1(config-if)# ipv6 address IPV6-PREFIX/PREFIX-LENGTH eui-64
+R1(config-if)# ipv6 address 2001:db8::/64 eui-64       ! example: enter only the prefix
 ```
+
+Find the interface's MAC with `show interfaces INTERFACE-ID`, and check the result with `show ipv6 interface brief`.
 
 ---
 
@@ -80,6 +83,8 @@ Enable IPv6 processing on an interface without manually assigning a global IPv6 
 ```text
 R1(config-if)# ipv6 enable
 ```
+
+`ipv6 enable` creates **only a link-local address**. The link-local address uses the same EUI-64 interface ID as a global EUI-64 address on that interface, but with the **FE80** prefix.
 
 ---
 

@@ -160,3 +160,5 @@ Therefore, use a **fully specified static route**:
 ```text
 R1(config)# ipv6 route 2001:DB8:2::/64 g0/0 FE80::2
 ```
+
+Without the interface, IOS rejects the command with "Interface has to be specified for a link-local nexthop". The exit interface goes **before** the next-hop address.
