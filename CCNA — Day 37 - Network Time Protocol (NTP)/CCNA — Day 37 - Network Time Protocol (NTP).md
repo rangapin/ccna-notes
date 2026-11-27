@@ -41,7 +41,10 @@ Set the software clock:
 
 ```text
 R1# clock set HH:MM:SS DAY MONTH YEAR
+R1# clock set 12:00:00 Dec 30 2020        ! example (privileged EXEC, not config mode)
 ```
+
+`show clock detail` then shows the time source as **user configuration**. After NTP syncs, it shows **NTP**.
 
 Set the hardware calendar:
 
@@ -69,6 +72,7 @@ Configure the local time zone:
 
 ```text
 R1(config)# clock timezone ZONE-NAME HOURS-OFFSET [MINUTES-OFFSET]
+R1(config)# clock timezone JST 9          ! example: UTC+9
 ```
 
 The configured time zone changes how the local clock is displayed. **NTP itself uses UTC**.
@@ -134,17 +138,23 @@ View configured NTP associations:
 R1# show ntp associations
 ```
 
+An asterisk `*` (**sys.peer**) next to a server means the device has synchronized to it. The output also shows the server's stratum. Syncing can take several minutes.
+
 View NTP synchronization status:
 
 ```text
 R1# show ntp status
 ```
 
+A client is one stratum higher than its server. For example, R1 syncs to a stratum 1 server, so R1 is **stratum 2**.
+
 Choose the source interface for NTP packets:
 
 ```text
 R1(config)# ntp source INTERFACE-ID
 ```
+
+This is used when clients point at the server's **loopback**. Without it, replies come from the physical interface's IP and the client won't sync.
 
 Update the hardware calendar from NTP:
 
@@ -163,6 +173,8 @@ R1(config)# ntp master [STRATUM]
 ```
 
 The default stratum configured by `ntp master` is **8**.
+
+A router that already syncs to an upstream server can also be configured with `ntp master`. It then acts as a **backup clock** for its clients if the upstream server becomes unreachable.
 
 ---
 
@@ -202,4 +214,19 @@ Specify the key when configuring the server:
 
 ```text
 R1(config)# ntp server NTP-SERVER-IP key KEY-NUMBER
+```
+
+Configure the first three commands on **both** the server and the client, with the same key number and key. Only the client adds `key KEY-NUMBER` to `ntp server`.
+
+Example from the lab (R1 = server, R2 = client):
+
+```text
+R1(config)# ntp authenticate
+R1(config)# ntp authentication-key 1 md5 jeremysitlab
+R1(config)# ntp trusted-key 1
+
+R2(config)# ntp authenticate
+R2(config)# ntp authentication-key 1 md5 jeremysitlab
+R2(config)# ntp trusted-key 1
+R2(config)# ntp server 192.168.12.1 key 1
 ```
