@@ -71,6 +71,8 @@ A **Set** message asks the agent to change the value of one or more managed vari
 
 Because Set can modify device information, read-write SNMP access is more powerful than read-only access.
 
+Example from the lab: a Set on the `sysName` OID, sent with the **RW** community, changed R1's hostname to R11. The change appeared immediately in the CLI prompt and in the running-config. Get requests only need the **RO** community.
+
 ---
 
 ## Notification Messages
