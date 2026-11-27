@@ -71,6 +71,8 @@ SW1(config-if-range)# switchport port-security
 SW1(config-if)# switchport port-security maximum NUMBER          ! default 1
 ```
 
+Set the minimum number needed. A lightweight AP needs only **1**, because client traffic is tunneled and the switch sees only the AP's MAC. A server running VMs needs one per VM.
+
 Example: a PC connected through an IP phone needs `maximum 2` (phone + PC). In the lab, SW2's uplink to SW1 used `maximum 4`. It sees 3 PCs **plus SW1's own MAC address**, because SW1 sends CDP messages out that link.
 
 ---

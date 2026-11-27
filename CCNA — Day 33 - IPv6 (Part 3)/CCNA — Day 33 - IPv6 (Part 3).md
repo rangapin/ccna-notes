@@ -124,6 +124,13 @@ DAD uses **NS/NA** messages. The device sends an NS for its own tentative addres
 
 IPv6 supports the same three basic static-route forms as IPv4.
 
+The IPv6 default route is **`::/0`** (the same as `0.0.0.0/0` in IPv4):
+
+```text
+R1(config)# ipv6 route ::/0 2001:db8:a::1               ! recursive default route
+R1(config)# ipv6 route ::/0 g0/1/0 2001:db8:b::1 2      ! fully specified, floating (AD 2)
+```
+
 | Type | Specified in route |
 | --- | --- |
 | **Directly attached** | Exit interface only |

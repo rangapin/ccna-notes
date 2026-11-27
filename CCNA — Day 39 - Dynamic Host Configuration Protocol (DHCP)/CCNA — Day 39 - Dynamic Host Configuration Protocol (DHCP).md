@@ -90,6 +90,8 @@ Configure DHCP relay on the interface receiving client broadcasts:
 R1(config-if)# ip helper-address DHCP-SERVER-IP
 ```
 
+On a multilayer switch, configure it on the **SVI** of each client VLAN (the Layer 3 interface), not on the physical switchports. With HSRP, configure it on **both** routers' SVIs.
+
 ---
 
 ## Cisco IOS DHCP Server Configuration

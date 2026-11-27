@@ -26,6 +26,7 @@ Two important DNS record types are:
 | --- | --- |
 | **A** | IPv4 address |
 | **AAAA** | IPv6 address |
+| **CNAME** | Another name (an alias, e.g. `www.jeremysitlab.com` → `jeremysitlab.com`) |
 
 Standard DNS queries and responses normally use **UDP port 53**. **TCP port 53** is used for DNS messages larger than **512 bytes**.
 

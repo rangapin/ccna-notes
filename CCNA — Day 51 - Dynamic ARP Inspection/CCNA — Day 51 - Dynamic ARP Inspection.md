@@ -42,6 +42,8 @@ Enable DAI for a VLAN:
 SW1(config)# ip arp inspection vlan VLAN-ID
 ```
 
+Unlike DHCP snooping, DAI has **no global enable command**. It's enabled per VLAN only.
+
 Configure an interface as trusted:
 
 ```text

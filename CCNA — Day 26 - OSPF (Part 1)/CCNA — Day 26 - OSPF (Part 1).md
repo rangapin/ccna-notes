@@ -118,6 +118,7 @@ R1(config)# ip route 0.0.0.0 0.0.0.0 NEXT-HOP-IP     ! the default route must ex
 
 - The router becomes an **ASBR** ("It is an autonomous system boundary router" in `show ip protocols`), because it advertises an outside network into OSPF.
 - Other routers learn the default route as **O\*E2** in `show ip route`.
+- `default-information originate always` advertises a default route even if the router has none. Without `always`, the default route is only advertised while one is in the routing table.
 - There's no need to enable OSPF on the Internet link itself. Other routers only need to know to send traffic to R1.
 
 ---

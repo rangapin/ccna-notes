@@ -162,6 +162,8 @@ R1(config-ext-nacl)# interface g0/1
 R1(config-if)# ip access-group 101 in
 ```
 
+If the source's default gateway is a pair of HSRP routers, apply the ACL **inbound on the SVI of both** routers, so the standby enforces it after a failover.
+
 Blocking DNS doesn't block traffic itself. A host can't resolve a name, but it can still reach the IP address directly.
 
 ---

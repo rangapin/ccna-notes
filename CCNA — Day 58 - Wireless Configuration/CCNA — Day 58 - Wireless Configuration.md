@@ -61,7 +61,13 @@ Without FlexConnect, all client traffic is tunneled to the WLC. So a remote site
 
 An AP must discover the IP address of a WLC before forming its CAPWAP tunnel.
 
-**DHCP option 43** can provide the WLC's IP address to APs during DHCP configuration.
+**DHCP option 43** can provide the WLC's IP address to APs during DHCP configuration:
+
+```text
+R1(dhcp-config)# option 43 ip WLC-IP
+```
+
+It's **needed for APs at a remote site**, where their broadcast discovery can't reach the WLC.
 
 Option 43 isn't needed when the WLC is in the **same subnet** as the APs. The APs send **broadcast CAPWAP discovery** messages and the local WLC replies.
 
