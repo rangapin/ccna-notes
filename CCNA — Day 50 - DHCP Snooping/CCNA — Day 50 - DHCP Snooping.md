@@ -105,11 +105,15 @@ Enable it for the required VLAN:
 SW1(config)# ip dhcp snooping vlan VLAN-ID
 ```
 
+`ip dhcp snooping` alone doesn't activate snooping. You also need `ip dhcp snooping vlan`.
+
 Configure an interface as trusted:
 
 ```text
 SW1(config-if)# ip dhcp snooping trust
 ```
+
+Trust **every uplink toward the DHCP server**, not only the port facing the server itself. In the lab, SW1's port to R1 and SW2's uplink to SW1 were both trusted.
 
 ---
 
@@ -146,3 +150,5 @@ Disable insertion of Option 82:
 ```text
 SW1(config)# no ip dhcp snooping information option
 ```
+
+Lab symptom: with two snooping switches, SW2 added Option 82 to PC1's DISCOVER. SW1 received it on an **untrusted** port (SW1's downlink to SW2) and dropped it, with a syslog about an "option82 value on untrusted port". PC1 got no address. The fix was `no ip dhcp snooping information option` on both switches. Use it when the switch isn't acting as a DHCP relay agent.
