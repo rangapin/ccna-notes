@@ -106,7 +106,7 @@ A multilayer switch must have Layer 3 routing enabled:
 SW2(config)# ip routing
 ```
 
-Without `ip routing`, the switch does not perform normal Layer 3 routing between its routed interfaces and SVIs.
+Without `ip routing`, the switch does not perform normal Layer 3 routing between its routed interfaces and SVIs. `show ip route` shows **no routes at all**, not even connected ones, until it is enabled.
 
 
 ## Routed Ports
@@ -120,7 +120,7 @@ SW2(config-if)# ip address 192.168.1.194 255.255.255.252
 SW2(config-if)# no shutdown
 ```
 
-The `no switchport` command makes the interface operate as a Layer 3 interface, similar to a router interface.
+The `no switchport` command makes the interface operate as a Layer 3 interface, similar to a router interface. While the port is still a switchport, `ip address` isn't even offered (`ip ?` has no `address` option).
 
 A routed link can then connect the multilayer switch to another router.
 
