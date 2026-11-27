@@ -17,7 +17,20 @@ Configure a voice VLAN:
 SW1(config-if)# switchport voice vlan VLAN-ID
 ```
 
-The PC's data traffic remains **untagged** on the access VLAN. Traffic from the IP phone is **802.1Q tagged** in the voice VLAN.
+Example: a phone port with data VLAN 10 and voice VLAN 20:
+
+```text
+SW1(config)# interface range g1/0/2 - 3
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# switchport voice vlan 20
+```
+
+The port is still an **access** port, not a trunk. The switch tells the phone which voice VLAN to use, through CDP.
+
+The PC's data traffic remains **untagged** on the access VLAN. Traffic from the IP phone is **802.1Q tagged** in the voice VLAN. This applies in both directions: the switch also sends frames to the phone tagged and frames to the PC untagged.
+
+In a captured frame, the tag shows **TPID 0x8100** (802.1Q), and the VLAN ID is in the TCI field (e.g. `0x0014` = VLAN 20).
 
 ```text
 PC ----- IP Phone ----- Switch
