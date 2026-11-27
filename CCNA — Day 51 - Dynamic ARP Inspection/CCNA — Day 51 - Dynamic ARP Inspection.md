@@ -50,11 +50,14 @@ SW1(config-if)# ip arp inspection trust
 
 Uplinks toward trusted network infrastructure are commonly configured as trusted, while client-facing ports remain untrusted.
 
+- The port toward the **router / DHCP server** must be trusted for **both** DHCP snooping and DAI. Otherwise DHCP fails or the router's ARP replies are dropped.
+- A link **between two switches** that both run DAI can be trusted or untrusted. Untrusted is more secure because it catches anything the other switch missed, but it costs more processing.
+
 ---
 
 ## DAI Rate Limiting
 
-DAI rate limiting is enabled on **untrusted ports by default** at **15 ARP packets per second**.
+DAI rate limiting is enabled on **untrusted ports by default** at **15 ARP packets per second**. Trusted ports have **no** rate limit by default. Packet Tracer wrongly shows 15 pps on them too.
 
 Configure a rate limit:
 
@@ -80,7 +83,11 @@ Additional checks can validate source MAC, destination MAC, and IP information:
 SW1(config)# ip arp inspection validate [src-mac] [dst-mac] [ip]
 ```
 
-All desired checks must be entered in the same command. One, two, or all three may be enabled.
+All desired checks must be entered in the same command. One, two, or all three may be enabled. The order doesn't matter:
+
+```text
+SW1(config)# ip arp inspection validate dst-mac ip src-mac     ! example: all three
+```
 
 These checks are performed in addition to the standard sender IP/MAC validation.
 
