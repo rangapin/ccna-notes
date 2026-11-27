@@ -105,12 +105,14 @@ Create a static host-table entry:
 
 ```text
 R1(config)# ip host HOSTNAME IP-ADDRESS
+R1(config)# ip host PC1 192.168.0.1        ! example: R1 can now ping PC1 by name
 ```
 
 Configure the DNS server that the router should query:
 
 ```text
 R1(config)# ip name-server DNS-SERVER-IP
+R1(config)# ip name-server 1.1.1.1         ! example: Cloudflare (8.8.8.8 = Google)
 ```
 
 Enable DNS lookups:
@@ -132,3 +134,15 @@ View the local host table:
 ```text
 R1# show hosts
 ```
+
+---
+
+## Pinging by Name
+
+When a host pings a name like youtube.com:
+
+1. The host sends a **DNS query** to its DNS server. It goes to the default gateway's MAC, so ARP may be needed first.
+2. The DNS response contains the IP address.
+3. The host sends the **ICMP** echo to that IP. More ARP may be needed along the path, which is why the first ping can fail.
+
+A ping by name involves **DNS, ARP and ICMP**, not just ICMP.
