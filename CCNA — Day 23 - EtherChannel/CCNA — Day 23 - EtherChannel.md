@@ -34,6 +34,8 @@ Common inputs for the load-balancing calculation include:
 - destination IP address
 - source and destination IP addresses
 
+The default on the lab's switches was **src-mac**.
+
 View the current method:
 
 ```text
@@ -128,7 +130,12 @@ Interfaces in the same EtherChannel must have compatible settings, including:
 
 An interface with incompatible settings is excluded from the EtherChannel.
 
-Configuration applied to the logical **Port-Channel** interface is applied to the EtherChannel as a whole.
+Configuration applied to the logical **Port-Channel** interface is applied to the EtherChannel as a whole, and copied to the member interfaces. Configure the trunk there:
+
+```text
+SW1(config)# interface port-channel GROUP-NUMBER      ! short form: int po1
+SW1(config-if)# switchport mode trunk
+```
 
 ---
 
@@ -146,7 +153,18 @@ Display information about Port-Channel interfaces:
 SW1# show etherchannel port-channel
 ```
 
-A physical interface marked with **`P`** in `show etherchannel summary` is bundled in the Port-Channel.
+Key flags in `show etherchannel summary`:
+
+| Flag | Meaning |
+| --- | --- |
+| `S` | Layer 2 (switched) port-channel |
+| `R` | Layer 3 (routed) port-channel |
+| `U` | Port-channel in use (up) |
+| `D` | Down |
+| `P` | Member bundled in the port-channel |
+| `I` | Stand-alone: configured as a member but not bundled (e.g. the other side isn't configured yet) |
+
+Healthy result: port-channel **`SU`** (Layer 2) or **`RU`** (Layer 3), members **`P`**.
 
 STP also sees the Port-Channel as one interface:
 
@@ -167,4 +185,9 @@ SW1(config-if)# no switchport
 SW1(config-if)# channel-group 1 mode active
 ```
 
-The resulting `Port-channel` interface can then be configured with Layer 3 settings such as an IP address.
+The resulting `Port-channel` interface can then be configured with Layer 3 settings such as an IP address:
+
+```text
+SW1(config)# interface port-channel GROUP-NUMBER
+SW1(config-if)# ip address IP-ADDRESS SUBNET-MASK
+```
