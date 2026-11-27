@@ -29,7 +29,7 @@ A MAC address with U/L bit **0** is a **UAA (Universally Administered Address)**
 Configure an IPv6 address using EUI-64:
 
 ```text
-R1(config-if)# ipv6 address prefix/prefix-length eui-64
+R1(config-if)# ipv6 address IPV6-PREFIX/PREFIX-LENGTH eui-64
 ```
 
 ---
@@ -142,7 +142,7 @@ An **anycast** address is the same unicast address configured on multiple device
 Configure an anycast address:
 
 ```text
-R1(config-if)# ipv6 address address/prefix-length anycast
+R1(config-if)# ipv6 address IPV6-ADDRESS/PREFIX-LENGTH anycast
 ```
 
 ---

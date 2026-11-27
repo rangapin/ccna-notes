@@ -57,7 +57,7 @@ A single interface can have one IPv4 ACL in each direction:
 Apply an ACL:
 
 ```text
-R1(config-if)# ip access-group acl { in | out }
+R1(config-if)# ip access-group {ACL-NUMBER | ACL-NAME} {in | out}
 ```
 
 ---
@@ -85,7 +85,7 @@ Standard numbered ACL ranges are:
 Configure an ACE:
 
 ```text
-R1(config)# access-list number { permit | deny } source wildcard-mask
+R1(config)# access-list ACL-NUMBER {permit | deny} SOURCE-IP WILDCARD-MASK
 ```
 
 Example:
@@ -156,13 +156,13 @@ is equivalent to:
 Enter named standard ACL configuration mode:
 
 ```text
-R1(config)# ip access-list standard acl-name
+R1(config)# ip access-list standard ACL-NAME
 ```
 
 Add an ACE:
 
 ```text
-R1(config-std-nacl)# [sequence-number] { permit | deny } source wildcard-mask
+R1(config-std-nacl)# [SEQUENCE-NUMBER] {permit | deny} SOURCE-IP WILDCARD-MASK
 ```
 
 Named ACL configuration mode makes the ACL easier to read and allows entries to be managed by sequence number.

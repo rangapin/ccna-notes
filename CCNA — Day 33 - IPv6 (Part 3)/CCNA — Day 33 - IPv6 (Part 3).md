@@ -130,7 +130,7 @@ IPv6 supports the same three basic static-route forms as IPv4.
 ### Directly Attached
 
 ```text
-R1(config)# ipv6 route destination/prefix-length exit-interface
+R1(config)# ipv6 route DESTINATION-PREFIX/PREFIX-LENGTH EXIT-INTERFACE
 ```
 
 A directly attached IPv6 static route using only the exit interface should not be used on an Ethernet interface; the command can be accepted but the route will not function correctly for normal Ethernet next-hop resolution.
@@ -138,13 +138,13 @@ A directly attached IPv6 static route using only the exit interface should not b
 ### Recursive
 
 ```text
-R1(config)# ipv6 route destination/prefix-length next-hop
+R1(config)# ipv6 route DESTINATION-PREFIX/PREFIX-LENGTH NEXT-HOP-IPV6
 ```
 
 ### Fully Specified
 
 ```text
-R1(config)# ipv6 route destination/prefix-length exit-interface next-hop
+R1(config)# ipv6 route DESTINATION-PREFIX/PREFIX-LENGTH EXIT-INTERFACE NEXT-HOP-IPV6
 ```
 
 ---

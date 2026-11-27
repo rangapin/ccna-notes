@@ -98,7 +98,7 @@ Common examples:
 The credentials are placed in the HTTP **Authorization** header and encoded using **Base64**.
 
 ```text
-Authorization: Basic <Base64 credentials>
+Authorization: Basic BASE64-CREDENTIALS
 ```
 
 <br>
@@ -111,7 +111,7 @@ Base64 is **encoding, not encryption**. It is easily reversible, so Basic authen
 **Bearer authentication** uses a token instead of repeatedly sending a username and password.
 
 ```text
-Authorization: Bearer <token>
+Authorization: Bearer TOKEN
 ```
 
 <br>

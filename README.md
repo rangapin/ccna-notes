@@ -6,6 +6,22 @@ My own study notes for the CCNA 200-301 exam, written while working through
 One folder per day, each holding the notes for that lesson. The course material
 itself (slides, Anki flashcards, transcripts) is kept locally and not published here.
 
+## Command notation
+
+Every command block uses the same convention:
+
+| Written as | Meaning | Example |
+|---|---|---|
+| `lowercase` | Keyword: type it exactly | `switchport port-security` |
+| `UPPERCASE` | Placeholder: replace with your own value | `MAC-ADDRESS` → `000a.000a.000a` |
+| `{a \| b \| c}` | Pick exactly one | `violation {shutdown \| restrict \| protect}` |
+| `[x]` | Optional | `logging buffered [SIZE] LEVEL` |
+| `! ...` | Comment (IOS style); don't type it | `! default 300` |
+| `SW1(config-if)#` | Prompt: shows the mode, don't type it | |
+
+Lines with real values (`10.0.0.1`, `g0/1`, `vlan 10`) are worked examples copied from the lessons.
+Example names from the labs (`ENGINEERING`, `POOL1`, `HTTP_SRV1`) appear in uppercase, but they always sit next to the syntax line they fill in.
+
 ## Index
 
 | Day | Topic |

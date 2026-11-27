@@ -1,227 +1,66 @@
 # CCNA — Day 15: Subnetting (Part 3 — VLSM)
 
-## Matching Subnet and Host Requirements
+## Subnetting Any Parent Block
 
-Subnetting questions can require both a minimum number of subnets and a minimum number of hosts per subnet.
+The process is the same for historical Class A, B and C networks. Start from the supplied prefix.
 
-Example: create **100 subnets** with at least **500 usable hosts per subnet**.
+- Borrowed bits `b = new prefix − parent prefix`; subnet count `2^b`.
+- Host bits `h = 32 − new prefix`; ordinary usable hosts `2^h − 2`.
+- Choose enough subnet bits and host bits to satisfy both requirements.
+- Network: host bits all `0`; broadcast: all `1`. First/last usable are network + 1 and broadcast − 1.
 
-```text
-Borrow 6 bits -> 64 subnets    not enough
-Borrow 7 bits -> 128 subnets   enough
-```
+Examples:
 
-Borrowing 7 bits from a `/16` gives `/23`, leaving 9 host bits:
+| Parent and requirement | Prefix/mask | Result |
+| --- | --- | --- |
+| `172.30.0.0/16`: 100 subnets, ≥500 hosts each | `/23`, `255.255.254.0` | 7 borrowed bits → 128 subnets; 9 host bits → 510 hosts |
+| `172.30.0.0/16`: ≥1,000 hosts/subnet | `/22`, `255.255.252.0` | 10 host bits → 1,022 hosts; 6 borrowed bits → 64 subnets |
+| `10.0.0.0/8`: 2,000 subnets | `/19`, `255.255.224.0` | 11 borrowed bits → 2,048 subnets; 13 host bits → 8,190 hosts |
 
-```text
-2^9 - 2
-= 512 - 2
-= 510 usable hosts
-```
+## Finding Address Ranges Across Octets
 
-Therefore `/23` satisfies both requirements.
+The last network bit determines the step in its octet; all bits to its right are host bits, including later octets.
 
-```text
-/23 = 255.255.254.0
-```
+Example: `10.217.182.223/11` has mask `255.224.0.0`, step 32 in the second octet. 217 falls in the `192–223` block:
 
----
+| Item | Value |
+| --- | --- |
+| Network | `10.192.0.0/11` |
+| First usable | `10.192.0.1` |
+| Broadcast | `10.223.255.255` |
+| Last usable | `10.223.255.254` |
+| Usable hosts | `2^21 − 2 = 2,097,150` |
 
-## Class A Subnetting
-
-A Class A `/8` network has **24 host bits**, providing substantial room for subnetting. The calculation process is the same as for Class B and Class C networks.
-
-### Example — 2,000 Subnets from `10.0.0.0/8`
-
-Find the number of bits that must be borrowed:
-
-```text
-2^10 = 1024   not enough
-2^11 = 2048   enough
-```
-
-Borrowing 11 bits gives:
-
-```text
-/8 + 11 = /19
-```
-
-A `/19` leaves 13 host bits:
-
-```text
-2^13 - 2
-= 8192 - 2
-= 8190 usable hosts per subnet
-```
-
----
-
-## Class A Host Example
-
-Given:
-
-```text
-10.217.182.223/11
-```
-
-A `/11` borrows 3 bits beyond the original `/8` network portion.
-
-The host belongs to:
-
-```text
-Network:        10.192.0.0/11
-First usable:   10.192.0.1
-Broadcast:      10.223.255.255
-Last usable:    10.223.255.254
-```
-
-A `/11` leaves **21 host bits**:
-
-```text
-2^21 - 2 = 2,097,150 usable hosts
-```
-
----
+The same method puts `172.21.111.201/20` in `172.21.96.0/20`; `192.168.91.78/26` has broadcast `192.168.91.127`. Dividing `172.16.0.0/16` into four `/18` subnets gives second-subnet network `172.16.64.0` and broadcast `172.16.127.255`.
 
 ## FLSM and VLSM
 
-**FLSM** stands for **Fixed-Length Subnet Masks**. With FLSM, every subnet uses the same prefix length and therefore has the same size.
+FLSM (Fixed-Length Subnet Masks) means that all of the subnets use the same prefix length.
 
-**VLSM** stands for **Variable-Length Subnet Masks**.
+VLSM (Variable-Length Subnet Masks) is the process of creating subnets of different sizes, to make your use of network addresses more efficient.
 
-**VLSM is the process of creating subnets of different sizes, to make your use of network addresses more efficient.**
+VLSM steps:
 
-Different prefix lengths can be assigned according to the number of hosts each subnet actually needs.
+1. Sort requirements from largest to smallest, including gateway/interface addresses.
+2. Assign the largest subnet at the start of the address space.
+3. Choose the smallest suitable block for the next requirement and assign it after the previous block.
+4. Repeat until all subnets are assigned.
 
----
-
-## VLSM Process
-
-When subnetting with VLSM:
-
-1. List the required subnets from **largest to smallest**.
-2. Assign the largest subnet at the beginning of the available address space.
-3. Use the first address after its broadcast address for the next subnet.
-4. Assign the smallest suitable prefix for the next-largest requirement.
-5. Continue until every subnet has been assigned.
-
-Always allocate from **largest to smallest** so that a small subnet does not split address space needed by a larger subnet.
-
----
+Choose host bits using `2^h − 2 ≥ required hosts` for ordinary LANs. Each network must start on a boundary valid for its prefix, fit inside the parent, and not overlap another subnet. Allocating largest first from an aligned parent makes this straightforward.
 
 ## VLSM Example
 
-Available network:
+Parent: `192.168.1.0/24`. All abbreviated addresses below begin `192.168.1.`.
 
-```text
-192.168.1.0/24
-```
+| Network | Required hosts | Subnet | Usable range | Broadcast | Capacity |
+| --- | ---: | --- | --- | --- | ---: |
+| Tokyo LAN A | 110 | `192.168.1.0/25` | `.1–.126` | `.127` | 126 |
+| Toronto LAN B | 45 | `192.168.1.128/26` | `.129–.190` | `.191` | 62 |
+| Toronto LAN A | 29 | `192.168.1.192/27` | `.193–.222` | `.223` | 30 |
+| Tokyo LAN B | 8 | `192.168.1.224/28` | `.225–.238` | `.239` | 14 |
+| Point-to-point link | 2 | `192.168.1.240/30` | `.241–.242` | `.243` | 2 |
 
-Required subnets:
-
-| Network | Required hosts |
-| --- | ---: |
-| Tokyo LAN A | 110 |
-| Toronto LAN B | 45 |
-| Toronto LAN A | 29 |
-| Tokyo LAN B | 8 |
-| Router point-to-point link | 2 |
-
-Assign them from largest to smallest.
-
----
-
-### 1. Tokyo LAN A — 110 Hosts
-
-A `/25` leaves 7 host bits:
-
-```text
-2^7 - 2 = 126 usable hosts
-```
-
-```text
-Network:        192.168.1.0/25
-First usable:   192.168.1.1
-Last usable:    192.168.1.126
-Broadcast:      192.168.1.127
-Usable hosts:   126
-```
-
----
-
-### 2. Toronto LAN B — 45 Hosts
-
-The next available address is `192.168.1.128`.
-
-A `/26` provides 62 usable hosts; `/27` provides only 30.
-
-```text
-Network:        192.168.1.128/26
-First usable:   192.168.1.129
-Last usable:    192.168.1.190
-Broadcast:      192.168.1.191
-Usable hosts:   62
-```
-
----
-
-### 3. Toronto LAN A — 29 Hosts
-
-The next available address is `192.168.1.192`.
-
-A `/27` provides 30 usable hosts.
-
-```text
-Network:        192.168.1.192/27
-First usable:   192.168.1.193
-Last usable:    192.168.1.222
-Broadcast:      192.168.1.223
-Usable hosts:   30
-```
-
----
-
-### 4. Tokyo LAN B — 8 Hosts
-
-The next available address is `192.168.1.224`.
-
-A `/29` contains 8 total addresses but only 6 usable, so it is too small. `/28` provides 14 usable hosts.
-
-```text
-Network:        192.168.1.224/28
-First usable:   192.168.1.225
-Last usable:    192.168.1.238
-Broadcast:      192.168.1.239
-Usable hosts:   14
-```
-
----
-
-### 5. Point-to-Point Link — 2 Hosts
-
-The next available address is `192.168.1.240`.
-
-A `/30` provides exactly two normal usable host addresses.
-
-```text
-Network:        192.168.1.240/30
-First usable:   192.168.1.241
-Last usable:    192.168.1.242
-Broadcast:      192.168.1.243
-Usable hosts:   2
-```
-
----
-
-## Final VLSM Allocation
-
-| Network | Subnet | Address range |
-| --- | --- | --- |
-| Tokyo LAN A | `192.168.1.0/25` | `.0–.127` |
-| Toronto LAN B | `192.168.1.128/26` | `.128–.191` |
-| Toronto LAN A | `192.168.1.192/27` | `.192–.223` |
-| Tokyo LAN B | `192.168.1.224/28` | `.224–.239` |
-| Point-to-point | `192.168.1.240/30` | `.240–.243` |
-
-<br>
-The remaining addresses beginning at `192.168.1.244` are still available for future use.
+- FLSM would require at least eight `/27` blocks to supply five subnets, but each supports only 30 hosts: too small for the 110- and 45-host LANs.
+- Eight hosts require `/28`; `/29` has eight total addresses but only six usable.
+- The lesson uses `/30` for the two-host link. A supported point-to-point `/31` is also valid when the requirements permit it; follow the stated addressing rules.
+- Remaining addresses `192.168.1.244–192.168.1.255` can form further aligned subnets; they are not one arbitrary-size subnet.

@@ -102,35 +102,35 @@ Inform:  Agent --------> Manager
 Configure device contact information:
 
 ```text
-R1(config)# snmp-server contact contact-info
+R1(config)# snmp-server contact CONTACT-INFO
 ```
 
 Configure location information:
 
 ```text
-R1(config)# snmp-server location location
+R1(config)# snmp-server location LOCATION
 ```
 
 Configure a read-only community string:
 
 ```text
-R1(config)# snmp-server community password ro
+R1(config)# snmp-server community COMMUNITY-STRING ro
 ```
 
 Configure a read-write community string:
 
 ```text
-R1(config)# snmp-server community password rw
+R1(config)# snmp-server community COMMUNITY-STRING rw
 ```
 
 Configure the NMS that should receive notifications:
 
 ```text
-R1(config)# snmp-server host ip-address version 2c community-string
+R1(config)# snmp-server host MANAGER-IP version 2c COMMUNITY-STRING
 ```
 
 Enable the desired trap types:
 
 ```text
-R1(config)# snmp-server enable traps trap-types
+R1(config)# snmp-server enable traps [TRAP-TYPES]
 ```

@@ -2,9 +2,11 @@
 
 ## LANs and Broadcast Domains
 
-A **LAN** is a single **broadcast domain**, including all devices in that broadcast domain.
+A LAN is a single broadcast domain, including all devices in that broadcast domain.
 
-A **broadcast domain** is the group of devices that will receive a broadcast frame sent by any member of the group. Ethernet broadcast frames use the destination MAC address **FFFF.FFFF.FFFF**.
+A broadcast domain is the group of devices which will receive a broadcast frame (destination MAC FFFF.FFFF.FFFF) sent by any one of the members.
+
+Routers receive but do not forward these Layer 2 broadcasts. A router-to-router Ethernet link also forms a broadcast domain; adding switches alone does not split one.
 
 ```text
 PC1 ----\
@@ -19,19 +21,17 @@ SW1 floods it to the other devices
 in the same broadcast domain.
 ```
 
-<br>
 Large broadcast domains can create two problems:
 
-- **Performance:** unnecessary broadcast traffic consumes network resources.
-- **Security:** devices in the same Layer 2 broadcast domain can communicate directly without their traffic passing through a router or firewall where security policies could be applied.
+- Performance: unnecessary broadcast traffic consumes network resources.
+- Security: devices in the same Layer 2 broadcast domain can communicate directly without their traffic passing through a router or firewall where security policies could be applied.
 
-Simply assigning devices to different **Layer 3 subnets** does not separate the **Layer 2 broadcast domain** if they remain connected through the same Layer 2 network.
+Simply assigning devices to different Layer 3 subnets does not separate the Layer 2 broadcast domain if they remain connected through the same Layer 2 network.
 
----
 
 ## VLANs
 
-A **VLAN** is a **Virtual Local Area Network**. VLANs logically divide a switch into separate Layer 2 broadcast domains.
+A VLAN is a Virtual Local Area Network. VLANs logically divide a switch into separate Layer 2 broadcast domains.
 
 ```text
                  SW1
@@ -41,10 +41,9 @@ A **VLAN** is a **Virtual Local Area Network**. VLANs logically divide a switch 
       Eng.       HR      Sales
 ```
 
-<br>
 Hosts in different VLANs are logically separated even when they connect to the same physical switch.
 
-A Layer 2 switch **does not forward traffic directly between VLANs**, including broadcast and unknown unicast traffic. Communication between VLANs requires a device capable of **inter-VLAN routing**, such as a router or multilayer switch.
+A Layer 2 switch does not forward traffic directly between VLANs, including broadcast and unknown unicast traffic. Communication between VLANs requires a device capable of inter-VLAN routing, such as a router or multilayer switch.
 
 ```text
 VLAN10 ----\
@@ -54,11 +53,10 @@ VLAN20 ----/
 
 VLANs are configured on switch interfaces. Each access interface is assigned to the VLAN of the connected end host.
 
----
 
 ## Default VLANs
 
-Cisco switches contain these VLANs by default:
+The Cisco Catalyst switches used in this course contain these VLANs by default:
 
 ```text
 VLAN 1
@@ -68,28 +66,28 @@ VLAN 1004
 VLAN 1005
 ```
 
+VLANs 1002–1005 are legacy FDDI/Token Ring VLANs.
+
 These default VLANs cannot be deleted.
 
-Switch interfaces belong to **VLAN 1 by default**.
+Switch interfaces belong to VLAN 1 by default.
 
----
 
 ## Access and Trunk Ports
 
-An **access port** is a switchport that belongs to a single VLAN and usually connects to an end host such as a PC.
+An access port is a switchport which belongs to a single VLAN, and usually connects to end hosts like PCs.
 
-A **trunk port** carries traffic from multiple VLANs.
+Switchports which carry multiple VLANs are called ‘trunk ports’.
 
 | Port type | Purpose |
 | --- | --- |
-| **Access** | Carries traffic for one VLAN, typically to an end host |
-| **Trunk** | Carries traffic for multiple VLANs |
+| Access | Carries traffic for one VLAN, typically to an end host |
+| Trunk | Carries traffic for multiple VLANs |
 
----
 
 ## Configuring Access Ports
 
-Configure an interface as an access port and assign it to a VLAN:
+Configure an interface as an access port and assign it to a VLAN. Syntax: `SW1(config-if)# switchport access vlan VLAN-ID`. The examples use VLAN 10.
 
 ```text
 SW1(config)# interface g0/1
@@ -99,7 +97,7 @@ SW1(config-if)# switchport access vlan 10
 
 `switchport mode access` explicitly configures the interface as an access port.
 
-`switchport access vlan 10` assigns the access port to **VLAN 10**. If the VLAN does not already exist, the switch can automatically create it when the interface is assigned.
+`switchport access vlan 10` assigns the access port to VLAN 10. In the lesson's VLAN-editable switch mode, assigning a nonexistent VLAN automatically creates it; VTP client restrictions are covered on Day 19.
 
 Multiple interfaces can be configured together with `interface range`:
 
@@ -109,7 +107,6 @@ SW1(config-if-range)# switchport mode access
 SW1(config-if-range)# switchport access vlan 10
 ```
 
----
 
 ## Creating and Naming VLANs
 
@@ -120,9 +117,9 @@ SW1(config)# vlan 10
 SW1(config-vlan)# name ENGINEERING
 ```
 
-The `vlan 10` command creates VLAN 10 and enters VLAN configuration mode. The `name` command assigns a descriptive name.
+The `vlan 10` command creates VLAN 10 (or selects it if present) and enters VLAN configuration mode. Syntax: `SW1(config)# vlan VLAN-ID`, then `SW1(config-vlan)# name VLAN-NAME`; the example uses `10` and `ENGINEERING`. The `name` command assigns a descriptive name.
 
-Use `show vlan brief` to display VLANs and their assigned **access ports**:
+Use `show vlan brief` to display VLANs and their assigned access ports:
 
 ```text
 SW1# show vlan brief

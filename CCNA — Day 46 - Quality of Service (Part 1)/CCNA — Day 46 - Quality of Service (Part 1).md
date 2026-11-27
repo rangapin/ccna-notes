@@ -14,7 +14,7 @@ An IP phone can provide a pass-through Ethernet connection for a PC. A switchpor
 Configure a voice VLAN:
 
 ```text
-SW1(config-if)# switchport voice vlan vlan-number
+SW1(config-if)# switchport voice vlan VLAN-ID
 ```
 
 The PC's data traffic remains **untagged** on the access VLAN. Traffic from the IP phone is **802.1Q tagged** in the voice VLAN.

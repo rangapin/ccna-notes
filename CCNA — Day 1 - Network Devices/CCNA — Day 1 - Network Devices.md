@@ -1,116 +1,76 @@
-# CCNA — Day 1: Network Devices
+# Day 01 — Network Devices
 
-## What Is a Network?
+## 1. Overview
 
-A **computer network** is a digital telecommunications network which allows **nodes** to share resources.
+Network devices work together to let connected devices share resources. This lesson introduces clients, servers, switches, routers, and firewalls, and explains their roles in a simple enterprise network.
 
-A **node** is a device that participates in the network. Two PCs connected by a single cable form a simple network because they can communicate and share resources.
+## 2. Core Concepts
 
-Common network nodes include **clients, servers, switches, routers, and firewalls**. Clients and servers are also known as **end hosts** or **endpoints**.
+### Networks and End Hosts
 
----
+**Computer network:** "A computer network is a digital telecommunications network which allows nodes to share resources"
 
-## Clients and Servers
+The transcript initially uses "digital communications network" for this definition and later uses the wording quoted above.
 
-A **client** is a device that accesses a service made available by a server.
+Two PCs connected by a cable form a simple network. Clients, servers, switches, routers, and firewalls are examples of network nodes.
 
-A **server** is a device that provides functions or services for clients.
+Clients and servers are also called **end hosts** or **endpoints**. A cloud in a network diagram represents the Internet, or a part of the network whose internal details are omitted.
 
-The role depends on what the device is doing. The same device can be a client in one situation and a server in another.
+### Clients and Servers
 
-```text
-PC1                              PC2
-Client                           Server
+**Client:** "A client is a device that accesses a service made available by a server."
 
-        Request a resource
-------------------------------->
+**Server:** "A server is a device that provides functions or services for clients."
 
-         Send the resource
-<-------------------------------
-```
+These describe a device's role in an exchange. The same PC or smartphone can act as a client in one situation and a server in another.
 
-<br>
-PC1 is the **client** because it requests the service. PC2 is the **server** because it provides the service.
-
-A cloud in a network diagram often represents the **Internet**, or another part of the network whose internal details are not relevant to the diagram.
-
----
-
-## Switches and LANs
-
-End hosts are usually not connected directly to every other host. Their connections are aggregated through a **switch**.
-
-A **LAN** is a **Local Area Network**. Devices connected to the same switch can be part of the same LAN.
+For example, when PC1 requests `image.jpg` from PC2:
 
 ```text
-PC1 ----\
-         \
-PC2 ----- SW1
-         /
-Printer -/
+PC1 (client)  -- request -->  PC2 (server)
+PC1           <-- file ---   PC2
 ```
 
-<br>
-A switch:
+An end host is not necessarily a dedicated server appliance. A phone providing a requested file also acts as a server.
 
-- has many network **interfaces**, or **ports**, for end hosts to connect to, usually **24 or more**
-- provides connectivity between hosts within the **same LAN**
-- does not provide connectivity between separate LANs or over the Internet
+### Switches and LANs
 
-Cisco **Catalyst** devices are switches. Examples include the **Catalyst 9200** and **Catalyst 3650**.
+**Switch connectivity:** "Switches provide connectivity to hosts within the same LAN, meaning Local Area Network."
 
----
+A **LAN** connects devices in a local area, such as a home, an office floor, or a small office. It is a network, not a network device.
 
-## Routers
+Switches aggregate connections from end hosts and forward traffic within the LAN. They typically have many **interfaces**, also called **ports**, usually `24` or more.
 
-A **router** provides connectivity **between different networks**.
+The lesson uses Cisco **Catalyst 9200** and **Catalyst 3650** switches. In its introductory network, switches connect hosts within each branch; routers provide connectivity between branches.
 
-Routers normally have fewer network interfaces than switches. They connect separate LANs and are used to send data over the Internet.
+### Routers
+
+**Router:** "A router is a device that is designed to connect and forward network traffic between multiple networks."
+
+Routers connect LANs and forward data over the Internet. They generally have fewer interfaces than switches. Cisco examples in the lesson are the **ISR 900**, **ISR 1000**, and **ISR 4000**.
+
+A request between the New York and Tokyo branches follows this path:
 
 ```text
-New York LAN                              Tokyo LAN
-
-PC1                                         SRV1
- |                                            |
-SW1 ---- R1 -------- Internet -------- R2 ---- SW2
+PC1 -> SW1 -> R1 -> Internet -> R2 -> SW2 -> SRV1
 ```
 
-<br>
-Cisco **ISR** devices are routers. Examples include the **ISR 900**, **ISR 1000**, and **ISR 4000**.
+The lesson shows the reply following the reverse path.
 
----
+### Firewalls
 
-## Switches vs Routers
+**Firewall:** "Firewalls are specialty network security devices that control network traffic entering and exiting your network."
 
-| | Switch | Router |
-| --- | --- | --- |
-| Main role | Connects hosts within the same LAN | Connects different networks |
-| Interfaces | Usually many | Usually fewer |
-| Internet connectivity | Does not provide it by itself | Used to send data over the Internet |
-| Cisco family | Catalyst | ISR |
+Security rules determine which traffic is permitted and which is denied. A correctly configured policy permits authorized requests and their replies while blocking unauthorized access.
 
----
+A firewall can filter traffic **before the router**, **after the router**, or in both locations. Routers also provide some security features, but traffic protection is a firewall's primary role.
 
-## Firewalls
+**Network firewall:** "Network firewalls are hardware devices that filter traffic between networks."
 
-A **firewall** monitors and controls network traffic based on configured rules. Traffic can be permitted or denied according to those rules.
+**Host-based firewall:** "Host-based firewalls are software applications that filter traffic entering and exiting a host machine, like a PC."
 
-```text
-Internal Network ---- Firewall ---- Internet
-                         |
-                    Allow / Deny
-                  configured traffic
-```
+The network-firewall definition describes the appliances covered in this lesson. Each PC should also have a host-based firewall as an additional line of defense.
 
-<br>
-A firewall can be placed **inside** or **outside** the network relative to a router.
+**Next-generation firewall:** "A next-generation firewall combines traditional firewall features with more advanced filtering functionalities."
 
-| Type | Function |
-| --- | --- |
-| **Network firewall** | Hardware device that filters traffic between networks |
-| **Host-based firewall** | Software application that filters traffic entering and exiting an individual host |
-
-<br>
-A **next-generation firewall (NGFW)** combines traditional firewall functions with more advanced filtering capabilities.
-
-Cisco firewall families include **ASA (Adaptive Security Appliance)** and **Firepower**. Examples include the **ASA 5500-X** and **Firepower 2100**.
+The lesson names **IPS**, or **Intrusion Prevention System**, as an advanced capability. Its Cisco firewall examples are **ASA 5500-X** (Adaptive Security Appliance) and **Firepower 2100**.

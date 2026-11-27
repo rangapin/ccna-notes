@@ -13,7 +13,7 @@ R1(config)# line console 0
 Configure a line password:
 
 ```text
-R1(config-line)# password password
+R1(config-line)# password PASSWORD
 ```
 
 Require authentication using the line password:
@@ -43,7 +43,7 @@ SW1(config-if)# no shutdown
 To reach management stations outside the local subnet, configure the switch's default gateway:
 
 ```text
-SW1(config)# ip default-gateway ip-address
+SW1(config)# ip default-gateway GATEWAY-IP
 ```
 
 ---
@@ -69,7 +69,7 @@ R1(config)# line vty 0 15
 Configure the allowed remote-access protocols:
 
 ```text
-R1(config-line)# transport input [protocols | all | none]
+R1(config-line)# transport input {telnet | ssh | telnet ssh | all | none}
 ```
 
 Example — Telnet only:
@@ -81,13 +81,13 @@ R1(config-line)# transport input telnet
 Configure an inactivity timeout:
 
 ```text
-R1(config-line)# exec-timeout minutes seconds
+R1(config-line)# exec-timeout MINUTES SECONDS
 ```
 
 Restrict incoming VTY connections with an ACL:
 
 ```text
-R1(config-line)# access-class acl in
+R1(config-line)# access-class ACL-NUMBER in
 ```
 
 ---
@@ -171,7 +171,7 @@ R1(config)# crypto key generate rsa
 An alternate form can specify the modulus size directly:
 
 ```text
-R1(config)# crypto key generate rsa modulus length
+R1(config)# crypto key generate rsa modulus KEY-LENGTH
 ```
 
 For SSHv2, the RSA modulus must be at least **768 bits** in the IOS example used here.
@@ -183,7 +183,7 @@ For SSHv2, the RSA modulus must be at least **768 bits** in the IOS example used
 Create a local user account:
 
 ```text
-R1(config)# username username secret password
+R1(config)# username USERNAME secret PASSWORD
 ```
 
 SSH VTY access requires local authentication rather than a simple VTY line password:
@@ -249,11 +249,11 @@ R1(config-line)# exec-timeout 5 0
 Connect from a client:
 
 ```text
-> ssh -l username ip-address
+> ssh -l USERNAME IP-ADDRESS
 ```
 
 or:
 
 ```text
-> ssh username@ip-address
+> ssh USERNAME@IP-ADDRESS
 ```

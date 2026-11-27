@@ -1,131 +1,140 @@
-# CCNA — Day 8: IPv4 Addressing (Part 2)
+# Day 08 — IPv4 Addressing (Part 2)
 
-## Maximum Hosts per Network
+## 1. Overview
 
-For a normal IPv4 network, the maximum number of usable host addresses is:
+This lesson calculates usable IPv4 host ranges and applies those addresses to Cisco router interfaces. It also explains interface state, verification commands, and interface descriptions.
+
+## 2. Core Concepts
+
+### Class A Clarification
+
+The Class A first-octet pattern covers `0–127`, but `0` and `127` are reserved. The usable first-octet range described is therefore `1–126`.
+
+### Network and Broadcast Addresses
+
+**Network address / network ID:** "If the host portion is all 0s, it represents the network address, sometimes called the network ID."
+
+The broadcast address has all host bits set to `1`. For the networks in this lesson, these two addresses cannot be assigned to hosts.
+
+To find the range:
+
+1. Keep the network bits and set every host bit to `0`: **network address**.
+2. Keep the network bits and set every host bit to `1`: **broadcast address**.
+3. Add `1` to the network address: **first usable address**.
+4. Subtract `1` from the broadcast address: **last usable address**.
+
+### Maximum Usable Hosts
 
 ```text
-2^n - 2
+Host bits = 32 - prefix length
+Total addresses = 2^n
+Usable host addresses = 2^n - 2
 
 n = number of host bits
 ```
 
-The two excluded addresses are the **network address** and **broadcast address**.
+Subtract two for the network and broadcast addresses.
 
-| Class | Prefix | Host bits | Total addresses | Maximum usable hosts |
-| --- | ---: | ---: | ---: | ---: |
-| **A** | `/8` | 24 | 16,777,216 | **16,777,214** |
-| **B** | `/16` | 16 | 65,536 | **65,534** |
-| **C** | `/24` | 8 | 256 | **254** |
+| Classful prefix | Host bits | Total addresses | Usable hosts |
+| --- | --- | --- | --- |
+| A — `/8` | `24` | `16,777,216` | `16,777,214` |
+| B — `/16` | `16` | `65,536` | `65,534` |
+| C — `/24` | `8` | `256` | `254` |
 
-<br>
-The classful system provides **128 Class A**, **16,384 Class B**, and **2,097,152 Class C** network values.
+**Transcript correction:** the summary says "2 to the power of 2, minus 2." Its examples and the following definition of `n` establish the intended formula as `2^n - 2`.
 
----
-
-## First and Last Usable Addresses
-
-The first usable address is **network address + 1**.
-
-The last usable address is **broadcast address - 1**.
-
-### `/24` Example
+### Address Range Examples
 
 ```text
-Network:        192.168.1.0/24
-First usable:   192.168.1.1
-Last usable:    192.168.1.254
-Broadcast:      192.168.1.255
+Network       192.168.1.0/24
+First usable  192.168.1.1
+Last usable   192.168.1.254
+Broadcast     192.168.1.255
+
+Network       172.16.0.0/16
+First usable  172.16.0.1
+Last usable   172.16.255.254
+Broadcast     172.16.255.255
+
+Network       10.0.0.0/8
+First usable  10.0.0.1
+Last usable   10.255.255.254
+Broadcast     10.255.255.255
 ```
 
-### `/16` Example
+**Transcript correction:** the `/16` walkthrough briefly says `172.16.1.1` is first usable. Adding one to `172.16.0.0` gives `172.16.0.1`, which the later topology description also uses.
 
-```text
-Network:        172.16.0.0/16
-First usable:   172.16.0.1
-Last usable:    172.16.255.254
-Broadcast:      172.16.255.255
-```
+### Router Interface State
 
-### `/8` Example
+Cisco router interfaces have `shutdown` applied by default. They remain **administratively down** even with a cable connected until enabled with `no shutdown`.
 
-```text
-Network:        10.0.0.0/8
-First usable:   10.0.0.1
-Last usable:    10.255.255.254
-Broadcast:      10.255.255.255
-```
+The switch interfaces described are enabled by default; their state depends on whether they have an operating connection.
 
----
+In `show ip interface brief`:
 
-## Configuring an IPv4 Address on a Router
+| Column | Meaning |
+| --- | --- |
+| Interface | Interface name |
+| IP-Address | Configured address, or `unassigned` |
+| OK? | Address validity indicator |
+| Method | How the address was assigned: `unset` or `manual` in this lesson |
+| Status | Layer 1 state |
+| Protocol | Layer 2 state |
 
-Enter interface configuration mode, assign the IP address and subnet mask, then enable the interface.
+The working Ethernet interfaces shown become **up/up**. Layer 2 cannot operate when Layer 1 is down; **up/down** is possible, but **down/up** is not the state expected for these interfaces.
+
+### Interface Details and Descriptions
+
+Detailed interface output includes physical and line-protocol state, hardware type, MAC address, **BIA** (burned-in address), and IP address.
+
+The operational MAC address can differ from the BIA if a different MAC is configured. The BIA remains the factory address.
+
+Interface descriptions are optional text documenting an interface's purpose or connected device.
+
+## 4. Cisco IOS Commands
+
+Prompts identify the current mode. `(config-if)#` indicates **interface configuration mode**.
+
+### Configure the Three Router Interfaces
 
 ```text
 R1# configure terminal
 R1(config)# interface gigabitethernet 0/0
 R1(config-if)# ip address 10.255.255.254 255.0.0.0
 R1(config-if)# no shutdown
+R1(config-if)# interface gigabitethernet 0/1
+R1(config-if)# ip address 172.16.255.254 255.255.0.0
+R1(config-if)# no shutdown
+R1(config-if)# interface gigabitethernet 0/2
+R1(config-if)# ip address 192.168.0.254 255.255.255.0
+R1(config-if)# no shutdown
+R1(config-if)# do show ip interface brief
 ```
 
-<br>
-Cisco **router interfaces are administratively down by default**, because the `shutdown` command is applied. `no shutdown` enables the interface.
+The router receives the last usable address in each network. The IP address command requires a **dotted-decimal subnet mask**, another name for netmask.
 
-Cisco **switch interfaces are not administratively down by default**.
+You can switch directly between interface configuration modes. Short forms shown include `int g0/0`, `ip add`, `no shut`, and `do sh ip int br`. A space before the interface number is optional.
 
----
+**Transcript correction:** the topology introduction says `192.168.255.254` for the router on `192.168.0.0/24`. The actual configuration uses the correct address, `192.168.0.254`.
 
-## `show ip interface brief`
+### Verify Interface Information
 
 ```text
 R1# show ip interface brief
+R1# show interfaces g0/0
+R1# show interfaces description
 ```
 
-This command provides a compact view of interface addressing and status.
+- `show ip interface brief`: compact addressing and status overview.
+- `show interfaces g0/0`: detailed information for one interface; omit the interface to display all.
+- `show interfaces description`: state and description for each interface.
 
-Important fields:
-
-- **IP-Address** — configured IPv4 address
-- **Status** — Layer 1 status
-- **Protocol** — Layer 2 status
-
-```text
-Status: administratively down
-```
-
-means the interface has been disabled with `shutdown`.
-
-A correctly configured and connected interface normally appears as:
-
-```text
-Status      Protocol
-up          up
-```
-
-An interface cannot operate at Layer 2 if Layer 1 is down, so `down/up` is not a valid combination. The reverse, `up/down`, is possible.
-
----
-
-## Interface Information and Descriptions
-
-Display detailed information for an interface with:
-
-```text
-R1# show interfaces gigabitethernet 0/0
-```
-
-This includes Layer 1 and Layer 2 information, the MAC address/BIA, and configured IP information.
-
-An interface description can document what the interface connects to:
+### Add an Interface Description
 
 ```text
 R1(config)# interface g0/0
-R1(config-if)# description ## to SW1 ##
+R1(config-if)# description Connected to SW1
+R1(config-if)# do show interfaces description
 ```
 
-View interface descriptions with:
-
-```text
-R1# show interfaces description
-```
+The text after `description` is your label. The transcript also uses the abbreviation `desc`.

@@ -228,13 +228,15 @@ The default recovery interval is **300 seconds (5 minutes)**.
 Change the interval:
 
 ```text
-SW1(config)# errdisable recovery interval 60
+SW1(config)# errdisable recovery interval SECONDS     ! syntax
+SW1(config)# errdisable recovery interval 60          ! example
 ```
 
 Enable automatic recovery for BPDU Guard violations:
 
 ```text
-SW1(config)# errdisable recovery cause bpduguard
+SW1(config)# errdisable recovery cause CAUSE          ! syntax: CAUSE is a keyword such as bpduguard, psecure-violation, dhcp-rate-limit, arp-inspection
+SW1(config)# errdisable recovery cause bpduguard      ! example
 ```
 
 ---

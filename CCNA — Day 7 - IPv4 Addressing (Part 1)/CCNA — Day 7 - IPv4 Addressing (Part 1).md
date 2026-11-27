@@ -1,161 +1,126 @@
-# CCNA — Day 7: IPv4 Addressing (Part 1)
+# Day 07 — IPv4 Addressing (Part 1)
 
-## IPv4 and the Network Layer
+## 1. Overview
 
-The **Network layer (Layer 3)** provides connectivity between end hosts on different networks. It provides logical addressing with **IP addresses** and path selection between source and destination.
+IPv4 addresses identify hosts and networks at Layer 3. This lesson explains their binary structure, network and host portions, address classes, subnet masks, and network and broadcast addresses.
 
-**Routers operate at Layer 3.**
+## 2. Core Concepts
 
----
+### Layer 3 and Network Boundaries
 
-## IPv4 Address Format
+The **Network layer** provides connectivity between hosts on different networks, logical addressing through IP, and path selection between source and destination. **Routers operate at Layer 3**.
 
-An IPv4 address is **32 bits / 4 bytes** long. It is divided into four **octets**, each containing 8 bits.
+In the lesson, switches expand one LAN; inserting a router separates it into two networks. Each connected router interface needs an IP address in its own network.
 
 ```text
-192.168.1.254
-
-192      168        1        254
- |        |         |         |
-8 bits   8 bits    8 bits    8 bits
+192.168.1.0/24                 192.168.2.0/24
+PC1 -- SW1 -- R1 G0/0 | G0/1 -- SW2 -- PC3
+             .1.254   .2.254
 ```
 
-Each octet can have a decimal value from **0 to 255**.
+An Ethernet broadcast reaches the hosts and router interface on its local LAN. The router does not forward that Layer 2 broadcast into the other LAN.
 
----
+### IPv4 Address Format
 
-## Binary Values
-
-The eight bit positions in an octet have these values:
+An IPv4 address is `32 bits`, or `4 bytes`, divided into four **octets** of eight bits. **Dotted decimal** writes those octets as decimal numbers separated by dots.
 
 ```text
-128   64   32   16   8   4   2   1
+Decimal:  192      .168      .1        .254
+Binary:   11000000 .10101000 .00000001 .11111110
 ```
 
-To convert binary to decimal, add the values of the positions containing `1`.
+Each octet ranges from `0` (`00000000`) to `255` (`11111111`).
+
+### Binary Conversion
+
+**Binary:** "Binary is base 2, meaning each digit increases by a factor of 2, it doubles."
+
+From right to left, place values double:
 
 ```text
-10001111
-
-128 + 8 + 4 + 2 + 1 = 143
+128  64  32  16   8   4   2   1
 ```
 
-Another example:
+**Binary to decimal:** add the place values whose bits are `1`.
 
 ```text
-11101100
-
-128 + 64 + 32 + 8 + 4 = 236
+10001111 = 128 + 8 + 4 + 2 + 1 = 143
 ```
 
----
-
-## Decimal to Binary
-
-To convert decimal to binary, work from the largest bit value to the smallest. If the value can be subtracted, write `1`; otherwise write `0`.
+**Decimal to binary:** start at `128` and work downward. If the current value can be subtracted without a negative result, write `1` and subtract it; otherwise write `0`.
 
 ```text
-221
-
-221 - 128 = 93   -> 1
- 93 - 64  = 29   -> 1
- 29 - 32         -> 0
- 29 - 16  = 13   -> 1
- 13 - 8   = 5    -> 1
-  5 - 4   = 1    -> 1
-  1 - 2          -> 0
-  1 - 1   = 0    -> 1
+221 - 128 = 93  -> 1
+ 93 -  64 = 29  -> 1
+ 29 <  32       -> 0
+ 29 -  16 = 13  -> 1
+ 13 -   8 =  5  -> 1
+  5 -   4 =  1  -> 1
+  1 <   2       -> 0
+  1 -   1 =  0  -> 1
 
 221 = 11011101
 ```
 
-The lowest and highest possible octet values are:
+### Network and Host Portions
+
+The **prefix length** identifies how many of the address's `32` bits belong to the network. The remaining bits identify the host.
+
+Devices on the same network share the network portion but have different host portions.
+
+| Address | Network portion | Host portion |
+| --- | --- | --- |
+| `192.168.1.254/24` | `192.168.1` | `254` |
+| `154.78.111.32/16` | `154.78` | `111.32` |
+| `12.128.251.23/8` | `12` | `128.251.23` |
+
+### Netmasks
+
+**Netmask:** "A netmask is written in dotted decimal like an IP address, where the network portion is all 1s and the host portion is all 0s."
+
+A prefix length and its netmask express the same boundary:
+
+| Prefix | Network bits | Host bits | Netmask |
+| --- | --- | --- | --- |
+| `/8` | `8` | `24` | `255.0.0.0` |
+| `/16` | `16` | `16` | `255.255.0.0` |
+| `/24` | `24` | `8` | `255.255.255.0` |
+
+The Cisco interface configuration discussed uses the dotted-decimal mask.
+
+### IPv4 Classes and Loopback
+
+The classful addressing scheme presented in this lesson identifies classes by the first octet.
+
+| Class | Leading bits | First-octet range | Classful prefix / use |
+| --- | --- | --- | --- |
+| A | `0` | `0–127` | `/8` |
+| B | `10` | `128–191` | `/16` |
+| C | `110` | `192–223` | `/24` |
+| D | `1110` | `224–239` | Multicast |
+| E | `1111` | `240–255` | Reserved for experimental use |
+
+Class A has fewer possible networks and more addresses per network; Class C has more networks and fewer addresses per network; Class B is between them.
+
+**Loopback addresses** occupy `127.0.0.0–127.255.255.255`. They test the local device's network stack: traffic is processed back up the stack rather than sent to another device. The lesson demonstrates `127.0.0.1` and `127.23.68.241`.
+
+**Transcript correction:** the closing recap incorrectly calls Class D the loopback class. The earlier explanation identifies Class D as **multicast** and the `127` range as **loopback**.
+
+### Network and Broadcast Addresses
+
+**Network address:** "If the host portion of an IP address is all 0’s, it means it is the Network address, the identifier of the network itself."
+
+**Broadcast address:** "So, the broadcast address is the layer 3 address used to send a packet to all hosts on the local network."
+
+For the networks covered here, the network address is first, with all host bits `0`; the broadcast address is last, with all host bits `1`. Neither is assigned to a host.
 
 ```text
-00000000 = 0
-11111111 = 255
+Network:       192.168.1.0/24
+First usable:  192.168.1.1
+Last usable:   192.168.1.254
+Broadcast:     192.168.1.255
 ```
 
----
+The first usable address is **network address + 1**; the last usable address is **broadcast address − 1**.
 
-## IPv4 Address Classes
-
-Classful IPv4 addressing divides addresses according to the first bits and first-octet value.
-
-| Class | First bits | First-octet range | Default prefix |
-| --- | --- | ---: | ---: |
-| **A** | `0xxxxxxx` | 0–127 | `/8` |
-| **B** | `10xxxxxx` | 128–191 | `/16` |
-| **C** | `110xxxxx` | 192–223 | `/24` |
-| **D** | `1110xxxx` | 224–239 | — |
-| **E** | `1111xxxx` | 240–255 | — |
-
-<br>
-**Class D** addresses are used for **multicast**. **Class E** is reserved for experimental purposes.
-
-The `127.0.0.0–127.255.255.255` range is reserved for **loopback addresses**, so the usable Class A first-octet range is normally considered to end at **126**.
-
-A loopback address tests the local device's network software stack without sending traffic to another device.
-
----
-
-## Network and Host Portions
-
-The prefix length identifies how many bits are in the **network portion** of the address. The remaining bits form the **host portion**.
-
-```text
-Class A  /8   -> 8 network bits, 24 host bits
-Class B  /16  -> 16 network bits, 16 host bits
-Class C  /24  -> 24 network bits, 8 host bits
-```
-
-The same prefix lengths can be written as dotted-decimal subnet masks:
-
-| Prefix | Subnet mask |
-| ---: | --- |
-| `/8` | `255.0.0.0` |
-| `/16` | `255.255.0.0` |
-| `/24` | `255.255.255.0` |
-
----
-
-## Network Address
-
-The **network address** identifies the network itself. It has all `0`s in the host portion and **cannot be assigned to a host**.
-
-For `192.168.1.0/24`:
-
-```text
-Network portion     Host portion
-192.168.1           00000000
-
-Network address = 192.168.1.0
-```
-
-The first usable host address is one above the network address:
-
-```text
-192.168.1.1
-```
-
----
-
-## Broadcast Address
-
-The **broadcast address** is the final address in the network. It has all `1`s in the host portion and **cannot be assigned to a host**.
-
-For `192.168.1.0/24`:
-
-```text
-Host bits = 11111111 = 255
-
-Broadcast address = 192.168.1.255
-```
-
-The last usable host address is one below the broadcast address:
-
-```text
-192.168.1.254
-```
-
-A packet sent to the broadcast address is intended for all hosts on that network.
+An IPv4 broadcast in this LAN is encapsulated with Ethernet destination MAC `FFFF.FFFF.FFFF`.

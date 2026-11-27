@@ -102,7 +102,7 @@ SW1(config)# ip dhcp snooping
 Enable it for the required VLAN:
 
 ```text
-SW1(config)# ip dhcp snooping vlan vlan-number
+SW1(config)# ip dhcp snooping vlan VLAN-ID
 ```
 
 Configure an interface as trusted:
@@ -118,7 +118,7 @@ SW1(config-if)# ip dhcp snooping trust
 Limit the rate of DHCP messages accepted on an interface:
 
 ```text
-SW1(config-if)# ip dhcp snooping limit rate packets-per-second
+SW1(config-if)# ip dhcp snooping limit rate PACKETS-PER-SECOND
 ```
 
 If the configured rate is exceeded, the interface is placed in an **err-disabled** state.

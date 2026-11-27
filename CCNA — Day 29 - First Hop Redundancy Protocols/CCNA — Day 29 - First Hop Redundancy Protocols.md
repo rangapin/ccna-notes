@@ -107,19 +107,19 @@ R1(config-if)# standby version 2
 Configure the virtual IP address:
 
 ```text
-R1(config-if)# standby group-number ip virtual-ip
+R1(config-if)# standby GROUP-NUMBER ip VIRTUAL-IP
 ```
 
 Configure HSRP priority:
 
 ```text
-R1(config-if)# standby group-number priority priority
+R1(config-if)# standby GROUP-NUMBER priority PRIORITY
 ```
 
 Enable preemption:
 
 ```text
-R1(config-if)# standby group-number preempt
+R1(config-if)# standby GROUP-NUMBER preempt
 ```
 
 ---

@@ -82,7 +82,7 @@ Messages can also be sent to:
 Configure the maximum severity sent to the console:
 
 ```text
-R1(config)# logging console level
+R1(config)# logging console LEVEL
 ```
 
 ---
@@ -92,7 +92,7 @@ R1(config)# logging console level
 Configure the local logging buffer and severity:
 
 ```text
-R1(config)# logging buffered [size] level
+R1(config)# logging buffered [SIZE] LEVEL
 ```
 
 View stored messages:
@@ -108,7 +108,7 @@ R1# show logging
 Configure the severity displayed on VTY lines:
 
 ```text
-R1(config)# logging monitor level
+R1(config)# logging monitor LEVEL
 ```
 
 When connected through Telnet or SSH, enable log display for the current session:
@@ -124,19 +124,19 @@ R1# terminal monitor
 Configure an external Syslog server:
 
 ```text
-R1(config)# logging ip-address
+R1(config)# logging SYSLOG-SERVER-IP
 ```
 
 or:
 
 ```text
-R1(config)# logging host ip-address
+R1(config)# logging host SYSLOG-SERVER-IP
 ```
 
 Set the severity sent to the external server:
 
 ```text
-R1(config)# logging trap level
+R1(config)# logging trap LEVEL
 ```
 
 ---

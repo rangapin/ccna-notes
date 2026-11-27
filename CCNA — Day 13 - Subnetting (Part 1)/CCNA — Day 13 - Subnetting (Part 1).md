@@ -1,161 +1,60 @@
 # CCNA — Day 13: Subnetting (Part 1)
 
-## Why Subnetting Is Needed
+## Classful Addressing and CIDR
 
-Classful IPv4 addressing fixed the prefix length according to the address class:
+Historical classful addressing fixed prefixes by class:
 
-| Class | First-octet range | Default prefix |
-| --- | ---: | ---: |
-| A | 0–127 | `/8` |
-| B | 128–191 | `/16` |
-| C | 192–223 | `/24` |
+| Class | Leading bits | First octet | Prefix | Total addresses/network |
+| --- | --- | --- | --- | ---: |
+| A | `0` | 0–127 | `/8` | 16,777,216 |
+| B | `10` | 128–191 | `/16` | 65,536 |
+| C | `110` | 192–223 | `/24` | 256 |
+| D | `1110` | 224–239 | Multicast | — |
+| E | `1111` | 240–255 | Reserved | — |
 
-This often wasted large amounts of address space.
+These are class-pattern ranges, not a list of assignable addresses; for example `0.0.0.0/8` and loopback `127.0.0.0/8` are special. Class patterns allow 128 A, 16,384 B and 2,097,152 C networks before exclusions.
 
-A **point-to-point network** is a direct, dedicated connection between two routers. Assigning an entire `/24` to a two-router link consumes 256 addresses even though only a few are needed.
+A point-to-point network is a direct, dedicated connection between two routers. Giving it a `/24` reserves 256 addresses: network, broadcast, two endpoints, and 252 unused. Similarly, 5,000 hosts exceeded a Class C network but left about 60,000 addresses unused in a Class B network.
 
-```text
-203.0.113.0/24
+CIDR (Classless Inter-Domain Routing), introduced by the IETF (Internet Engineering Task Force) in 1993, replaced classful addressing's fixed-prefix requirements. CIDR notation writes an address and prefix length, such as `203.0.113.0/30`.
 
-203.0.113.0     network address
-203.0.113.1     R1
-203.0.113.2     R2
-203.0.113.255   broadcast address
+Subnetting is dividing a larger network into smaller networks, called subnetworks or subnets. The supplied prefix, rather than the old address class, defines the network boundary.
 
-252 addresses wasted
-```
+IANA (Internet Assigned Numbers Authority) coordinates IP address space; allocations pass through regional registries and providers, rather than IANA directly assigning classful networks to companies today.
 
-A company needing about **5,000 hosts** also could not fit in a Class C `/24`, so under classful addressing it would need a Class B `/16`, wasting roughly 60,000 addresses.
+## Prefixes, Masks and Capacity
 
----
+An IPv4 address has 32 bits. Prefix length is the number of network bits; remaining bits are host bits. Masks contain contiguous network `1` bits followed by host `0` bits.
 
-## CIDR
+- Host bits: `h = 32 − prefix length`.
+- Total addresses: `2^h`.
+- Ordinary usable host addresses: `2^h − 2`, excluding network (host bits all `0`) and broadcast (all `1`).
+- Increasing the prefix by one halves the address block.
 
-**CIDR** stands for **Classless Inter-Domain Routing**.
-
-The IETF introduced CIDR in **1993** to replace the classful addressing system. CIDR removed the fixed requirements that Class A use `/8`, Class B use `/16`, and Class C use `/24`.
-
-This allows a larger network to be divided into smaller networks called **subnetworks**, or **subnets**.
-
-**Subnetting** is the process of dividing a larger network into smaller networks.
-
----
-
-## Prefix Length and Host Bits
-
-An IPv4 address contains **32 bits**.
-
-```text
-Network bits + Host bits = 32
-```
-
-The prefix length tells you how many bits belong to the network portion.
-
-```text
-/24 -> 24 network bits, 8 host bits
-/26 -> 26 network bits, 6 host bits
-/30 -> 30 network bits, 2 host bits
-```
-
-For a normal subnet:
-
-```text
-2^n - 2 = usable host addresses
-
-n = number of host bits
-```
-
-The two excluded addresses are the **network address** and **broadcast address**.
-
----
-
-## `/25` to `/32`
-
-| Prefix | Subnet mask | Host bits | Normal usable hosts |
-| ---: | --- | ---: | ---: |
+| Prefix | Dotted-decimal mask | Host bits | Usable addresses |
+| --- | --- | ---: | ---: |
+| `/24` | `255.255.255.0` | 8 | 254 |
 | `/25` | `255.255.255.128` | 7 | 126 |
 | `/26` | `255.255.255.192` | 6 | 62 |
 | `/27` | `255.255.255.224` | 5 | 30 |
 | `/28` | `255.255.255.240` | 4 | 14 |
 | `/29` | `255.255.255.248` | 3 | 6 |
 | `/30` | `255.255.255.252` | 2 | 2 |
-| `/31` | `255.255.255.254` | 1 | Special |
-| `/32` | `255.255.255.255` | 0 | Special |
+| `/31` | `255.255.255.254` | 1 | 2 on a supported point-to-point link |
+| `/32` | `255.255.255.255` | 0 | One exact address |
 
-The final octet of the mask follows this binary pattern:
+The subtract-two formula does not apply to `/31` point-to-point use or `/32` host routes.
 
-```text
-/25  10000000 = 128
-/26  11000000 = 192
-/27  11100000 = 224
-/28  11110000 = 240
-/29  11111000 = 248
-/30  11111100 = 252
-/31  11111110 = 254
-/32  11111111 = 255
-```
+## Point-to-Point Examples
 
----
+- `203.0.113.0/30`: network `.0`, endpoints `.1` and `.2`, broadcast `.3`. Addresses `.4–.255` remain available for other subnets.
+- `203.0.113.0/31`: endpoints `.0` and `.1`; neither is reserved as a traditional network/broadcast address on this point-to-point link. Both ends must support `/31`.
+- `/32` identifies one host, as in local or host-specific static routes; it cannot provide two endpoints. It also has interface uses such as loopbacks, covered later.
 
-## `/30` Point-to-Point Example
+## Choosing a Subnet Size
 
-A `/30` contains four total addresses and two usable host addresses.
+Choose the fewest host bits `h` satisfying `2^h − 2 ≥ required hosts`; use prefix `32 − h`. Include all required interface addresses, such as the gateway, in the host count.
 
-```text
-203.0.113.0/30
+Example: divide `192.168.1.0/24` into four subnets supporting 45 hosts each (including the router). `/27` supports only 30; `/26` supports 62, so choose `/26`.
 
-203.0.113.0   network
-203.0.113.1   usable
-203.0.113.2   usable
-203.0.113.3   broadcast
-```
-
-<br>
-The next address, `203.0.113.4`, can begin another subnet instead of the entire `/24` being consumed by one link.
-
----
-
-## `/31` and `/32`
-
-The normal `2^n - 2` formula does not describe the practical use of `/31` and `/32`.
-
-A **`/31`** can be used on a point-to-point link. Because there are only two endpoints, both addresses can be used instead of reserving traditional network and broadcast addresses.
-
-```text
-203.0.113.0/31
-
-R1 ---------------- R2
-.0                  .1
-```
-
-A **`/32`** represents one exact IPv4 address because there are no host bits.
-
----
-
-## Choosing a Prefix for Required Hosts
-
-Suppose `192.168.1.0/24` must be divided into **4 subnets**, each requiring **45 hosts**.
-
-Find the smallest subnet that supports at least 45 usable hosts:
-
-```text
-/30 ->  2 usable   too small
-/29 ->  6 usable   too small
-/28 -> 14 usable   too small
-/27 -> 30 usable   too small
-/26 -> 62 usable   enough
-```
-
-Therefore each subnet should use:
-
-```text
-/26 = 255.255.255.192
-```
-
-A `/26` has 6 host bits:
-
-```text
-2^6 - 2
-= 64 - 2
-= 62 usable hosts
-```
+Find the broadcast by setting host bits to `1`; the next address begins the next equally sized subnet. The four networks start at `192.168.1.0`, `.64`, `.128`, and `.192`, all `/26`. Unused host capacity leaves room for growth.

@@ -1,128 +1,134 @@
-# CCNA — Day 2: Interfaces and Cables
+# Day 02 — Interfaces and Cables
 
-## Ethernet and Network Standards
+## 1. Overview
 
-**Ethernet** is a collection of network protocols and standards. Ethernet was originally defined in **IEEE 802.3** in **1983**.
+Ethernet standards define how devices connect and communicate over cables. This lesson compares copper UTP and fiber-optic connections, including their signaling, wiring, distance, and cost differences.
 
-**IEEE** stands for **Institute of Electrical and Electronics Engineers**.
+## 2. Core Concepts
 
-Standards allow devices from different vendors to communicate using the same agreed rules, connectors, signaling methods, and cable specifications.
+### Ethernet and Standards
 
----
+**Ethernet:** "Ethernet is a collection of network protocols/standards, rather than just a single protocol."
 
-## Bits, Bytes, and Network Speeds
+Standards let different vendors agree on communication rules and physical requirements, such as connector shape and size. Ethernet standards belong to **IEEE 802.3**; IEEE is the **Institute of Electrical and Electronics Engineers**.
 
-A **bit** is a binary `0` or `1`. **8 bits = 1 byte**.
+### Bits, Bytes, and Speed
 
-Network speeds are measured in **bits per second**, not bytes per second.
+**Bit:** "Well it’s a value represented by either a 0 or a 1."
 
-| Unit | Bits |
+**Byte:** "8 bits is equal to 1 byte."
+
+Copper links represent bits through variations in electrical signals. Network speeds are measured in **bits per second**, while stored data is commonly measured in bytes. A gigabyte contains eight times as many bits as a gigabit.
+
+| Unit | Number of bits |
 | --- | ---: |
-| **1 Kb** | 1,000 |
-| **1 Mb** | 1,000,000 |
-| **1 Gb** | 1,000,000,000 |
-| **1 Tb** | 1,000,000,000,000 |
+| Kilobit | `1,000` |
+| Megabit | `1,000,000` |
+| Gigabit | `1,000,000,000` |
+| Terabit | `1,000,000,000,000` |
 
----
+### Copper UTP Connections
 
-## Copper Ethernet Standards
+**UTP** means **Unshielded Twisted Pair**. It contains four twisted pairs: eight wires in total.
 
-Copper Ethernet commonly uses **UTP (Unshielded Twisted Pair)** cabling with an **RJ-45** connector. An RJ-45 connector has **8 pins**.
+- **Unshielded:** no metallic shield, leaving the wires vulnerable to electrical interference.
+- **Twisted pairs:** the twists help protect against **EMI**, or **electromagnetic interference**.
+- **RJ-45:** the connector used for the copper Ethernet connections shown; RJ means **Registered Jack**. It has `8` pins.
 
-| Speed | Common name | IEEE standard | Ethernet name | Maximum distance |
-| ---: | --- | --- | --- | ---: |
-| **10 Mbps** | Ethernet | **802.3i** | **10BASE-T** | **100 m** |
-| **100 Mbps** | Fast Ethernet | **802.3u** | **100BASE-T** | **100 m** |
-| **1 Gbps** | Gigabit Ethernet | **802.3ab** | **1000BASE-T** | **100 m** |
-| **10 Gbps** | 10 Gig Ethernet | **802.3an** | **10GBASE-T** | **100 m** |
+In Ethernet cable names, **BASE** refers to baseband signaling and **T** to twisted pair.
 
----
-
-## UTP Cabling
-
-The wire pairs in a UTP cable are twisted together to protect against **EMI (Electromagnetic Interference)**.
-
-- **10BASE-T** and **100BASE-T** use **2 pairs / 4 wires**: pins **1–2** and **3–6**.
-- **1000BASE-T** and **10GBASE-T** use **4 pairs / 8 wires**: pins **1–2**, **3–6**, **4–5**, and **7–8**.
-
-For 10BASE-T and 100BASE-T, different device types use different transmit and receive pins:
-
-| Device | Transmit pins | Receive pins |
+| Ethernet name | Speed | Wire pairs used |
 | --- | --- | --- |
-| Router | 1, 2 | 3, 6 |
-| Firewall | 1, 2 | 3, 6 |
-| PC | 1, 2 | 3, 6 |
-| Switch | 3, 6 | 1, 2 |
+| `10BASE-T` | `10 Mbps` — Ethernet | `2` |
+| `100BASE-T` | `100 Mbps` — Fast Ethernet | `2` |
+| `1000BASE-T` | `1 Gbps` — Gigabit Ethernet | `4` |
+| `10GBASE-T` | `10 Gbps` — 10 Gigabit Ethernet | `4` |
 
-<br>
-A **full-duplex** connection allows both devices to send and receive at the same time.
+The lesson gives a maximum copper cable length of `100 m` for these standards.
 
----
+### Transmit and Receive Pins
 
-## Straight-Through and Crossover Cables
+For `10BASE-T` and `100BASE-T`, the two active pairs are pins `1–2` and `3–6`.
 
-A **straight-through cable** connects each pin pair to the same pin pair at the other end. It is used between devices that transmit and receive on opposite pin pairs.
+| Device | Transmit (Tx) | Receive (Rx) |
+| --- | --- | --- |
+| PC / server | `1, 2` | `3, 6` |
+| Router / firewall | `1, 2` | `3, 6` |
+| Switch | `3, 6` | `1, 2` |
+
+**Full-duplex transmission:** "Full-Duplex transmission means that both devices and send data at the same time, and no problems like collisions will occur because they use separate wires to transmit and receive data."
+
+**Transcript correction:** "and send" appears to mean "can send." The explanation here concerns the separate transmit and receive pairs used by `10BASE-T` and `100BASE-T`.
+
+For `1000BASE-T` and `10GBASE-T`, all four pairs are used: `1–2`, `3–6`, `4–5`, and `7–8`. Each pair is **bidirectional**, carrying both transmitted and received data.
+
+### Straight-Through and Crossover Cables
+
+**Straight-through cable:** "A straight-through cable connects pin 1 to pin 1, pin 2 to pin 2, pin 3, to pin 3, etc."
+
+Use it when the devices transmit and receive on opposite pin pairs, such as **PC-to-switch** or **router-to-switch**.
+
+A **crossover cable** connects the transmit pins at one end to the receive pins at the other:
 
 ```text
-PC / Router / Firewall -------- Switch
-        straight-through
+End A       End B
+  1 -------- 3
+  2 -------- 6
+  3 -------- 1
+  6 -------- 2
 ```
 
-A **crossover cable** swaps the transmit and receive pairs. It is used between devices that use the same transmit and receive pins.
+Without Auto MDI-X, a crossover cable is needed for connections such as **router-to-router**, **switch-to-switch**, **PC-to-PC**, and **PC-to-router**.
+
+**Auto MDI-X:** "However, Auto MDI-X allows devices to automatically detect which pins their neighbor is transmitting data on, and then adjust which pins they use to transmit and receive data."
+
+With Auto MDI-X enabled, either cable type can work. The manual cable-selection rules remain relevant to older equipment without this feature.
+
+### Fiber-Optic Connections
+
+Fiber carries **light through glass**, instead of electrical signals through copper. An **SFP**, or **small form-factor pluggable**, transceiver fits into the device and provides the fiber connection.
+
+The duplex connection shown uses separate fibers for transmitting and receiving:
 
 ```text
-Router -------- Router
-Switch -------- Switch
-PC ------------ PC
-      crossover
+Device A Tx ----------------> Device B Rx
+Device A Rx <---------------- Device B Tx
 ```
 
-<br>
-**Auto MDI-X** allows a device to automatically detect which pin pairs should be used for transmitting and receiving. When Auto MDI-X is enabled, either cable type can work.
+From the center outward, the cable contains:
 
-For **1000BASE-T** and **10GBASE-T**, all four wire pairs are used and each pair is bidirectional.
+1. **Fiberglass core:** carries the light.
+2. **Cladding:** reflects light along the core.
+3. **Protective buffer:** helps prevent the glass from breaking.
+4. **Outer jacket:** surrounds the cable.
 
----
+### Multimode and Single-Mode Fiber
 
-## Fiber-Optic Connections
+| Characteristic | Multimode | Single-mode |
+| --- | --- | --- |
+| Core | Wider | Narrower |
+| Light | Multiple angles or modes | Single mode |
+| Transmitter described | Often LED-based | Laser-based |
+| Distance | Longer than UTP; shorter than single-mode | Longest of the three media |
+| Relative cost in the lesson | Lower | Higher |
 
-Fiber-optic cables connect to **SFP (Small Form-Factor Pluggable) transceivers** in routers and switches.
+The lesson illustrates single-mode light traveling straight down the core and attributes its higher cost to the laser-based transmitter.
 
-A fiber cable contains:
+### Choosing a Medium
 
-1. the fiberglass **core**
-2. **cladding**, which reflects light back into the core
-3. a protective **buffer**
-4. the outer **jacket**
+- **UTP:** lower cable and port costs; commonly used to connect many nearby end hosts to a switch's RJ-45 ports.
+- **Fiber:** longer distances, with more expensive transceivers. Single-mode is used when multimode cannot reach far enough.
+- UTP can leak a faint electrical signal outside the cable. The lesson contrasts this with optical transmission; its security comparison concerns that specific leakage risk.
 
-### Multimode Fiber
+Examples from the lesson: **multimode fiber** connects buildings `150 m` apart at lower cost than single-mode; **single-mode fiber** is needed for the `3 km` office link.
 
-**Multimode fiber** has a wider core and allows multiple angles, or modes, of light to travel through it. It supports longer distances than UTP but shorter distances than single-mode fiber. It is cheaper because it can use less expensive LED-based transmitters.
+## 3. Key Facts & Values
 
-### Single-Mode Fiber
+These are the fiber standards and distances explicitly stated in the transcript.
 
-**Single-mode fiber** has a narrower core. Light travels through it at a single angle using a laser-based transmitter. It supports longer distances than both UTP and multimode fiber, but is more expensive.
-
----
-
-## Common Fiber Ethernet Standards
-
-| Ethernet standard | IEEE standard | Speed | Fiber type | Maximum distance |
-| --- | --- | ---: | --- | ---: |
-| **1000BASE-LX** | **802.3z** | 1 Gbps | Multimode | **550 m** |
-| **1000BASE-LX** | **802.3z** | 1 Gbps | Single-mode | **5 km** |
-| **10GBASE-SR** | **802.3ae** | 10 Gbps | Multimode | **400 m** |
-| **10GBASE-LR** | **802.3ae** | 10 Gbps | Single-mode | **10 km** |
-| **10GBASE-ER** | **802.3ae** | 10 Gbps | Single-mode | **30 km** |
-
----
-
-## UTP vs Fiber
-
-| UTP | Fiber-optic |
-| --- | --- |
-| Lower cost | Higher cost |
-| Typically limited to about **100 m** | Supports much longer distances |
-| Vulnerable to **EMI** | Not vulnerable to EMI |
-| Uses cheaper RJ-45 ports | Uses more expensive SFP ports/transceivers |
-| Can leak a faint electrical signal outside the cable | Does not emit a signal outside the cable |
+| Standard | IEEE standard | Speed | Fiber / distance |
+| --- | --- | --- | --- |
+| `1000BASE-LX` | `802.3z` | `1 Gbps` | Multimode: `550 m`; single-mode: `5 km` |
+| `10GBASE-SR` | `802.3ae` | `10 Gbps` | Multimode: up to `400 m` |
+| `10GBASE-LR` | `802.3ae` | `10 Gbps` | Single-mode: up to `10 km` |
+| `10GBASE-ER` | `802.3ae` | `10 Gbps` | Single-mode: up to `30 km` over the standard connection described |
