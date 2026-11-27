@@ -18,6 +18,8 @@ The lesson abbreviates MAC addresses to four hexadecimal digits; real Ethernet M
 ARP resolves a locally reachable IPv4 next hop to its MAC address.
 
 - A host compares destination and local prefixes. For a remote destination, it ARPs for its gateway, not the remote host.
+- For a destination **on the same network**, the host ARPs for and sends directly to the destination's MAC. The gateway isn't involved, even though the frame passes through a switch.
+- The first pings can time out while ARP completes; later pings succeed.
 - A router looks up the final destination IP and ARPs for the selected next hop on its outgoing Ethernet network. On the destination LAN, it ARPs for the destination host itself.
 - If a usable ARP entry already exists, no new exchange is needed.
 - An ordinary ARP request uses destination MAC `ffff.ffff.ffff`; its sender IP/MAC belong to the outgoing interface, and its target IP identifies the device being resolved.
@@ -44,3 +46,13 @@ R1 routes `192.168.4.0/24` via R2; R2 routes it via R4; R4 has a connected route
 With return routes via the same routers, PC4 replies using IPs `192.168.4.1 → 192.168.1.1`; each link's MAC pair reverses. PC4 first sends to gateway MAC `fffe`; R1 receives from R2 MAC `cccc`; SW1 forwards the last frame with source `aaaa`, not its own MAC.
 
 ARP mappings learned during the forward exchanges normally allow the reply without more ARP, provided they remain valid. Return paths depend on routing and need not always follow the forward path.
+
+## Checking MAC Addresses
+
+```text
+C:\> ipconfig /all                      ! Windows PC: "Physical Address" = MAC
+R1# show interfaces INTERFACE-ID        ! "address is X (bia Y)"
+R1(config-if)# mac-address MAC-ADDRESS  ! override the interface's MAC
+```
+
+**BIA (burned-in address)** is the MAC assigned by the manufacturer. If you configure `mac-address`, the interface uses that address instead, so the address shown and the BIA differ.
