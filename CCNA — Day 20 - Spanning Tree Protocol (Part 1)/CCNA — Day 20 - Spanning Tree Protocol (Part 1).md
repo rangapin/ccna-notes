@@ -84,4 +84,20 @@ The designated side forwards. On the lesson's two-switch links, the other side i
 
 To solve a topology: elect root → select each non-root switch's root port → choose one designated port per segment → block remaining redundant ports. Prefer cost over hop count or interface number.
 
-Verification: `SW1# show spanning-tree` displays root/bridge IDs, costs, roles/states, and `Prio.Nbr` port IDs. STP configuration and transition timers follow in Part 2.
+## Verification
+
+```text
+SW1# show spanning-tree [vlan VLAN-ID]     ! root ID, bridge ID, port roles/states/costs
+SW1# show spanning-tree detail             ! includes total "cost of root path"
+SW1# show spanning-tree summary            ! per VLAN: number of ports blocking/listening/learning/forwarding
+```
+
+Reading `show spanning-tree`:
+
+- **Root ID** = the root bridge's info. **Bridge ID** = this switch's own. On the root they match and it says **"This bridge is the root"**.
+- `Spanning tree enabled protocol ieee` = classic STP (Cisco PVST), not Rapid STP.
+- The Bridge ID priority shows the split, e.g. `24577 (priority 24576 sys-id-ext 1)`.
+- Role **Altn** (alternate) is Cisco's name for a **non-designated** port. Roles are `Root`, `Desg`, `Altn`; states `FWD`, `BLK`.
+- The **Cost** column is only **that interface's cost**, not the total root cost. Use `show spanning-tree detail` for the total.
+
+STP configuration and transition timers follow in Part 2.
