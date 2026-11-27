@@ -82,8 +82,13 @@ The `network` command does two things:
 Example:
 
 ```text
-R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
+R1(config-router)# network 10.0.12.0 0.0.0.3 area 0          ! one /30 link
+R1(config-router)# network 10.0.13.2 0.0.0.0 area 0          ! exactly one interface IP
+R1(config-router)# network 10.0.0.0 0.0.255.255 area 0       ! every interface in 10.0.0.0/16
+R1(config-router)# network 0.0.0.0 255.255.255.255 area 0    ! every interface (lab shortcut)
 ```
+
+These are all valid: the interface is activated if its IP falls inside the range.
 
 ---
 
@@ -92,10 +97,11 @@ R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
 A passive OSPF interface does not send OSPF messages or form neighbor relationships, but its connected network can still be advertised into OSPF.
 
 ```text
-R1(config-router)# passive-interface g0/1
+R1(config-router)# passive-interface INTERFACE-ID
+R1(config-router)# passive-interface g0/1           ! example
 ```
 
-This is useful on interfaces connected to end-host networks where no OSPF neighbor should exist.
+This is useful on interfaces connected to end-host networks where no OSPF neighbor should exist. Make **loopbacks** passive too, because routers send hellos on them otherwise.
 
 ---
 
@@ -105,7 +111,12 @@ Advertise an existing default route into OSPF:
 
 ```text
 R1(config-router)# default-information originate
+R1(config)# ip route 0.0.0.0 0.0.0.0 NEXT-HOP-IP     ! the default route must exist
 ```
+
+- The router becomes an **ASBR** ("It is an autonomous system boundary router" in `show ip protocols`), because it advertises an outside network into OSPF.
+- Other routers learn the default route as **O\*E2** in `show ip route`.
+- There's no need to enable OSPF on the Internet link itself. Other routers only need to know to send traffic to R1.
 
 ---
 
@@ -122,7 +133,8 @@ Selection order:
 Configure it manually:
 
 ```text
-R1(config-router)# router-id 1.1.1.1
+R1(config-router)# router-id ROUTER-ID
+R1(config-router)# router-id 1.1.1.1         ! example
 ```
 
 If the OSPF process is already running, reset it for a newly selected router ID to take effect:
@@ -145,4 +157,16 @@ Configure the maximum number of equal-cost paths used for ECMP:
 
 ```text
 R1(config-router)# maximum-paths NUMBER-OF-PATHS
+```
+
+---
+
+## Verification
+
+```text
+R1# show ip protocols              ! router ID, networks, passive interfaces, ASBR
+R1# show ip ospf database          ! the LSDB (Router, Net, Type-5 AS External LSAs)
+R1# show ip ospf neighbor          ! OSPF neighbors
+R1# show ip ospf interface [INTERFACE-ID]   ! OSPF settings and timers per interface
+R1# show interfaces INTERFACE-ID   ! shows the mask (e.g. 4.4.4.4/32); show ip interface brief doesn't
 ```
