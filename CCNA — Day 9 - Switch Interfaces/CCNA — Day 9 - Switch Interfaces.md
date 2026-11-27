@@ -117,7 +117,20 @@ SW1# show interfaces f0/1
 
 Use the first for Layer 1/2 state, the second for switchport settings, and the third for detailed statistics and errors.
 
+`show interfaces status` works on **switches only**, not on routers.
+
 ### Configure Speed and Duplex
+
+Syntax:
+
+```text
+SW1(config)# interface INTERFACE-ID
+SW1(config-if)# speed {10 | 100 | 1000 | auto}       ! options depend on the port type
+SW1(config-if)# duplex {half | full | auto}
+SW1(config-if)# description TEXT
+```
+
+Example:
 
 ```text
 SW1# configure terminal
@@ -136,6 +149,14 @@ SW1(config-if)# duplex auto
 
 ### Configure Multiple Ports
 
+Syntax:
+
+```text
+SW1(config)# interface range INTERFACE-TYPE FIRST - LAST [, INTERFACE-TYPE FIRST - LAST ...]
+```
+
+Example:
+
 ```text
 SW1(config)# interface range f0/5 - 12
 SW1(config-if-range)# description Unused
@@ -150,3 +171,96 @@ SW1(config-if-range)# no shutdown
 ```
 
 This enables the selected ports while leaving `F0/7` and `F0/8` shut down in the demonstration.
+
+Ranges can also mix interface types, for example `interface range g0/2, f0/3 - 24` (used in the lab).
+
+## 5. Lab: Configuring Router and Switch Interfaces
+
+Topology: one LAN, `172.16.0.0/16`. R1 G0/0 connects to SW1 G0/1, SW1 G0/2 connects to SW2 G0/1, and each switch has two PCs on F0/1–2.
+
+Steps: **1** hostnames, **2** IP addresses, **3** speed/duplex, **4** descriptions, **5** disable unused interfaces, **6** save.
+
+Rules the lab follows:
+
+- **Manually set speed and duplex on links to other network devices** (router ↔ switch, switch ↔ switch). Leave **end-host ports on auto**.
+- Use **full duplex**: devices attached to switches have no reason to use half duplex.
+- **Shut down unused switch ports**: switch ports are enabled by default. Router ports are already shut down by default, so on R1 you only `no shutdown` the port in use.
+- Give every port a **description**, including unused ones.
+
+### R1
+
+```text
+Router> enable
+Router# configure terminal
+Router(config)# hostname R1
+R1(config)# interface g0/0
+R1(config-if)# do show ip interface brief          ! before: unassigned, unset, administratively down
+R1(config-if)# ip address 172.16.255.254 255.255.0.0
+R1(config-if)# speed 1000
+R1(config-if)# duplex full
+R1(config-if)# description ## to SW1 ##
+R1(config-if)# no shutdown
+R1(config-if)# interface range g0/1 - 2
+R1(config-if-range)# description ## not in use ##
+R1(config-if-range)# do show running-config
+R1(config-if-range)# end
+R1# copy running-config startup-config
+R1# show startup-config
+```
+
+### SW1
+
+```text
+Switch> enable
+Switch# configure terminal
+Switch(config)# hostname SW1
+SW1(config)# do show interfaces status
+SW1(config)# interface g0/1
+SW1(config-if)# speed 1000
+SW1(config-if)# duplex full
+SW1(config-if)# description ## to R1 ##
+SW1(config-if)# interface g0/2
+SW1(config-if)# speed 1000
+SW1(config-if)# duplex full
+SW1(config-if)# description ## to SW2 ##
+SW1(config-if)# interface range f0/1 - 2
+SW1(config-if-range)# description ## to end hosts ##
+SW1(config-if-range)# interface range f0/3 - 24
+SW1(config-if-range)# description ## not in use ##
+SW1(config-if-range)# shutdown
+SW1(config-if-range)# do show interfaces status
+SW1(config-if-range)# end
+SW1# write memory
+SW1# show startup-config
+```
+
+### SW2
+
+```text
+Switch> enable
+Switch# configure terminal
+Switch(config)# hostname SW2
+SW2(config)# interface g0/1
+SW2(config-if)# speed 1000
+SW2(config-if)# duplex full
+SW2(config-if)# description ## to SW1 ##
+SW2(config-if)# interface range f0/1 - 2
+SW2(config-if-range)# description ## to end hosts ##
+SW2(config-if-range)# interface range g0/2, f0/3 - 24
+SW2(config-if-range)# description ## not in use ##
+SW2(config-if-range)# shutdown
+SW2(config-if-range)# end
+SW2# write
+SW2# show startup-config
+```
+
+### PCs
+
+PC1–PC4 get `172.16.0.1` to `172.16.0.4`, with R1 (`172.16.255.254`) as the gateway. In Packet Tracer, go to PC → Config → FastEthernet0, type the IP address, and press **Tab** to fill in the default mask `255.255.0.0`.
+
+### Points from the lab
+
+- **Saving and checking:** the three save methods (`copy running-config startup-config`, `write memory`, `write`) do the same thing. Check the result with `show startup-config`.
+- **Before configuration**, `show interfaces status` on a switch shows `connected`/`notconnect` (not `disabled`), no names, and `auto`/`auto`. After `shutdown`, the unused ports show `disabled`.
+- **Packet Tracer quirk 1:** after setting speed/duplex manually on only **one** side of a link, R1 G0/0 showed `up/down` and SW1 G0/2 didn't come up until the other side was configured too. A real device should stay up/up.
+- **Packet Tracer quirk 2:** manually configured ports show `a-1000` / `a-full`. On a real Cisco device they show `1000` / `full`. The `a-` prefix should only mean *autonegotiated*.
