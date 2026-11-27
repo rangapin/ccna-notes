@@ -46,6 +46,8 @@ To reach management stations outside the local subnet, configure the switch's de
 SW1(config)# ip default-gateway GATEWAY-IP
 ```
 
+The SVI can be shut down by default, so don't forget `no shutdown`.
+
 ---
 
 ## Telnet
@@ -81,14 +83,18 @@ R1(config-line)# transport input telnet
 Configure an inactivity timeout:
 
 ```text
-R1(config-line)# exec-timeout MINUTES SECONDS
+R1(config-line)# exec-timeout MINUTES [SECONDS]
 ```
+
+`exec-timeout 5` is the same as `exec-timeout 5 0`.
 
 Restrict incoming VTY connections with an ACL:
 
 ```text
 R1(config-line)# access-class ACL-NUMBER in
 ```
+
+`access-class` only filters connections **to the VTY lines**. A blocked host can still ping the device, but its SSH/Telnet connection is refused.
 
 ---
 
@@ -168,6 +174,8 @@ Generate RSA keys:
 R1(config)# crypto key generate rsa
 ```
 
+Without a domain name, key generation **fails**. Configure `ip domain name` first.
+
 An alternate form can specify the modulus size directly:
 
 ```text
@@ -183,8 +191,12 @@ For SSHv2, the RSA modulus must be at least **768 bits** in the IOS example used
 Create a local user account:
 
 ```text
-R1(config)# username USERNAME secret PASSWORD
+R1(config)# username USERNAME {secret | password} PASSWORD
 ```
+
+Use `secret`. With `password`, the password is stored in plain text, and `service password-encryption` only adds weak encryption.
+
+Configure an `enable secret` too. Without one, remote users (Telnet/SSH) **can't enter privileged EXEC mode**.
 
 SSH VTY access requires local authentication rather than a simple VTY line password:
 
