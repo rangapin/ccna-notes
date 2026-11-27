@@ -126,6 +126,19 @@ Standard IPsec supports unicast traffic but does **not** support broadcast or mu
 
 **GRE over IPsec** combines GRE's flexibility with IPsec encryption.
 
+### GRE Tunnel Configuration (Not an Exam Topic)
+
+```text
+R1(config)# interface tunnel NUMBER
+R1(config-if)# tunnel source INTERFACE-ID             ! local WAN interface
+R1(config-if)# tunnel destination REMOTE-WAN-IP       ! other router's WAN IP
+R1(config-if)# ip address IP-ADDRESS SUBNET-MASK      ! tunnel's own subnet
+```
+
+- The tunnel stays **up/down** until the router has a **route to the tunnel destination** (e.g. a default route toward the ISP). Both routers need one.
+- Each packet gets **two IP headers**. The inner one carries the tunnel IPs (e.g. 192.168.1.1 → 192.168.1.2). Then comes a **GRE header**. The outer one carries the WAN IPs (e.g. 100.0.0.2 → 200.0.0.2).
+- The routers act as if they were directly connected. They can become **OSPF neighbors over the tunnel** and learn each other's LANs via `Tunnel0`.
+
 ---
 
 ## DMVPN
