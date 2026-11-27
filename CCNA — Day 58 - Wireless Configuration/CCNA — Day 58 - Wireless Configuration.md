@@ -24,12 +24,13 @@ WLCs support **static LAG only**. PAgP and LACP are not used.
 Example switch-side EtherChannel configuration:
 
 ```text
-interface range g0/1 - 2
- channel-group 1 mode on
-
-interface port-channel 1
- switchport mode trunk
+SW1(config)# interface range g0/1 - 2
+SW1(config-if-range)# channel-group 1 mode on
+SW1(config-if-range)# interface port-channel 1
+SW1(config-if)# switchport mode trunk
 ```
+
+The management VLAN must be tagged (or untagged) the **same way on both sides**. If the WLC sends management traffic untagged, make the management VLAN the **native VLAN** on the switch trunk.
 
 ---
 
@@ -59,6 +60,8 @@ The switch then performs Layer 3 routing between VLANs where permitted.
 An AP must discover the IP address of a WLC before forming its CAPWAP tunnel.
 
 **DHCP option 43** can provide the WLC's IP address to APs during DHCP configuration.
+
+Option 43 isn't needed when the WLC is in the **same subnet** as the APs. The APs send **broadcast CAPWAP discovery** messages and the local WLC replies.
 
 ---
 
@@ -104,7 +107,15 @@ Initial WLC setup includes values such as:
 - automatic RF management
 - NTP server
 
-After the management interface is configured, the WLC GUI can be accessed over the network using **HTTP or HTTPS**.
+After the management interface is configured, the WLC GUI can be accessed over the network using **HTTP or HTTPS**. Some models (e.g. the 3504) allow only HTTPS by default.
+
+GUI locations to know:
+
+| Task | Tab |
+| --- | --- |
+| See joined APs / why an AP failed to join | **Monitor** → Statistics → AP Join |
+| Create/edit interfaces (dynamic interfaces) | **Controller** → Interfaces |
+| Create/edit WLANs | **WLANs** → Create New → Go |
 
 ---
 
@@ -126,6 +137,8 @@ IP subnet:          10.1.0.0/24
 
 The corresponding VLANs must also be allowed on the WLC's trunk connection to the switch.
 
+Fields to set on a new dynamic interface: interface name, VLAN ID, **physical port**, IP address, netmask, **gateway** (e.g. the switch SVI) and **primary DHCP server**.
+
 ---
 
 ## Creating a WLAN
@@ -145,6 +158,15 @@ Security settings
         |
 Enable WLAN
 ```
+
+Steps in the GUI:
+
+1. **WLANs** → Create New: type WLAN, profile name (usually = SSID), SSID, and a unique **ID**.
+2. **General** tab: tick **Status: Enabled** (easy to forget) and set **Interface** to the dynamic interface, not management.
+3. **Security** → Layer 2: **WPA+WPA2**, tick **WPA2 Policy** with **AES**, and under Authentication Key Management enable **PSK** and enter the key. 802.1X isn't needed for PSK.
+4. Optional: **Advanced** tab, e.g. maximum allowed clients.
+
+A client joins by choosing the SSID, **WPA2-PSK** and the passphrase.
 
 A WPA2-Personal WLAN uses a **PSK (Pre-Shared Key)**. The PSK can be entered as **ASCII** or **hexadecimal**; an ASCII PSK must contain at least **8 characters**.
 
