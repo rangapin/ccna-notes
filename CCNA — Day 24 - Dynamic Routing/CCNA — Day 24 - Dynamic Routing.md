@@ -140,3 +140,16 @@ Example:
 ```text
 R1(config)# ip route 10.0.0.0 255.0.0.0 10.0.13.2 115
 ```
+
+- The AD must be **higher than the primary route's**, e.g. `111` to back up an OSPF route (110). IOS help calls this field `distance metric`, but it's the **AD**, not a routing metric.
+- The floating route is **not shown in `show ip route`** while the primary route exists. It appears (e.g. `S 10.0.1.0/24 [111/0] via ...`) only after the primary route is lost.
+- Configure one on **both** routers, or return traffic has no backup path.
+
+Check the path traffic actually takes:
+
+```text
+R1# traceroute DESTINATION-IP        ! Cisco IOS
+C:\> tracert DESTINATION-IP          ! Windows PC
+```
+
+Each Layer 3 hop on the way to the destination replies, so the output lists every router in the path.
