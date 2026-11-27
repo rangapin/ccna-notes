@@ -82,7 +82,7 @@ Important IP protocol numbers include:
 General extended ACL syntax:
 
 ```text
-{ permit | deny } protocol source source-wildcard destination destination-wildcard
+{permit | deny} PROTOCOL SOURCE-IP SOURCE-WILDCARD DESTINATION-IP DESTINATION-WILDCARD
 ```
 
 Example:
@@ -132,8 +132,37 @@ The port condition after the destination address matches the **destination port*
 Full syntax can include ports on both sides:
 
 ```text
-{ permit | deny } protocol src-ip src-port dst-ip dst-port
+{permit | deny} {tcp | udp} SOURCE [eq SOURCE-PORT] DESTINATION [eq DESTINATION-PORT]
 ```
+
+---
+
+## Lab Examples
+
+Block DNS (port 53) from 172.16.1.0/24 to SRV1. DNS uses **both UDP and TCP**, so deny both:
+
+```text
+R1(config)# ip access-list extended 100
+R1(config-ext-nacl)# deny udp 172.16.1.0 0.0.0.255 host 192.168.1.100 eq 53
+R1(config-ext-nacl)# deny tcp 172.16.1.0 0.0.0.255 host 192.168.1.100 eq 53
+R1(config-ext-nacl)# permit ip any any
+R1(config-ext-nacl)# interface g0/0
+R1(config-if)# ip access-group 100 in            ! inbound, close to the source
+```
+
+Requirements that share a source can go in **one ACL**. Here 172.16.2.0/24 can't reach PC1 at all, and can't reach HTTP (TCP 80) or HTTPS (TCP 443) on SRV2:
+
+```text
+R1(config)# ip access-list extended 101
+R1(config-ext-nacl)# deny ip 172.16.2.0 0.0.0.255 host 172.16.1.1          ! all traffic → protocol ip
+R1(config-ext-nacl)# deny tcp 172.16.2.0 0.0.0.255 host 192.168.2.100 eq 80
+R1(config-ext-nacl)# deny tcp 172.16.2.0 0.0.0.255 host 192.168.2.100 eq 443
+R1(config-ext-nacl)# permit ip any any
+R1(config-ext-nacl)# interface g0/1
+R1(config-if)# ip access-group 101 in
+```
+
+Blocking DNS doesn't block traffic itself. A host can't resolve a name, but it can still reach the IP address directly.
 
 ---
 
