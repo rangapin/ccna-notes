@@ -60,6 +60,8 @@ The election uses this order:
 
 The default interface priority is **1**.
 
+If no other router is on the segment, the router becomes DR and there is **no BDR**.
+
 DR/BDR elections are **non-preemptive**. Once elected, a new router with a better priority or router ID does not automatically replace the current DR or BDR.
 
 ---
@@ -82,6 +84,7 @@ Configure the clock rate on the DCE side:
 
 ```text
 R1(config-if)# clock rate BPS
+R1(config-if)# clock rate 128000          ! example: 128 kbps
 ```
 
 Check whether an interface is DCE or DTE:
@@ -127,11 +130,38 @@ Important requirements include:
 - router IDs must be unique
 - authentication settings must match when authentication is used
 
+Change the timers on an interface, or use `no` to return to the defaults:
+
+```text
+R1(config-if)# ip ospf hello-interval SECONDS
+R1(config-if)# ip ospf dead-interval SECONDS
+R1(config-if)# no ip ospf hello-interval        ! back to default
+R1(config-if)# no ip ospf dead-interval
+```
+
 Matching OSPF process IDs are **not** required because process IDs are locally significant.
 
 If interface **MTU** settings do not match, routers can become neighbors but fail to reach the Full state.
 
-A network-type mismatch can allow an adjacency to form while preventing OSPF routes from being learned correctly.
+A network-type mismatch can allow an adjacency to form while preventing OSPF routes from being learned correctly. In the lab, R3 (point-to-point) and R4 (broadcast) were **FULL** neighbors, but R4 didn't learn R3's LAN. The fix was `no ip ospf network point-to-point` on R3.
+
+### Troubleshooting
+
+`show ip ospf interface INTERFACE-ID` shows most of what must match: IP/subnet, area, **network type**, **Hello/Dead timers**, and DR/BDR. Compare it on both ends.
+
+| Symptom | Check |
+| --- | --- |
+| Not neighbors at all | area, subnet, Hello/Dead timers, authentication, unique router IDs |
+| FULL neighbors but missing routes | OSPF network type mismatch |
+| Stuck before Full | MTU mismatch |
+| `default-information originate` configured but no default route learned | the ASBR has **no default route** to advertise (check `show ip route`) |
+
+<br>
+View only the OSPF part of the config:
+
+```text
+R1# show running-config | section ospf
+```
 
 ---
 
@@ -172,3 +202,9 @@ Three LSA types introduced here are:
 | **5** | AS-External LSA |
 
 Type 1 LSAs describe a router and its links. Type 2 LSAs are generated for multi-access networks with a DR. Type 5 LSAs advertise routes from outside the OSPF autonomous system.
+
+- Every router generates its own Type 1 LSA.
+- The **DR** of each multi-access network generates the Type 2 LSA.
+- A Type 5 LSA is created when an ASBR advertises a default route with `default-information originate`.
+
+In `show ip ospf database` these are shown as **Router Link States** (Type 1), **Net Link States** (Type 2) and **Type-5 AS External Link States**. All routers in an area have the same LSDB, so you can check it on any of them.
