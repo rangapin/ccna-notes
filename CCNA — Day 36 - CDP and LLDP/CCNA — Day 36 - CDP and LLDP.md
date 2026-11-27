@@ -60,10 +60,10 @@ R1# show cdp traffic
 Shows CDP packets sent and received.
 
 ```text
-R1# show cdp interface
+R1# show cdp interface [INTERFACE-ID]
 ```
 
-Shows interfaces on which CDP is enabled.
+Shows interfaces on which CDP is enabled. No output for an interface means CDP is disabled on it.
 
 ```text
 R1# show cdp neighbors
@@ -83,6 +83,12 @@ R1# show cdp entry NEIGHBOR-NAME
 
 Shows detailed information for one neighbor.
 
+### Mapping a Network with CDP
+
+- `show cdp neighbors` gives each neighbor's name, the **local interface** and the neighbor's interface (**Port ID**).
+- `show cdp entry NEIGHBOR-NAME` (or `detail`) also gives the neighbor's **IP address**.
+- PCs don't run CDP. Find their port with `show interfaces status` (which ports are `connected`) or by matching the PC's MAC in `show mac address-table`.
+
 ---
 
 ## CDP Configuration
@@ -100,6 +106,8 @@ Enable or disable CDP on one interface:
 R1(config-if)# cdp enable
 R1(config-if)# no cdp enable
 ```
+
+Don't mix these up: **`cdp run`** is global and **`cdp enable`** is per interface. Disable CDP on ports facing end hosts, since nothing there needs it.
 
 Configure the advertisement interval:
 
@@ -160,6 +168,18 @@ Enable reception on an interface:
 ```text
 R1(config-if)# lldp receive
 ```
+
+Example: switch from CDP to LLDP on a router's links to other network devices:
+
+```text
+R1(config)# no cdp run
+R1(config)# lldp run
+R1(config)# interface range g0/0 - 2
+R1(config-if-range)# lldp transmit
+R1(config-if-range)# lldp receive
+```
+
+On many devices `lldp run` already enables transmit and receive on every interface. It depends on the model.
 
 Configure LLDP timers:
 
