@@ -88,6 +88,8 @@ Example:
 R1(config)# ip nat inside source static 192.168.0.167 100.0.0.1
 ```
 
+Without NAT, pings from private addresses to the Internet fail, because the ISP drops traffic with a private source IP.
+
 ---
 
 ## Verifying NAT
@@ -123,3 +125,5 @@ Clear all dynamic NAT translation entries:
 ```text
 R1# clear ip nat translation *
 ```
+
+Static mappings show up in the table straight after configuration. When hosts send traffic, extra entries with protocol and ports are added (e.g. `udp ... 8.8.8.8:53` for DNS, `icmp` for pings). `clear ip nat translation *` removes those dynamic entries, but the **static mappings stay**.
