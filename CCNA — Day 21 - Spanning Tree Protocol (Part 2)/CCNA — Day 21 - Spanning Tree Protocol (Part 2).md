@@ -81,7 +81,8 @@ SW1(config)# spanning-tree mode pvst
 Configure a switch as the primary root for a VLAN:
 
 ```text
-SW1(config)# spanning-tree vlan 10 root primary
+SW1(config)# spanning-tree vlan VLAN-ID root {primary | secondary}     ! syntax
+SW1(config)# spanning-tree vlan 10 root primary                        ! example
 ```
 
 This sets the bridge priority to **24576**, or to **4096 less than the current root's priority** if a lower value is required.
@@ -94,7 +95,7 @@ SW1(config)# spanning-tree vlan 10 root secondary
 
 This sets the bridge priority to **28672**.
 
-Different switches can be made root for different VLANs to distribute traffic across redundant links.
+With default settings, **every VLAN elects the same root** and blocks the same ports. Making different switches root for different VLANs spreads traffic across the redundant links (load balancing). Always include the VLAN: PVST+ settings are per VLAN.
 
 ```text
 VLAN10: SW1 primary root, SW2 secondary
@@ -108,16 +109,22 @@ VLAN20: SW2 primary root, SW1 secondary
 Change the STP cost of an interface for a VLAN:
 
 ```text
-SW1(config-if)# spanning-tree vlan 10 cost 10
+SW1(config-if)# spanning-tree vlan VLAN-ID cost COST         ! syntax
+SW1(config-if)# spanning-tree vlan 10 cost 10                ! example
 ```
 
 Change the STP port priority:
 
 ```text
-SW1(config-if)# spanning-tree vlan 10 port-priority 64
+SW1(config-if)# spanning-tree vlan VLAN-ID port-priority PRIORITY   ! syntax: 0–240, steps of 16, default 128
+SW1(config-if)# spanning-tree vlan 10 port-priority 64              ! example
 ```
 
 These settings influence STP path and port-role selection.
+
+- Raising a port's **cost** on a switch can change **that switch's** root port, because cost is the first criterion.
+- **Port priority** is the **last** tiebreaker (after root cost and neighbor bridge ID). It affects the **neighbor's** root port choice, since the neighbor compares the sender's port ID. If root costs already differ, changing it has no effect.
+- A higher number means a **lower** priority: 240 is the least preferred.
 
 ---
 
