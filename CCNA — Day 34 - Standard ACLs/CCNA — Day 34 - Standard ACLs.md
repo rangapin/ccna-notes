@@ -35,6 +35,9 @@ Only the **first matching ACE** is used. Entries below a match are not evaluated
 
 Every ACL has an invisible **implicit deny** at the end. Traffic that does not match any configured permit entry is denied.
 
+- An ACL that only **denies** something needs a `permit any` at the end, or it blocks everything.
+- Adding an explicit `deny any` at the end isn't required, but it makes the intent clear.
+
 ---
 
 ## Applying ACLs
@@ -59,6 +62,10 @@ Apply an ACL:
 ```text
 R1(config-if)# ip access-group {ACL-NUMBER | ACL-NAME} {in | out}
 ```
+
+Watch the keywords: you **create** with `access-list` (numbered) or `ip access-list` (named), but **apply** with `ip access-group`.
+
+A packet blocked outbound by a router ACL gets a "Destination host unreachable" reply from that router.
 
 ---
 
@@ -167,6 +174,28 @@ R1(config-std-nacl)# [SEQUENCE-NUMBER] {permit | deny} SOURCE-IP WILDCARD-MASK
 
 Named ACL configuration mode makes the ACL easier to read and allows entries to be managed by sequence number.
 
+In a standard ACL, an address with no wildcard mask is treated as a single host (`permit 172.16.1.1` = `permit host 172.16.1.1`).
+
+Example from the lab: only PC1 and PC3 can reach 192.168.1.0/24. The ACL is applied outbound on R2's interface toward that LAN, as close to the destination as possible.
+
+```text
+R2(config)# ip access-list standard TO_192.168.1.0/24
+R2(config-std-nacl)# permit 172.16.1.1
+R2(config-std-nacl)# permit 172.16.2.1
+R2(config-std-nacl)# deny any
+R2(config-std-nacl)# interface g0/0
+R2(config-if)# ip access-group TO_192.168.1.0/24 out
+```
+
+Numbered version (block one subnet, allow the rest):
+
+```text
+R1(config)# access-list 1 deny 172.16.1.0 0.0.0.255
+R1(config)# access-list 1 permit any
+R1(config)# interface g0/1
+R1(config-if)# ip access-group 1 out
+```
+
 ---
 
 ## Verification
@@ -182,3 +211,5 @@ Display IP ACLs:
 ```text
 R1# show ip access-lists
 ```
+
+Both commands show the number of **matches** for each entry. The count goes up each time a packet hits that entry, which is useful for testing.
