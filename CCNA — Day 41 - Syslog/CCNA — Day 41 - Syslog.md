@@ -1,188 +1,41 @@
-# CCNA — Day 41: Syslog
+# Day 41 — Syslog
 
-## Syslog
+## Message Format and Severity
 
-**Syslog** is a standard used by network devices to generate, store, and send event messages.
+**Syslog** records events such as interface state changes and configuration updates. A typical IOS message contains optional sequence and timestamp fields, then `%FACILITY-SEVERITY-MNEMONIC: description`. In `%LINK-3-UPDOWN`, LINK is the facility, 3 is the severity and UPDOWN identifies the event.
 
-Logs are important for troubleshooting because they provide a record of events such as interface state changes, configuration activity, protocol events, and system errors.
+| Level | Severity | Level | Severity |
+| ---: | --- | ---: | --- |
+| 0 | Emergency | 4 | Warning |
+| 1 | Alert | 5 | Notice / Notification |
+| 2 | Critical | 6 | Informational |
+| 3 | Error | 7 | Debugging |
 
-Syslog servers listen on **UDP port 514**.
-
----
-
-## Syslog Message Format
-
-A Cisco Syslog message can contain these fields:
-
-```text
-seq:timestamp: %facility-severity-mnemonic:description
-```
-
-| Field | Meaning |
-| --- | --- |
-| **Sequence number** | Indicates message order |
-| **Timestamp** | When the event occurred |
-| **Facility** | Process or subsystem that generated the message |
-| **Severity** | Seriousness of the event |
-| **Mnemonic** | Short code identifying the event |
-| **Description** | Detailed event information |
-
-Example structure:
-
-```text
-000123: *Mar 1 12:00:10.123: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
-                             |    |   |      |
-                          facility severity mnemonic description
-```
-
----
-
-## Syslog Severity Levels
-
-Lower numbers represent more severe events.
-
-| Level | Name |
-| ---: | --- |
-| **0** | Emergency |
-| **1** | Alert |
-| **2** | Critical |
-| **3** | Error |
-| **4** | Warning |
-| **5** | Notice / Notification |
-| **6** | Informational |
-| **7** | Debugging |
-
-A useful mnemonic is:
-
-```text
-Every Awesome Cisco Engineer Will Need Ice cream Daily
-0     1       2     3        4    5    6         7
-```
-
-When a logging level is configured, messages at that severity **and all more severe levels** are included.
-
----
+Lower values are more severe. A threshold includes the selected level and all lower numbers. For example, **informational** includes 0–6.
 
 ## Logging Destinations
 
-By default, Syslog messages at severity levels **0 through 7** are sent to:
+| Destination | IOS setting | Where to read messages |
+| --- | --- | --- |
+| Console | `logging console LEVEL` | Local console |
+| RAM buffer | `logging buffered SIZE LEVEL` | `show logging` |
+| Remote CLI | `logging monitor LEVEL` | Run `terminal monitor` in the current VTY session |
+| Syslog server | `logging host SERVER_IP` and `logging trap LEVEL` | Remote collector, traditionally UDP 514 |
 
-- the **console line**
-- the local **logging buffer** in RAM
+The RAM buffer is finite and is lost on reload. `logging synchronous` under a console or VTY line keeps log output from disrupting the command currently being typed.
 
-Messages can also be sent to:
-
-- VTY sessions through terminal monitoring
-- an external Syslog server
-
----
-
-## Console Logging
-
-Messages are shown on the console by default. Example: `shutdown` on an interface logs **two** level 5 (notification) messages. One is for the interface status (administratively down) and one is for the line protocol (down).
-
-Configure the maximum severity sent to the console:
+## Configure Remote Logging
 
 ```text
-R1(config)# logging console LEVEL
-```
-
----
-
-## Buffered Logging
-
-Configure the local logging buffer and severity:
-
-```text
-R1(config)# logging buffered [SIZE] LEVEL
-R1(config)# logging buffered 8192 debugging      ! example: 8192 bytes, all levels
-```
-
-View stored messages:
-
-```text
+R1(config)# service timestamps log datetime msec
+R1(config)# service sequence-numbers
+R1(config)# logging buffered 8192 informational
+R1(config)# logging host SYSLOG_SERVER_IP
+R1(config)# logging trap informational
+R1(config)# end
 R1# show logging
 ```
 
-`show logging` shows the settings for each destination (console, monitor, buffer, trap) and then the messages in the buffer. Trap logging (to a Syslog server) defaults to **informational** (level 6).
+Use synchronised clocks to correlate events. If local messages appear but the collector stays silent, check the severity threshold, server address, routing, receiver and UDP 514 path.
 
----
-
-## VTY / Monitor Logging
-
-Configure the severity displayed on VTY lines:
-
-```text
-R1(config)# logging monitor LEVEL
-```
-
-When connected through Telnet or SSH, enable log display for the current session:
-
-```text
-R1# terminal monitor
-```
-
-Syslog messages are **not** shown on VTY lines by default. `terminal monitor` only applies to the **current session**, so you need it again after reconnecting.
-
----
-
-## Remote Syslog Server
-
-Configure an external Syslog server:
-
-```text
-R1(config)# logging SYSLOG-SERVER-IP
-```
-
-or:
-
-```text
-R1(config)# logging host SYSLOG-SERVER-IP
-```
-
-Set the severity sent to the external server:
-
-```text
-R1(config)# logging trap LEVEL
-```
-
----
-
-## Logging Synchronous
-
-Syslog messages can interrupt a command being typed on the console or VTY line.
-
-`logging synchronous` redisplays the interrupted command on a new line so the user can continue typing cleanly.
-
-```text
-R1(config-line)# logging synchronous
-```
-
----
-
-## Timestamps and Sequence Numbers
-
-Configure timestamps using either the event date/time or device uptime:
-
-```text
-R1(config)# service timestamps log {datetime | uptime} [msec]
-```
-
-Add sequence numbers:
-
-```text
-R1(config)# service sequence-numbers
-```
-
-Accurate time from NTP makes Syslog timestamps useful across multiple devices.
-
----
-
-## Syslog vs SNMP
-
-Both Syslog and SNMP can be used for monitoring, but they serve different purposes.
-
-- **Syslog** primarily reports event messages and stores a textual event history.
-- **SNMP** allows an NMS to read or modify managed variables and receive event notifications.
-
-They are commonly used together rather than as replacements for each other.
+Syslog sends event messages. SNMP provides structured monitoring and can also send traps or informs. The IOS command `logging trap` sets the remote Syslog threshold.

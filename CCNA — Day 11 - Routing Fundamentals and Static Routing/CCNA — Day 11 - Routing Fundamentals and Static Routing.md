@@ -1,87 +1,60 @@
-# CCNA — Day 11: Routing Fundamentals and Static Routing
+# Day 11 — Routing Fundamentals & Static Routing
 
-## Routing
+## Routing Table
 
-Routing is the process that routers use to determine the path that IP packets should take over a network to reach their destination.
+**Routing** determines the path IP packets take toward their destinations. An administrator configures **static routes**. Routers can also learn routes through **dynamic routing protocols** such as OSPF.
 
-- Routers store known destination networks in a routing table; forwarding uses the packet's destination IP.
-- Dynamic routing: routers exchange routing information automatically using protocols such as OSPF. Static routing: an administrator manually configures routes.
-- A next hop is the next router in the path to the destination.
-- WAN (Wide Area Network): a network that extends over a large geographical area. Routers connect networks, including LANs across a WAN.
-
-## Reading the Routing Table
-
-Verification: `R1# show ip route`. From configuration mode use `R1(config)# do show ip route`.
-
-| Code | Meaning |
+| Code in `show ip route` | Meaning |
 | --- | --- |
-| `C` | Connected |
-| `L` | Local |
-| `S` | Static |
-| `R` / `D` / `O` | RIP / EIGRP / OSPF |
-| `*` | Candidate default |
+| `C` | Connected network, using the interface prefix |
+| `L` | Local interface address, as a `/32` |
+| `S` | Static route |
+| `R`, `D`, `O` | RIP, EIGRP and OSPF |
+| `*` | Candidate default route |
 
-Configuring an IPv4 address on an operational `up/up` interface normally adds a connected and a local route automatically; these are neither manually configured static routes nor routes learned through a dynamic routing protocol. `no shutdown` removes administrative shutdown but does not guarantee the link is operational.
-
-- A connected route is a route to the network the interface is connected to. It uses the interface's configured prefix.
-- A local route is a route to the exact IP address configured on the interface. It uses `/32` and tells the router to receive the packet itself.
-
-Example: interface G0/2 has `192.168.1.1/24`:
-
-```text
-C 192.168.1.0/24 is directly connected, GigabitEthernet0/2
-L 192.168.1.1/32 is directly connected, GigabitEthernet0/2
-```
-
-Lines such as `is variably subnetted, 2 subnets, 2 masks` are grouping headings, not additional routes: here the group contains the `/24` and `/32` entries. Static-route output `[1/0]` means administrative distance/metric; selection using these is covered later.
+An addressed IPv4 interface in **up/up** state normally installs its connected and local routes. For `192.168.1.1/24`, those are `192.168.1.0/24` and `192.168.1.1/32`.
 
 ## Route Selection
 
-A route matches a destination if the packet's destination IP address is part of the network specified in the route.
+1. Look up the **destination IP address**.
+2. Choose the matching route with the **longest prefix**. For `192.168.1.1`, its local `/32` wins over the connected `/24`.
+3. Receive a packet addressed to the router itself, forward using the selected route, or drop it if no route matches.
 
-1. Find matching routes.
-2. Select the matching route with the longest prefix length: the most specific match.
-3. Receive locally for a local route; otherwise forward through the indicated interface/next hop. Drop if no route matches, including no default.
+A **default route** (`0.0.0.0/0`) matches every IPv4 destination and is the least specific match. IOS displays the selected default under **Gateway of last resort**.
 
-For destination `192.168.1.1`, both `192.168.1.0/24` and `192.168.1.1/32` match; `/32` wins. `192.168.2.1` matches neither. Unlike a switch's exact MAC lookup and unknown-unicast flooding, unicast IP routing does not flood packets to discover an unknown destination.
+For a remote destination, the host sends the Ethernet frame to its default gateway's MAC address. The IP destination remains the remote host.
 
-## Default Gateway and Two-Way Reachability
+## Configure Static Routes
 
-An end host sends directly to a local destination; for a remote destination it normally sends via its default gateway, the router interface on its LAN.
-
-The packet retains the remote host's destination IP; the Ethernet frame uses the gateway's destination MAC, learned through ARP if needed. Each router removes the incoming frame, selects a route, and builds a new frame for the next hop.
-
-Every router on the forward and return paths needs a route to the relevant destination network. It need not know every transit network. Successful ping demonstrates reachability in both directions.
-
-## Configuring Static Routes
-
-Syntax in global configuration mode:
+Enter these forms in global configuration mode. Use a dotted-decimal mask and a reachable next-hop IP. On Ethernet, specify the next hop, optionally with the exit interface. An exit-interface-only route to a remote Ethernet destination can depend on proxy ARP.
 
 ```text
-R1(config)# ip route DESTINATION-NETWORK SUBNET-MASK NEXT-HOP-IP
-R1(config)# ip route DESTINATION-NETWORK SUBNET-MASK EXIT-INTERFACE
-R1(config)# ip route DESTINATION-NETWORK SUBNET-MASK EXIT-INTERFACE NEXT-HOP-IP
+R1(config)# ip route DESTINATION_NETWORK SUBNET_MASK NEXT_HOP_IP
+R1(config)# ip route DESTINATION_NETWORK SUBNET_MASK EXIT_INTERFACE
+R1(config)# ip route DESTINATION_NETWORK SUBNET_MASK EXIT_INTERFACE NEXT_HOP_IP
+R1(config)# ip route 0.0.0.0 0.0.0.0 NEXT_HOP_IP
 ```
 
-Replace angle-bracket placeholders; do not type brackets or prompts. Destination-network identifies the target subnet; subnet-mask is dotted decimal, not slash notation; next-hop-ip is the reachable next router; exit-interface is the local outgoing interface, such as `g0/1`.
+## Example — Two LANs Across Three Routers
 
-Examples (alternative route forms):
+```text
+PC1 ── R1 ── 192.168.13.0/24 ── R3 ── 192.168.34.0/24 ── R4 ── PC4
+```
+
+| Network (all `/24`) | Interface addresses |
+| --- | --- |
+| `192.168.1.0` | PC1 `192.168.1.10`, gateway R1 `192.168.1.1` |
+| `192.168.13.0` | R1 `192.168.13.1`, R3 `192.168.13.3` |
+| `192.168.34.0` | R3 `192.168.34.3`, R4 `192.168.34.4` |
+| `192.168.4.0` | PC4 `192.168.4.10`, gateway R4 `192.168.4.4` |
+
+Assign the addresses and enable the router interfaces before adding the routes. R1 and R4 already have connected routes to their own LANs. R3 needs a route towards each LAN so requests and replies can cross it.
 
 ```text
 R1(config)# ip route 192.168.4.0 255.255.255.0 192.168.13.3
-R2(config)# ip route 192.168.1.0 255.255.255.0 g0/0
-R2(config)# ip route 192.168.4.0 255.255.255.0 g0/1 192.168.24.4
+R3(config)# ip route 192.168.1.0 255.255.255.0 192.168.13.1
+R3(config)# ip route 192.168.4.0 255.255.255.0 192.168.34.4
+R4(config)# ip route 192.168.1.0 255.255.255.0 192.168.34.3
 ```
 
-These respectively select a next hop, exit interface, or both for the specified destination. An exit-interface-only route displays `is directly connected` but retains code `S`, not `C`. For remote destinations over Ethernet, it relies on Proxy ARP; prefer a next hop or both. Point-to-point interfaces do not have this Ethernet limitation.
-
-## Default Route
-
-A default route is a route to `0.0.0.0/0`. It matches every IPv4 destination and is the least specific possible route; use it only when no more-specific route matches. A common use is Internet-bound traffic.
-
-```text
-R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2
-R1(config)# do show ip route
-```
-
-Here `203.0.113.2` is the reachable upstream router. `S*` marks a static candidate default. `Gateway of last resort` identifies the selected default gateway; `is not set` means none is selected. Multiple candidates are possible.
+Use `show ip interface brief` to check interface state and `show ip route DESTINATION_IP` to check the selected route. A static entry can show `[1/0]` for administrative distance and metric. Ping from PC1 to PC4 to test both directions. If it fails, check the PC gateways and the route on each router for the outbound and return paths. Save with `copy running-config startup-config`.

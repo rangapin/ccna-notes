@@ -1,129 +1,43 @@
-# CCNA — Day 44: Network Address Translation (Part 1)
+# Day 44 — Network Address Translation (Part 1)
 
-## Private IPv4 Addresses
+## Private IPv4 Space
 
-IPv4 does not provide enough globally unique addresses for every device that needs an IP address. **CIDR**, **private IPv4 addressing**, and **NAT** help conserve public IPv4 address space, while IPv6 is the long-term solution.
+RFC 1918 defines three private blocks commonly used inside networks. The public Internet does not carry routes to these blocks.
 
-Private IPv4 addresses are defined in **RFC 1918**:
-
-| Range | Prefix | Address range |
-| --- | --- | --- |
-| Private Class A range | `10.0.0.0/8` | `10.0.0.0 - 10.255.255.255` |
-| Private Class B range | `172.16.0.0/12` | `172.16.0.0 - 172.31.255.255` |
-| Private Class C range | `192.168.0.0/16` | `192.168.0.0 - 192.168.255.255` |
-
-<br>
-Private addresses can be reused in different private networks because they do not need to be globally unique. They **cannot be routed over the public Internet**.
-
----
-
-## Network Address Translation
-
-**NAT** stands for **Network Address Translation**. NAT modifies the source and/or destination IP address of packets.
-
-A common use is allowing hosts with private IPv4 addresses to communicate with hosts on the Internet by translating their private source addresses to public addresses.
-
-```text
-Inside host                    NAT router                    Internet
-192.168.0.167  ------------>      R1      ------------>      8.8.8.8
-
-Source before NAT: 192.168.0.167
-Source after NAT:  203.0.113.1
-```
-
----
-
-## Static NAT
-
-**Static NAT** uses manually configured **one-to-one mappings** between inside local and inside global addresses.
-
-| NAT term | Meaning |
+| Prefix | Range |
 | --- | --- |
-| **Inside local** | Address of the inside host as seen from the inside network; usually the host's private address |
-| **Inside global** | Address of the inside host as seen from the outside network; usually a public address |
-| **Outside local** | Address of the outside host as seen from the inside network |
-| **Outside global** | Address of the outside host as seen from the outside network |
+| `10.0.0.0/8` | `10.0.0.0–10.255.255.255` |
+| `172.16.0.0/12` | `172.16.0.0–172.31.255.255` |
+| `192.168.0.0/16` | `192.168.0.0–192.168.255.255` |
 
-<br>
-For static source NAT:
+**Network Address Translation (NAT)** rewrites addresses as traffic crosses a boundary.
 
-```text
-Inside local  <---- one-to-one mapping ---->  Inside global
-192.168.0.167                              100.0.0.1
-```
+| Term | Address |
+| --- | --- |
+| Inside local | Inside host as seen on the inside, usually its private address |
+| Inside global | Inside host as seen on the outside, usually its translated address |
+| Outside local | Outside host as seen on the inside |
+| Outside global | Outside host as seen on the outside |
 
-Traffic leaving the inside network has its source address translated from the **inside local** address to the **inside global** address. Return traffic sent to the inside global address is translated back to the inside local address.
+Outside local and outside global are the same in the source-only example below.
 
-Static NAT also allows an outside host to reach the inside host using its inside global address.
+## Example — Static Source NAT
 
-A major limitation is that every inside host needs its own public inside global address, so static NAT does not conserve public addresses well.
-
----
-
-## Static NAT Configuration
-
-Identify the inside interface:
+**Static NAT** creates a fixed one-to-one mapping. List the **inside local** address before the **inside global** address. The global address must be reachable from the outside; the example uses a documentation address.
 
 ```text
 R1(config)# interface g0/1
 R1(config-if)# ip nat inside
-```
-
-Identify the outside interface:
-
-```text
+R1(config-if)# exit
 R1(config)# interface g0/0
 R1(config-if)# ip nat outside
-```
-
-Configure a static source NAT mapping:
-
-```text
-R1(config)# ip nat inside source static INSIDE-LOCAL-IP INSIDE-GLOBAL-IP
-```
-
-Example:
-
-```text
-R1(config)# ip nat inside source static 192.168.0.167 100.0.0.1
-```
-
-Without NAT, pings from private addresses to the Internet fail, because the ISP drops traffic with a private source IP.
-
----
-
-## Verifying NAT
-
-Display the NAT translation table:
-
-```text
+R1(config-if)# exit
+R1(config)# ip nat inside source static 192.168.0.167 203.0.113.10
+R1(config)# end
 R1# show ip nat translations
-```
-
-The table includes:
-
-```text
-Inside global
-Inside local
-Outside local
-Outside global
-```
-
-<br>
-When only source NAT is being used, the **outside local** and **outside global** addresses are normally the same because the outside host's address is not being translated.
-
-Display NAT statistics:
-
-```text
 R1# show ip nat statistics
 ```
 
-This shows information such as inside/outside interfaces, active translations, hits, misses, and configured mappings.
+Outbound traffic from the host is translated to source `203.0.113.10`. Traffic arriving for that global address is translated back to destination `192.168.0.167`. Outside-initiated sessions still depend on routing and any applicable filtering policy.
 
-Clear all dynamic NAT translation entries:
-
-```text
-R1# clear ip nat translation *
-```
-
-Static mappings show up in the table straight after configuration. When hosts send traffic, extra entries with protocol and ports are added (e.g. `udp ... 8.8.8.8:53` for DNS, `icmp` for pings). `clear ip nat translation *` removes those dynamic entries, but the **static mappings stay**.
+Verify interface roles, the inside/global address pair and routing in both directions. `clear ip nat translation *` clears dynamic mappings and can interrupt active sessions. Remove a static mapping by using the `no` form of the configuration command.

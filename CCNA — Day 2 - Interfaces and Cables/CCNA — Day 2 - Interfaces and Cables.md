@@ -1,134 +1,88 @@
 # Day 02 — Interfaces and Cables
 
-## 1. Overview
+## Ethernet and Link Speeds
 
-Ethernet standards define how devices connect and communicate over cables. This lesson compares copper UTP and fiber-optic connections, including their signaling, wiring, distance, and cost differences.
+**Ethernet** is a family of networking standards defined by the **IEEE 802.3** working group. The standards specify how devices signal and communicate over media such as copper and fibre.
 
-## 2. Core Concepts
+A **bit** is a binary `0` or `1`. **8 bits = 1 byte.** Link speeds use bits per second (bps). Lowercase `b` means bits and uppercase `B` means bytes.
 
-### Ethernet and Standards
-
-**Ethernet:** "Ethernet is a collection of network protocols/standards, rather than just a single protocol."
-
-Standards let different vendors agree on communication rules and physical requirements, such as connector shape and size. Ethernet standards belong to **IEEE 802.3**; IEEE is the **Institute of Electrical and Electronics Engineers**.
-
-### Bits, Bytes, and Speed
-
-**Bit:** "Well it’s a value represented by either a 0 or a 1."
-
-**Byte:** "8 bits is equal to 1 byte."
-
-Copper links represent bits through variations in electrical signals. Network speeds are measured in **bits per second**, while stored data is commonly measured in bytes. A gigabyte contains eight times as many bits as a gigabit.
-
-| Unit | Number of bits |
+| Rate | Bits per second |
 | --- | ---: |
-| Kilobit | `1,000` |
-| Megabit | `1,000,000` |
-| Gigabit | `1,000,000,000` |
-| Terabit | `1,000,000,000,000` |
+| 1 kbps | 1,000 |
+| 1 Mbps | 1,000,000 |
+| 1 Gbps | 1,000,000,000 |
+| 1 Tbps | 1,000,000,000,000 |
 
-### Copper UTP Connections
+## Copper Ethernet
 
-**UTP** means **Unshielded Twisted Pair**. It contains four twisted pairs: eight wires in total.
+**Unshielded twisted pair (UTP)** contains four pairs of copper wires. Twisting helps reduce electromagnetic interference (EMI). Copper Ethernet commonly uses an eight-contact **RJ-45** connector.
 
-- **Unshielded:** no metallic shield, leaving the wires vulnerable to electrical interference.
-- **Twisted pairs:** the twists help protect against **EMI**, or **electromagnetic interference**.
-- **RJ-45:** the connector used for the copper Ethernet connections shown; RJ means **Registered Jack**. It has `8` pins.
+| Standard | Speed | IEEE amendment |
+| --- | ---: | --- |
+| `10BASE-T` | 10 Mbps | 802.3i |
+| `100BASE-TX` (Fast Ethernet) | 100 Mbps | 802.3u |
+| `1000BASE-T` (Gigabit Ethernet) | 1 Gbps | 802.3ab |
+| `10GBASE-T` | 10 Gbps | 802.3an |
 
-In Ethernet cable names, **BASE** refers to baseband signaling and **T** to twisted pair.
+These standards support channels up to **100 m** with suitable cabling. Cat 5e supports `1000BASE-T` at that distance. Use Cat 6A for a full-length `10GBASE-T` channel.
 
-| Ethernet name | Speed | Wire pairs used |
-| --- | --- | --- |
-| `10BASE-T` | `10 Mbps` — Ethernet | `2` |
-| `100BASE-T` | `100 Mbps` — Fast Ethernet | `2` |
-| `1000BASE-T` | `1 Gbps` — Gigabit Ethernet | `4` |
-| `10GBASE-T` | `10 Gbps` — 10 Gigabit Ethernet | `4` |
+**BASE** means baseband signalling. **T** means twisted pair. Both interfaces must support the link speed.
 
-The lesson gives a maximum copper cable length of `100 m` for these standards.
+### Wire Pairs and Duplex
 
-### Transmit and Receive Pins
-
-For `10BASE-T` and `100BASE-T`, the two active pairs are pins `1–2` and `3–6`.
-
-| Device | Transmit (Tx) | Receive (Rx) |
-| --- | --- | --- |
-| PC / server | `1, 2` | `3, 6` |
-| Router / firewall | `1, 2` | `3, 6` |
-| Switch | `3, 6` | `1, 2` |
-
-**Full-duplex transmission:** "Full-Duplex transmission means that both devices and send data at the same time, and no problems like collisions will occur because they use separate wires to transmit and receive data."
-
-**Transcript correction:** "and send" appears to mean "can send." The explanation here concerns the separate transmit and receive pairs used by `10BASE-T` and `100BASE-T`.
-
-For `1000BASE-T` and `10GBASE-T`, all four pairs are used: `1–2`, `3–6`, `4–5`, and `7–8`. Each pair is **bidirectional**, carrying both transmitted and received data.
+- **10/100 Mbps** uses pins 1 and 2 for one pair and pins 3 and 6 for the other. One pair transmits and the other receives.
+- **1/10 Gbps** uses all four pairs. Each pair carries signals in both directions.
+- **Full duplex** allows both devices to transmit and receive simultaneously.
 
 ### Straight-Through and Crossover Cables
 
-**Straight-through cable:** "A straight-through cable connects pin 1 to pin 1, pin 2 to pin 2, pin 3, to pin 3, etc."
+Traditional 10/100 Mbps interfaces use these pin assignments with Auto MDI-X disabled or unavailable.
 
-Use it when the devices transmit and receive on opposite pin pairs, such as **PC-to-switch** or **router-to-switch**.
-
-A **crossover cable** connects the transmit pins at one end to the receive pins at the other:
-
-```text
-End A       End B
-  1 -------- 3
-  2 -------- 6
-  3 -------- 1
-  6 -------- 2
-```
-
-Without Auto MDI-X, a crossover cable is needed for connections such as **router-to-router**, **switch-to-switch**, **PC-to-PC**, and **PC-to-router**.
-
-**Auto MDI-X:** "However, Auto MDI-X allows devices to automatically detect which pins their neighbor is transmitting data on, and then adjust which pins they use to transmit and receive data."
-
-With Auto MDI-X enabled, either cable type can work. The manual cable-selection rules remain relevant to older equipment without this feature.
-
-### Fiber-Optic Connections
-
-Fiber carries **light through glass**, instead of electrical signals through copper. An **SFP**, or **small form-factor pluggable**, transceiver fits into the device and provides the fiber connection.
-
-The duplex connection shown uses separate fibers for transmitting and receiving:
-
-```text
-Device A Tx ----------------> Device B Rx
-Device A Rx <---------------- Device B Tx
-```
-
-From the center outward, the cable contains:
-
-1. **Fiberglass core:** carries the light.
-2. **Cladding:** reflects light along the core.
-3. **Protective buffer:** helps prevent the glass from breaking.
-4. **Outer jacket:** surrounds the cable.
-
-### Multimode and Single-Mode Fiber
-
-| Characteristic | Multimode | Single-mode |
+| Interface | Transmit (Tx) | Receive (Rx) |
 | --- | --- | --- |
-| Core | Wider | Narrower |
-| Light | Multiple angles or modes | Single mode |
-| Transmitter described | Often LED-based | Laser-based |
-| Distance | Longer than UTP; shorter than single-mode | Longest of the three media |
-| Relative cost in the lesson | Lower | Higher |
+| PC, server, router or firewall | 1, 2 | 3, 6 |
+| Switch | 3, 6 | 1, 2 |
 
-The lesson illustrates single-mode light traveling straight down the core and attributes its higher cost to the laser-based transmitter.
+- **Straight-through** keeps the pin numbers the same. Use it with opposite assignments, such as PC to switch.
+- **Crossover** swaps the transmit and receive pairs. Use it with matching assignments, such as switch to switch or PC to router.
 
-### Choosing a Medium
+```text
+10/100 Mbps crossover
+End A pins    End B pins
+   1, 2  <-->  3, 6
+   3, 6  <-->  1, 2
+```
 
-- **UTP:** lower cable and port costs; commonly used to connect many nearby end hosts to a switch's RJ-45 ports.
-- **Fiber:** longer distances, with more expensive transceivers. Single-mode is used when multimode cannot reach far enough.
-- UTP can leak a faint electrical signal outside the cable. The lesson contrasts this with optical transmission; its security comparison concerns that specific leakage risk.
+**Auto MDI-X** detects and adjusts the pair assignments so either cable type can work.
 
-Examples from the lesson: **multimode fiber** connects buildings `150 m` apart at lower cost than single-mode; **single-mode fiber** is needed for the `3 km` office link.
+## Fibre-Optic Ethernet
 
-## 3. Key Facts & Values
+**Optical fibre** carries light through a glass core. The **cladding** confines the light. A protective buffer and outer jacket protect the fibre.
 
-These are the fiber standards and distances explicitly stated in the transcript.
+An **SFP (Small Form-Factor Pluggable) transceiver** fits into a compatible port. Match the transceivers, fibre type and connectors at both ends. A conventional duplex fibre link uses two strands, with each end's Tx connected to the other end's Rx.
 
-| Standard | IEEE standard | Speed | Fiber / distance |
+| Fibre type | Core | Light propagation | Typical reach |
 | --- | --- | --- | --- |
-| `1000BASE-LX` | `802.3z` | `1 Gbps` | Multimode: `550 m`; single-mode: `5 km` |
-| `10GBASE-SR` | `802.3ae` | `10 Gbps` | Multimode: up to `400 m` |
-| `10GBASE-LR` | `802.3ae` | `10 Gbps` | Single-mode: up to `10 km` |
-| `10GBASE-ER` | `802.3ae` | `10 Gbps` | Single-mode: up to `30 km` over the standard connection described |
+| Multimode (MMF) | Wider | Multiple modes | Shorter optical links |
+| Single-mode (SMF) | Narrower | One mode | Longer optical links |
+
+Different modes can arrive at different times in multimode fibre, limiting its reach at a given speed.
+
+| Optical standard | IEEE amendment | Fibre | Reach |
+| --- | --- | --- | --- |
+| `1000BASE-LX` (1 Gbps) | 802.3z | MMF or SMF | 550 m on MMF or 5 km on SMF |
+| `10GBASE-SR` | 802.3ae | MMF | Up to 400 m on OM4 |
+| `10GBASE-LR` | 802.3ae | SMF | Up to 10 km |
+| `10GBASE-ER` | 802.3ae | SMF | Up to 40 km, with an engineered link beyond 30 km |
+
+[Cisco optical reach specifications](https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html)
+
+## Choosing Copper or Fibre
+
+| Factor | Copper UTP | Fibre |
+| --- | --- | --- |
+| Typical use | Short links to end devices | Longer links or electrically noisy areas |
+| Cost | Usually lower for short access links | Depends on the optics and fibre type |
+| Interference | Susceptible to EMI | Immune to EMI |
+
+For buildings 150 m apart, a 100 m copper channel falls short. Multimode fibre with `10GBASE-SR` optics supports the run if the installed fibre grade is rated for that distance.

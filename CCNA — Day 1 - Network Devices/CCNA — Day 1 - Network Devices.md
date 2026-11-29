@@ -1,76 +1,76 @@
 # Day 01 — Network Devices
 
-## 1. Overview
+## Computer Networks
 
-Network devices work together to let connected devices share resources. This lesson introduces clients, servers, switches, routers, and firewalls, and explains their roles in a simple enterprise network.
+**Computer network** — A digital telecommunications network which allows nodes to share resources.
 
-## 2. Core Concepts
+**Node** — A device participating in a network.
 
-### Networks and End Hosts
+**End host (endpoint)** — A device that sends or receives data, such as a PC or server.
 
-**Computer network:** "A computer network is a digital telecommunications network which allows nodes to share resources"
+**LAN (Local Area Network)** — A network covering a limited area, such as a home or office.
 
-The transcript initially uses "digital communications network" for this definition and later uses the wording quoted above.
+Two PCs connected by a cable can form a network without Internet access.
 
-Two PCs connected by a cable form a simple network. Clients, servers, switches, routers, and firewalls are examples of network nodes.
+## Clients and Servers
 
-Clients and servers are also called **end hosts** or **endpoints**. A cloud in a network diagram represents the Internet, or a part of the network whose internal details are omitted.
+| Role | Function |
+| --- | --- |
+| Client | Accesses a service provided by a server |
+| Server | Provides a service to clients |
 
-### Clients and Servers
+The same device can play either role, depending on the exchange.
 
-**Client:** "A client is a device that accesses a service made available by a server."
-
-**Server:** "A server is a device that provides functions or services for clients."
-
-These describe a device's role in an exchange. The same PC or smartphone can act as a client in one situation and a server in another.
-
-For example, when PC1 requests `image.jpg` from PC2:
-
-```text
-PC1 (client)  -- request -->  PC2 (server)
-PC1           <-- file ---   PC2
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: Request file
+    S-->>C: Send file
 ```
 
-An end host is not necessarily a dedicated server appliance. A phone providing a requested file also acts as a server.
+## Switches
 
-### Switches and LANs
+- A **Layer 2 switch** connects devices within a LAN and forwards traffic between them.
+- Access switches provide multiple **ports** for devices such as PCs, servers and printers.
+- A **multilayer switch** can also route between networks.
 
-**Switch connectivity:** "Switches provide connectivity to hosts within the same LAN, meaning Local Area Network."
+Cisco switch examples include the Catalyst 9200 and 3650.
 
-A **LAN** connects devices in a local area, such as a home, an office floor, or a small office. It is a network, not a network device.
+## Routers
 
-Switches aggregate connections from end hosts and forward traffic within the LAN. They typically have many **interfaces**, also called **ports**, usually `24` or more.
+A **router** forwards traffic between networks, including separate LANs and remote networks reached over the Internet.
 
-The lesson uses Cisco **Catalyst 9200** and **Catalyst 3650** switches. In its introductory network, switches connect hosts within each branch; routers provide connectivity between branches.
+Routers typically have fewer ports than access switches.
 
-### Routers
-
-**Router:** "A router is a device that is designed to connect and forward network traffic between multiple networks."
-
-Routers connect LANs and forward data over the Internet. They generally have fewer interfaces than switches. Cisco examples in the lesson are the **ISR 900**, **ISR 1000**, and **ISR 4000**.
-
-A request between the New York and Tokyo branches follows this path:
-
-```text
-PC1 -> SW1 -> R1 -> Internet -> R2 -> SW2 -> SRV1
+```mermaid
+flowchart LR
+    subgraph A[LAN A]
+        PC1 --- SW1[Switch 1]
+    end
+    SW1 --- R1[Router 1]
+    R1 --- Internet((Internet))
+    Internet --- R2[Router 2]
+    R2 --- SW2
+    subgraph B[LAN B]
+        SW2[Switch 2] --- PC2
+    end
 ```
 
-The lesson shows the reply following the reverse path.
+> **Key distinction** — Layer 2 switches forward traffic within a LAN. Routers forward traffic between networks.
 
-### Firewalls
+Cisco router examples include the ISR 900, 1000 and 4000 series.
 
-**Firewall:** "Firewalls are specialty network security devices that control network traffic entering and exiting your network."
+## Firewalls
 
-Security rules determine which traffic is permitted and which is denied. A correctly configured policy permits authorized requests and their replies while blocking unauthorized access.
+A **firewall** permits or denies traffic according to configured security rules.
 
-A firewall can filter traffic **before the router**, **after the router**, or in both locations. Routers also provide some security features, but traffic protection is a firewall's primary role.
+| Firewall type | Function |
+| --- | --- |
+| Network firewall | Filters traffic between networks |
+| Host-based firewall | Filters traffic entering or leaving an individual host |
+| Next-generation firewall (NGFW) | Adds advanced filtering, such as an **intrusion prevention system (IPS)** |
 
-**Network firewall:** "Network firewalls are hardware devices that filter traffic between networks."
+A network firewall can sit on either side of an edge router.
 
-**Host-based firewall:** "Host-based firewalls are software applications that filter traffic entering and exiting a host machine, like a PC."
-
-The network-firewall definition describes the appliances covered in this lesson. Each PC should also have a host-based firewall as an additional line of defense.
-
-**Next-generation firewall:** "A next-generation firewall combines traditional firewall features with more advanced filtering functionalities."
-
-The lesson names **IPS**, or **Intrusion Prevention System**, as an advanced capability. Its Cisco firewall examples are **ASA 5500-X** (Adaptive Security Appliance) and **Firepower 2100**.
+Cisco firewall examples include the ASA 5500-X and Firepower 2100 series.

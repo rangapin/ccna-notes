@@ -1,166 +1,42 @@
 # Day 10 — The IPv4 Header
 
-## 1. Overview
+## IPv4 Header Fields
 
-The IPv4 header carries the information used to deliver and process packets at Layer 3. Its fields identify the endpoints and encapsulated protocol, describe packet length and fragmentation, and help detect errors and prevent routing loops.
+| Field | Bits | Purpose |
+| --- | ---: | --- |
+| Version | 4 | IPv4 uses `4` (`0100`) |
+| Internet Header Length (IHL) | 4 | Counts four-byte units. Values 5–15 give header lengths of 20–60 bytes. |
+| Differentiated Services Code Point (DSCP) | 6 | Marks traffic for Quality of Service (QoS) |
+| Explicit Congestion Notification (ECN) | 2 | Signals congestion without dropping packets when supported |
+| Total Length | 16 | Header plus payload in bytes, up to 65,535 |
+| Identification | 16 | Associates fragments of the same original packet |
+| Flags | 3 | Reserved, Don't Fragment (DF) and More Fragments (MF) |
+| Fragment Offset | 13 | Position in the original payload, in eight-byte units |
+| Time To Live (TTL) | 8 | Routers decrement TTL and discard expired packets |
+| Protocol | 8 | Identifies the encapsulated protocol |
+| Header Checksum | 16 | Checks the IPv4 header. Routers update it after changing TTL. |
+| Source and destination | 32 each | IPv4 addresses of the sender and intended receiver |
+| Options and padding | 0–320 | Optional fields padded to a four-byte boundary |
 
-## 2. Core Concepts
+Common IP protocol numbers are **ICMP 1, TCP 6, UDP 17 and OSPF 89**. Initial TTL depends on the sender.
 
-### Packet Structure and Version
+## Fragmentation
 
-```text
-Ethernet header | IPv4 header | Encapsulated data | Ethernet trailer
-                |---------- IPv4 packet -------|
-```
+The **MTU** is the largest packet a link can carry intact. A common Ethernet IP MTU is **1500 bytes**.
 
-The **Version** field is `4` (`0100`) for IPv4. IPv6 uses `6` (`0110`) and a different header structure.
+- **DF = 1** prohibits fragmentation. A router drops an oversized packet if the next link cannot carry it intact.
+- **MF = 1** means more fragments follow. The last fragment and unfragmented packets use `MF = 0`.
+- Each fragment gets its own IPv4 header. The destination reassembles the payload using identification and offsets. Payload lengths for nonfinal fragments must be multiples of eight bytes.
 
-### IHL, Options, and Total Length
+### Example — 10,000 Bytes over a 1500-Byte MTU
 
-**IHL** means **Internet Header Length**.
-
-**IHL measurement:** "This field specifies the length of the header IN 4-BYTE INCREMENTS."
-
-The variable-length **Options** field makes IHL necessary. Options are rarely used in the examples.
-
-```text
-Minimum IHL:  5 × 4 bytes = 20-byte header
-Maximum IHL: 15 × 4 bytes = 60-byte header
-
-Options: 0–40 bytes
-IHL > 5: options are present
-```
-
-**Total Length:** "It indicates the total length of the packet, including the IPv4 header and the encapsulated Layer 4 segment, which includes the layer 4 header and the data."
-
-Total Length is measured **directly in bytes**. Its range is `20–65,535 bytes`; `20` represents the minimum header without encapsulated data.
-
-The IHL and Total Length fields have fixed widths even though the lengths they describe vary.
-
-### DSCP and ECN
-
-**DSCP** means **Differentiated Services Code Point**. It identifies traffic for **QoS** (Quality of Service), such as prioritizing delay-sensitive voice or video.
-
-**ECN** means **Explicit Congestion Notification**.
-
-**ECN purpose:** "It provides end-to-end notification of network congestion WITHOUT DROPPING PACKETS."
-
-Using ECN requires support from both endpoints and the underlying network. **Clarification:** the transcript calls ECN an "optional field"; the field is present, while use of the feature is optional.
-
-### Fragmentation
-
-A packet larger than the **MTU** (Maximum Transmission Unit) may need fragmentation. The lesson uses an MTU of `1500 bytes`, corresponding to the Ethernet payload limit discussed.
-
-Each fragment has its own IPv4 header. The **receiving host** reassembles the fragments.
-
-**Identification** associates fragments with their original packet: fragments from the same packet carry the same value.
-
-The three **Flags** bits are:
-
-| Bit | Meaning |
-| --- | --- |
-| `0` — Reserved | Always `0` |
-| `1` — DF, Don't Fragment | `1` prohibits fragmentation |
-| `2` — MF, More Fragments | `1` on every fragment except the last |
-
-The last fragment has `MF = 0`; an unfragmented packet also has `MF = 0`.
-
-**Fragment Offset:** "This field is used to indicate the position of the fragment within the original, unfragmented IP packet."
-
-It allows correct reassembly even when fragments arrive out of order. The first fragment's offset is `0`; an unfragmented packet also has offset `0`.
-
-If a packet is too large for the demonstrated MTU and DF prohibits fragmentation, it cannot be sent successfully over that link.
-
-### Time To Live
-
-**TTL** means **Time To Live**. It prevents packets from looping indefinitely.
+A 20-byte header leaves 9980 original payload bytes. A full fragment carries 1480 payload bytes, giving an offset step of `1480 ÷ 8 = 185`.
 
 ```text
-Packet passes through a router
-               |
-       TTL decreases by 1
-               |
-  TTL reaches 0 -> packet dropped
+Offset: 0, 185, 370, 555, 740, 925, 1110
+MF:     1,   1,   1,   1,   1,   1,    0
 ```
 
-TTL was originally intended as a lifetime in seconds, but operates as a **hop count** in practice. The lesson cites a recommended default of `64`; its Cisco ping capture uses `255`, the maximum eight-bit value. These are different values, not a universal initial TTL.
+Six full fragments carry 8880 payload bytes. The final 1100-byte payload plus its header gives a **1120-byte Total Length**.
 
-### Encapsulated Protocol
-
-The **Protocol** field identifies the protocol carried inside the IPv4 packet.
-
-| Value | Protocol |
-| --- | --- |
-| `1` | ICMP — Internet Control Message Protocol |
-| `6` | TCP |
-| `17` | UDP |
-| `89` | OSPF — Open Shortest Path First |
-
-**OSPF:** "OSPF is a dynamic routing protocol which allows routers to learn routes to destinations form their neighbors, without us having to manually configure the routes."
-
-**Transcript correction:** "form" in this definition appears to mean "from."
-
-### Header Checksum and Addresses
-
-**Header Checksum:** "It is a calculated checksum used to check for errors in the Ipv4 header."
-
-The router calculates a checksum and compares it with the value in the received header. A mismatch causes the packet to be dropped.
-
-This checksum covers **only the IPv4 header**. The encapsulated protocol handles its own error detection; the lesson names TCP and UDP checksum fields.
-
-**Source IP address:** "The source IP address field indicates the IPv4 address of the sender of the packet."
-
-**Destination IP address:** "The destination IP address field indicates the IPv4 address of the intended receiver of the packet."
-
-## 3. Key Facts & Values
-
-Field sizes in header order:
-
-| Field | Size |
-| --- | --- |
-| Version | `4 bits` |
-| IHL | `4 bits` |
-| DSCP | `6 bits` |
-| ECN | `2 bits` |
-| Total Length | `16 bits` |
-| Identification | `16 bits` |
-| Flags | `3 bits` |
-| Fragment Offset | `13 bits` |
-| TTL | `8 bits` |
-| Protocol | `8 bits` |
-| Header Checksum | `16 bits` |
-| Source IP Address | `32 bits` |
-| Destination IP Address | `32 bits` |
-| Options | `0–320 bits` |
-
-## 4. Cisco IOS Commands
-
-### Observe Fragmentation with Ping
-
-```text
-R1# ping 192.168.1.2
-R1# ping 192.168.1.2 size 10000
-R1# ping 192.168.1.2 df-bit
-R1# ping 192.168.1.2 size 10000 df-bit
-```
-
-| Command variation | Behavior in the demonstration |
-| --- | --- |
-| Default ping | `100-byte` packet; no fragmentation |
-| `size 10000` | Exceeds the `1500-byte` MTU and is fragmented |
-| `df-bit` | Prohibits fragmentation; default-size packet still fits |
-| `size 10000 df-bit` | Fails because the oversized packet cannot be fragmented |
-
-## 5. Practical Examples
-
-### Reading the Wireshark Capture
-
-The normal ping capture shows:
-
-- Version `0100` and IHL `0101`: IPv4 with a `20-byte` header.
-- Total Length `100`: complete IPv4 packet size.
-- DSCP and ECN `0`, grouped under **Differentiated Services**.
-- Identification `5`, with DF, MF, and Fragment Offset all `0`.
-- TTL `255` and Protocol `1` for ICMP.
-
-In the oversized-ping capture, the first two fragments each have Total Length `1500`, share Identification `1`, and have MF set. Their offsets differ; the first has offset `0`. Wireshark associates the fragments with the reassembled ICMP request.
+On IOS versions with inline ping options, compare `ping DESTINATION_IP size 10000` with `ping DESTINATION_IP size 10000 df-bit`. On a 1500-byte path the first can fragment, while the second fails because DF is set.

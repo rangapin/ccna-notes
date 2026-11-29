@@ -1,66 +1,37 @@
-# CCNA — Day 15: Subnetting (Part 3 — VLSM)
+# Day 15 — Subnetting (Part 3 — VLSM)
 
-## Subnetting Any Parent Block
+## Fixed and Variable Subnet Sizes
 
-The process is the same for historical Class A, B and C networks. Start from the supplied prefix.
+**FLSM** (Fixed-Length Subnet Masks) gives every child subnet the same prefix length. **VLSM** (Variable-Length Subnet Masks) uses different prefix lengths so each network gets a block suited to its host count.
 
-- Borrowed bits `b = new prefix − parent prefix`; subnet count `2^b`.
-- Host bits `h = 32 − new prefix`; ordinary usable hosts `2^h − 2`.
-- Choose enough subnet bits and host bits to satisfy both requirements.
-- Network: host bits all `0`; broadcast: all `1`. First/last usable are network + 1 and broadcast − 1.
+For an ordinary subnet, choose the fewest host bits `h` that satisfy `2^h − 2 ≥ required hosts`. The prefix is `32 − h`. Count router interfaces along with end hosts. A supported point-to-point link can also use a `/31`.
 
-Examples:
+## Allocate VLSM Blocks
 
-| Parent and requirement | Prefix/mask | Result |
-| --- | --- | --- |
-| `172.30.0.0/16`: 100 subnets, ≥500 hosts each | `/23`, `255.255.254.0` | 7 borrowed bits → 128 subnets; 9 host bits → 510 hosts |
-| `172.30.0.0/16`: ≥1,000 hosts/subnet | `/22`, `255.255.252.0` | 10 host bits → 1,022 hosts; 6 borrowed bits → 64 subnets |
-| `10.0.0.0/8`: 2,000 subnets | `/19`, `255.255.224.0` | 11 borrowed bits → 2,048 subnets; 13 host bits → 8,190 hosts |
+1. Sort the networks by required hosts, largest first.
+2. Choose the smallest block that meets each requirement.
+3. Start each block on a valid boundary for its prefix. Allocate within the parent prefix and check for overlap.
 
-## Finding Address Ranges Across Octets
+### Example — Five Networks From `192.168.1.0/24`
 
-The last network bit determines the step in its octet; all bits to its right are host bits, including later octets.
+| Network | Required hosts | Subnet | Usable last octets | Broadcast last octet | Usable capacity |
+| --- | ---: | --- | --- | ---: | ---: |
+| Tokyo LAN A | 110 | `192.168.1.0/25` | 1–126 | 127 | 126 |
+| Toronto LAN B | 45 | `192.168.1.128/26` | 129–190 | 191 | 62 |
+| Toronto LAN A | 29 | `192.168.1.192/27` | 193–222 | 223 | 30 |
+| Tokyo LAN B | 8 | `192.168.1.224/28` | 225–238 | 239 | 14 |
+| Point-to-point link | 2 | `192.168.1.240/30` | 241–242 | 243 | 2 |
 
-Example: `10.217.182.223/11` has mask `255.224.0.0`, step 32 in the second octet. 217 falls in the `192–223` block:
+Tokyo LAN B needs **`/28`** because `/29` gives eight total addresses but only six usable. The allocation consumes `128 + 64 + 32 + 16 + 4 = 244` addresses. The remaining 12 form two aligned blocks, **`192.168.1.244/30`** and **`192.168.1.248/29`**.
 
-| Item | Value |
+## Boundaries in Larger Blocks
+
+Use the same calculations when the prefix ends before the fourth octet. For **`10.217.182.223/11`**, the mask is `255.224.0.0`. The step is **32** in the second octet, and 217 falls in the **192–223** block.
+
+| Result | Value |
 | --- | --- |
 | Network | `10.192.0.0/11` |
 | First usable | `10.192.0.1` |
-| Broadcast | `10.223.255.255` |
 | Last usable | `10.223.255.254` |
+| Broadcast | `10.223.255.255` |
 | Usable hosts | `2^21 − 2 = 2,097,150` |
-
-The same method puts `172.21.111.201/20` in `172.21.96.0/20`; `192.168.91.78/26` has broadcast `192.168.91.127`. Dividing `172.16.0.0/16` into four `/18` subnets gives second-subnet network `172.16.64.0` and broadcast `172.16.127.255`.
-
-## FLSM and VLSM
-
-FLSM (Fixed-Length Subnet Masks) means that all of the subnets use the same prefix length.
-
-VLSM (Variable-Length Subnet Masks) is the process of creating subnets of different sizes, to make your use of network addresses more efficient.
-
-VLSM steps:
-
-1. Sort requirements from largest to smallest, including gateway/interface addresses.
-2. Assign the largest subnet at the start of the address space.
-3. Choose the smallest suitable block for the next requirement and assign it after the previous block.
-4. Repeat until all subnets are assigned.
-
-Choose host bits using `2^h − 2 ≥ required hosts` for ordinary LANs. Each network must start on a boundary valid for its prefix, fit inside the parent, and not overlap another subnet. Allocating largest first from an aligned parent makes this straightforward.
-
-## VLSM Example
-
-Parent: `192.168.1.0/24`. All abbreviated addresses below begin `192.168.1.`.
-
-| Network | Required hosts | Subnet | Usable range | Broadcast | Capacity |
-| --- | ---: | --- | --- | --- | ---: |
-| Tokyo LAN A | 110 | `192.168.1.0/25` | `.1–.126` | `.127` | 126 |
-| Toronto LAN B | 45 | `192.168.1.128/26` | `.129–.190` | `.191` | 62 |
-| Toronto LAN A | 29 | `192.168.1.192/27` | `.193–.222` | `.223` | 30 |
-| Tokyo LAN B | 8 | `192.168.1.224/28` | `.225–.238` | `.239` | 14 |
-| Point-to-point link | 2 | `192.168.1.240/30` | `.241–.242` | `.243` | 2 |
-
-- FLSM would require at least eight `/27` blocks to supply five subnets, but each supports only 30 hosts: too small for the 110- and 45-host LANs.
-- Eight hosts require `/28`; `/29` has eight total addresses but only six usable.
-- The lesson uses `/30` for the two-host link. A supported point-to-point `/31` is also valid when the requirements permit it; follow the stated addressing rules.
-- Remaining addresses `192.168.1.244–192.168.1.255` can form further aligned subnets; they are not one arbitrary-size subnet.

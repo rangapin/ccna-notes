@@ -1,149 +1,39 @@
-# CCNA — Day 38: Domain Name System (DNS)
+# Day 38 — Domain Name System (DNS)
 
-## The Purpose of DNS
+## Names and Records
 
-**DNS** stands for **Domain Name System**.
-
-DNS translates human-readable names into IP addresses so users and applications do not need to remember the numerical address of every server.
-
-```text
-www.example.com
-       ↓ DNS lookup
-93.184.216.34
-       ↓
-Connect to server
-```
-
-A host can learn the IP address of its DNS server automatically through **DHCP**.
-
----
-
-## DNS Records
-
-Two important DNS record types are:
+**DNS** resolves names and other resource records. A client normally sends a query to its configured resolver. The resolver can answer from its cache or query other servers for the result. DNS uses **UDP and TCP port 53**.
 
 | Record | Maps a name to |
 | --- | --- |
-| **A** | IPv4 address |
-| **AAAA** | IPv6 address |
-| **CNAME** | Another name (an alias, e.g. `www.jeremysitlab.com` → `jeremysitlab.com`) |
+| A | IPv4 address |
+| AAAA | IPv6 address |
+| CNAME | Canonical name for an alias |
 
-Standard DNS queries and responses normally use **UDP port 53**. **TCP port 53** is used for DNS messages larger than **512 bytes**.
+Cached answers expire according to their **time to live (TTL)**. A local hosts file provides static mappings on that machine. On Windows it is normally at `C:\Windows\System32\drivers\etc\hosts`.
 
----
+## Check DNS on Windows
 
-## Windows DNS Commands
+| Command | Purpose |
+| --- | --- |
+| `ipconfig /all` | Check configured DNS servers |
+| `nslookup HOSTNAME` | Query DNS directly |
+| `ipconfig /displaydns` | Display the Windows resolver cache |
+| `ipconfig /flushdns` | Clear that cache |
 
-View basic IP configuration:
+For a name that fails, compare a DNS query with connectivity to the known IP. A ping by name first needs name resolution, then an ICMP reply.
 
-```text
-> ipconfig
-```
-
-View detailed IP configuration, including configured DNS servers:
-
-```text
-> ipconfig /all
-```
-
-Query DNS:
-
-```text
-> nslookup HOSTNAME
-```
-
-The result shows the DNS server used and the IP address returned for the requested name.
-
-Limit a Windows ping to a specific number of echo requests:
-
-```text
-> ping HOSTNAME -n COUNT
-```
-
----
-
-## DNS Cache
-
-Hosts cache recently learned DNS results to avoid repeating the same lookup every time a name is used.
-
-View the Windows DNS cache:
-
-```text
-> ipconfig /displaydns
-```
-
-Clear the cache:
-
-```text
-> ipconfig /flushdns
-```
-
----
-
-## Hosts File
-
-A host can also maintain a local **hosts file** that manually maps names to IP addresses.
-
-```text
-IP address      hostname
-192.168.1.10    server1
-```
-
-<br>
-A locally configured host entry can resolve a name without querying a DNS server.
-
----
-
-## DNS on Cisco IOS
-
-Configure the router to act as a DNS server:
+## Configure an IOS DNS Example
 
 ```text
 R1(config)# ip dns server
-```
-
-Create a static host-table entry:
-
-```text
-R1(config)# ip host HOSTNAME IP-ADDRESS
-R1(config)# ip host PC1 192.168.0.1        ! example: R1 can now ping PC1 by name
-```
-
-Configure the DNS server that the router should query:
-
-```text
-R1(config)# ip name-server DNS-SERVER-IP
-R1(config)# ip name-server 1.1.1.1         ! example: Cloudflare (8.8.8.8 = Google)
-```
-
-Enable DNS lookups:
-
-```text
+R1(config)# ip host PC1 192.168.0.1
+R1(config)# ip name-server UPSTREAM_DNS_IP
 R1(config)# ip domain lookup
-```
-
-DNS lookup is enabled by default.
-
-Configure the router's domain name:
-
-```text
-R1(config)# ip domain name DOMAIN-NAME
-```
-
-View the local host table:
-
-```text
+R1(config)# end
 R1# show hosts
 ```
 
----
+`ip dns server` lets supported IOS devices answer DNS queries. `ip host` creates a local static mapping. `ip name-server` sets an upstream resolver. DNS lookup is commonly enabled by default in IOS; `no ip domain lookup` disables IOS name lookups.
 
-## Pinging by Name
-
-When a host pings a name like youtube.com:
-
-1. The host sends a **DNS query** to its DNS server. It goes to the default gateway's MAC, so ARP may be needed first.
-2. The DNS response contains the IP address.
-3. The host sends the **ICMP** echo to that IP. More ARP may be needed along the path, which is why the first ping can fail.
-
-A ping by name involves **DNS, ARP and ICMP**, not just ICMP.
+Point a lab client to R1's reachable address as its DNS server. Query `PC1` for the local mapping and an external name to check upstream resolution.

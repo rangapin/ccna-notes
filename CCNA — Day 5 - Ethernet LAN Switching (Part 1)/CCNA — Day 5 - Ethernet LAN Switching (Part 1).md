@@ -1,125 +1,63 @@
 # Day 05 — Ethernet LAN Switching (Part 1)
 
-## 1. Overview
+## LANs and Layer 2
 
-Ethernet covers both physical transmission and Layer 2 framing. This lesson explains Ethernet frame fields, MAC addresses, and how switches learn destinations and forward traffic within a LAN.
+A **local area network (LAN)** covers a limited area, such as a home or office. Switches can extend the same **virtual LAN (VLAN)** across multiple devices. Routers connect separate networks.
 
-## 2. Core Concepts
+A **Layer 2 switch** forwards Ethernet frames within a VLAN using MAC addresses. Layer 2 also defines the frame format and detects transmission errors.
 
-### LANs and Layer 2
+## Ethernet Frame Fields
 
-**LAN:** "Basically, it’s a network contained within a relatively small area, like an office floor, or your home network."
+The fields appear in transmission order. The preamble and start frame delimiter come before the MAC frame.
 
-In the lesson's topology, adding switches expands a LAN. Connecting the groups to separate router interfaces creates separate LANs; routers connect those LANs.
+| Field | Size | Purpose |
+| --- | ---: | --- |
+| Preamble | 7 bytes | Repeats `10101010` to synchronise the receiver's clock |
+| Start Frame Delimiter (SFD) | 1 byte | Uses `10101011` to mark the start of the frame |
+| Destination MAC | 6 bytes | Identifies the intended receiver or group on the local link |
+| Source MAC | 6 bytes | Identifies the sending interface on the local link |
+| Type/Length | 2 bytes | Indicates payload length or identifies the encapsulated protocol |
+| Payload | Variable | Carries the encapsulated data |
+| Frame Check Sequence (FCS) | 4 bytes | Carries a cyclic redundancy check (CRC) for error detection |
 
-Layer 2 defines frame formatting, local connectivity, error detection, and Layer 2 addressing. **Switches operate at Layer 2** and use MAC addresses rather than Layer 3 IP addresses.
+- **Type/Length ≤ 1500** — Length of the encapsulated data in bytes.
+- **Type/Length ≥ 1536** — EtherType. IPv4 uses `0x0800` (2048) and IPv6 uses `0x86DD` (34525).
+- **Untagged frame overhead** — 18 bytes for the MAC header and FCS, or 26 bytes counting the preamble and SFD on the wire.
 
-### Ethernet Frame Fields
+The receiver calculates the CRC and checks it against the FCS. It discards a frame if the values differ.
 
-The lesson shows the transmitted fields in this order:
+## MAC Addresses and Hexadecimal
 
-```text
-Preamble | SFD | Destination MAC | Source MAC | Type/Length | Payload | FCS
-```
+A **Media Access Control (MAC) address** identifies a network interface at Layer 2. An Ethernet MAC address uses **48 bits (6 bytes)**, written as **12 hexadecimal digits**.
 
-**Preamble:** "The preamble is a series of 1s and 0s (7 bytes of 10101010) which allows the receiving device to synchronize its receive clock."
+For a conventional factory-assigned **burned-in address (BIA)** such as `E8BA.7011.2874`:
 
-The **SFD** (Start Frame Delimiter) marks the end of the preamble and the beginning of the rest of the frame. Its pattern is `10101011`.
+- The first 24 bits (`E8BA.70`) are the **Organizationally Unique Identifier (OUI)**.
+- The last 24 bits (`11.2874`) identify the interface within that allocation.
 
-The destination and source fields contain the receiving and sending devices' MAC addresses.
+An interface can also use a locally administered MAC address.
 
-**Type/Length** has two uses:
+**Hexadecimal** is base 16. The digits `A–F` represent decimal 10–15, and `0x` marks a hexadecimal value. For example, `0x1F = 1 × 16 + 15 = 31`.
 
-- A value of `1500` or less indicates the encapsulated data's **length in bytes**.
-- A value of `1536` or more identifies its **protocol type**.
-- `0x0800` identifies **IPv4**; `0x86DD` identifies **IPv6**. The `0x` prefix denotes hexadecimal.
+## MAC Learning and Unicast Forwarding
 
-The **FCS** (Frame Check Sequence) is the trailer. It detects corrupted data through a **CRC** (Cyclic Redundancy Check). It adds error-checking information rather than application data.
+A **unicast** frame targets one interface. On receipt, the switch learns the **source MAC** on the **incoming port** in that VLAN. It then looks up the **destination MAC** to decide where the frame goes.
 
-### MAC Addresses
-
-**MAC address:** "The MAC address is a 6-byte, or 48-bit, address of the physical device."
-
-**MAC** means **Media Access Control**. The lesson describes the factory-assigned address, also called a **BIA** (burned-in address). Unlike an IP address configured in the CLI, this address is assigned when the device is made.
-
-**OUI:** "The OUI (Organizationally Unique Identifier) is the first half (24 bits) of a MAC address."
-
-The first three bytes identify the manufacturer; the last three identify the individual device. The lesson describes these addresses as globally unique, while noting that locally unique addresses also exist.
-
-MAC addresses contain `12` hexadecimal digits. For example:
-
-```text
-E8BA.7011.2874
-|------|----|
-  OUI   device-specific portion
-
-OUI = E8BA.70
-```
-
-### Hexadecimal
-
-Decimal uses `10` digits; hexadecimal uses `16`: `0–9` and `A–F`.
-
-| Hexadecimal | Decimal |
+| Destination lookup | Switch action |
 | --- | --- |
-| `A`, `B`, `C` | `10`, `11`, `12` |
-| `D`, `E`, `F` | `13`, `14`, `15` |
-| `10` | `16` |
-| `11` | `17` |
-| `1F` | `31` |
+| Known on another port | Forwards only through that port |
+| Known on the incoming port | Filters the frame |
+| Unknown | **Floods** through the other forwarding ports in the same VLAN |
 
-After `F`, the next position represents sixteens: `0x11 = 1 × 16 + 1 = 17`.
+Learned entries are **dynamic**. The default aging time on typical Cisco switches is **300 seconds (five minutes)**. Receiving another frame from the source refreshes its entry.
 
-### MAC Learning and Forwarding
-
-A **unicast frame** targets one device.
-
-**Known unicast:** "A known unicast frame is a frame for which the destination MAC address is already in the switch’s MAC address table."
-
-**Unknown unicast:** "An unknown unicast frame is a frame destined for a single host, however the switch doesn’t know how to reach the destination so it floods the frame out of all interfaces except the one it was received on."
-
-**Flooding:** "Flood means to forward the frame out of ALL of its interfaces, except the one it received the packet on."
-
-These flooding examples describe the single LAN in the lesson. In the quoted definition, "packet" refers to the received Ethernet frame.
-
-When a frame arrives, the switch:
-
-1. Examines its **source MAC address** and associates it with the incoming interface in the MAC address table.
-2. Looks up its **destination MAC address**.
-3. Forwards a known unicast through the matching interface, or floods an unknown unicast.
-
-An automatically learned entry is a **dynamic MAC address**. Merely forwarding a frame toward a device does not teach the switch that device's MAC address: it must receive a frame **from** it.
-
-A non-target host drops the flooded unicast frame. The intended host processes it up the protocol stack.
-
-### Learning Across Multiple Switches
+### Example — Two Switches With Empty MAC Tables
 
 ```text
-PC1 ---- SW1 ---- SW2 ---- PC3
+PC1 ── SW1 ── SW2 ── PC3
 ```
 
-If both MAC tables start empty:
+1. **PC1 sends to PC3.** Each switch learns PC1 on the port where the frame arrived, then floods it because PC3 is unknown.
+2. **PC3 replies.** Each switch learns PC3 from the reply and forwards it using its existing entry for PC1.
 
-1. PC1 sends to PC3. SW1 learns PC1 on its PC-facing interface and floods the frame.
-2. SW2 learns PC1 on its link toward SW1 and also floods.
-3. PC3 replies. SW2 learns PC3 and forwards the reply toward the already-known PC1.
-4. SW1 learns PC3 on its link toward SW2 and forwards the reply to PC1.
-
-The interface in a MAC table means **the port used to reach that MAC address**. The end host need not be directly attached to it.
-
-### Dynamic Entry Aging
-
-Cisco switches remove a dynamic MAC entry after **five minutes of inactivity** in the lesson. New traffic from that source lets the switch learn the address again.
-
-## 3. Key Facts & Values
-
-| Field | Size |
-| --- | --- |
-| Preamble | `7 bytes / 56 bits` |
-| SFD | `1 byte / 8 bits` |
-| Destination MAC | `6 bytes / 48 bits` |
-| Source MAC | `6 bytes / 48 bits` |
-| Type/Length | `2 bytes / 16 bits` |
-| FCS | `4 bytes / 32 bits` |
-
-The lesson totals these fields as `26 bytes`, including the preamble and SFD and excluding the payload.
+SW1's entry for PC3 points to the link to SW2. A MAC table records the port that leads to an address, even when the host is several switches away.

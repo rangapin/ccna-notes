@@ -1,138 +1,41 @@
-# CCNA — Day 40: Simple Network Management Protocol (SNMP)
+# Day 40 — Simple Network Management Protocol (SNMP)
 
-## SNMP Overview
+## Managers, Agents and Objects
 
-**SNMP** stands for **Simple Network Management Protocol**.
+An **SNMP manager** is the management application in a network management system (NMS). An **agent** on each managed device exposes data such as interface status and counters.
 
-SNMP allows network devices to be monitored and managed from a central system.
+A **Management Information Base (MIB)** defines managed objects. An **Object Identifier (OID)** is the hierarchical numeric identifier for an object or its instance.
 
-There are two main device roles:
+## Messages and Ports
 
-- **Managed device** — a router, switch, server, or other monitored device
-- **NMS (Network Management Station)** — the system used to monitor and manage the devices
-
-The **SNMP manager** runs on the NMS. An **SNMP agent** runs on each managed device.
-
-```text
-                NMS
-          SNMP Manager
-          /     |      \
-         /      |       \
-      Agent   Agent    Agent
-      Router  Switch   Server
-```
-
----
-
-## MIBs and OIDs
-
-A **MIB (Management Information Base)** is the structure containing the variables that can be monitored or managed through SNMP.
-
-Each variable is identified by an **OID (Object ID)**.
-
-OIDs form a hierarchy. For example, the system name is represented by a position in the SNMP OID tree rather than by a simple flat variable name.
-
----
-
-## SNMP Versions
-
-| Version | Characteristics |
+| Message | Purpose |
 | --- | --- |
-| **SNMPv1** | Original version; basic community-string security |
-| **SNMPv2c** | Commonly used v2 version; adds improved operations such as GetBulk; community-string security |
-| **SNMPv3** | Most secure; supports stronger authentication and encryption features |
+| Get | Read a specific object |
+| GetNext | Read the next object in OID order |
+| GetBulk | Retrieve multiple values efficiently, available from SNMPv2 |
+| Set | Change a writable object |
+| Response | Return a result or acknowledge an Inform |
+| Trap | Send an event notification without an acknowledgement |
+| Inform | Send a notification and expect a response |
 
----
+The agent listens for queries on **UDP 161**. A manager normally receives notifications on **UDP 162**.
 
-## SNMP Message Classes
+| Version | Security and features |
+| --- | --- |
+| SNMPv1 | Basic operations and plaintext community strings |
+| SNMPv2c | Adds GetBulk and uses plaintext community strings |
+| SNMPv3 | Supports authentication and encryption with `authPriv` |
 
-| Class | Messages | Direction / purpose |
-| --- | --- | --- |
-| **Read** | Get, GetNext, GetBulk | Manager retrieves information from agent |
-| **Write** | Set | Manager changes a value on agent |
-| **Notification** | Trap, Inform | Agent reports an event to manager |
-| **Response** | Response | Agent responds to manager requests |
-
----
-
-## Read Messages
-
-**Get** requests the value of one or more specific OIDs.
-
-**GetNext** requests the next variable in the MIB and can be used to discover available variables.
-
-**GetBulk** is a more efficient method of retrieving multiple values and is available in later SNMP versions such as SNMPv2c.
-
----
-
-## Write Messages
-
-A **Set** message asks the agent to change the value of one or more managed variables.
-
-Because Set can modify device information, read-write SNMP access is more powerful than read-only access.
-
-Example from the lab: a Set on the `sysName` OID, sent with the **RW** community, changed R1's hostname to R11. The change appeared immediately in the CLI prompt and in the running-config. Get requests only need the **RO** community.
-
----
-
-## Notification Messages
-
-A **Trap** is an **unacknowledged** notification sent by an agent to the manager.
-
-An **Inform** is an **acknowledged** notification.
+## IOS Lab Example — SNMPv2c
 
 ```text
-Trap:    Agent --------> Manager
-
-Inform:  Agent --------> Manager
-         Agent <-------- acknowledgement
-```
-
----
-
-## SNMP Ports
-
-| Device / function | UDP port |
-| --- | ---: |
-| SNMP agent | **161** |
-| SNMP manager receiving notifications | **162** |
-
----
-
-## Basic SNMPv2c Configuration
-
-Configure device contact information:
-
-```text
-R1(config)# snmp-server contact CONTACT-INFO
-```
-
-Configure location information:
-
-```text
+R1(config)# snmp-server contact CONTACT_INFO
 R1(config)# snmp-server location LOCATION
+R1(config)# snmp-server community READ_COMMUNITY ro
+R1(config)# snmp-server host MANAGER_IP version 2c READ_COMMUNITY
+R1(config)# snmp-server enable traps snmp linkdown linkup
 ```
 
-Configure a read-only community string:
+`ro` allows reads. `rw` also allows writes to writable objects. `snmp-server host` sets the notification receiver and `snmp-server enable traps` selects events to send. SNMPv3 with authentication and privacy protects credentials and traffic for managed deployments.
 
-```text
-R1(config)# snmp-server community COMMUNITY-STRING ro
-```
-
-Configure a read-write community string:
-
-```text
-R1(config)# snmp-server community COMMUNITY-STRING rw
-```
-
-Configure the NMS that should receive notifications:
-
-```text
-R1(config)# snmp-server host MANAGER-IP version 2c COMMUNITY-STRING
-```
-
-Enable the desired trap types:
-
-```text
-R1(config)# snmp-server enable traps [TRAP-TYPES]
-```
+Use `show snmp` to inspect activity. Verify polling and notification delivery separately. Check the version and credentials, UDP 161 towards the agent, and UDP 162 towards the manager.

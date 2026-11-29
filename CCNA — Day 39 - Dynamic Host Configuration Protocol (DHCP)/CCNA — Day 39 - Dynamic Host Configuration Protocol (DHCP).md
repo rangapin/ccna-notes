@@ -1,183 +1,35 @@
-# CCNA — Day 39: Dynamic Host Configuration Protocol (DHCP)
+# Day 39 — Dynamic Host Configuration Protocol (DHCP)
 
-## The Purpose of DHCP
+## IPv4 Leases and DORA
 
-**DHCP** stands for **Dynamic Host Configuration Protocol**.
+**DHCP** provides an IPv4 address, mask and settings such as the gateway, DNS server and lease duration. The client uses **UDP 68** and the server uses **UDP 67**.
 
-DHCP allows hosts to learn IPv4 configuration automatically rather than requiring every device to be configured manually.
+| Stage | Purpose | Typical initial delivery |
+| --- | --- | --- |
+| Discover | Find servers | Client broadcasts from `0.0.0.0` to `255.255.255.255` |
+| Offer | Propose an address and options | Server to offered address or broadcast |
+| Request | Accept one offer and identify the selected server | Client broadcasts during initial selection |
+| Ack | Confirm lease and options | Server to client, by unicast or broadcast |
 
-A DHCP server can provide settings such as:
+Common options are **3** default router, **6** DNS server, **51** lease time, **53** message type and **54** server identifier. A client normally attempts renewal before its lease expires. On Windows, `ipconfig /release` relinquishes the lease and `ipconfig /renew` requests or renews one.
 
-- IPv4 address and subnet mask
-- default gateway
-- DNS server
-- domain name
-- lease duration
-
-DHCP uses UDP. The server listens on **UDP port 67** and the client uses **UDP port 68**.
-
----
-
-## Releasing and Renewing an Address
-
-On Windows, release the current DHCP-learned address:
+## Configure an IOS DHCP Server
 
 ```text
-> ipconfig /release
-```
-
-This sends a **DHCP Release** message from the client to the server. The Release is **unicast**.
-
-Request DHCP configuration again:
-
-```text
-> ipconfig /renew
-```
-
----
-
-## DHCP DORA
-
-A client obtains an address using four main messages, remembered as **DORA**:
-
-```text
-Client                                 DHCP Server
-  |                                         |
-  |---- DHCP Discover --------------------->|  Broadcast
-  |<--- DHCP Offer -------------------------|  Broadcast or unicast
-  |---- DHCP Request ---------------------->|  Broadcast
-  |<--- DHCP Ack ---------------------------|  Broadcast or unicast
-  |                                         |
-             Address configuration complete
-```
-
-### Discover
-
-The client does not yet know the DHCP server, so it sends a **broadcast** Discover message.
-
-### Offer
-
-A DHCP server offers configuration to the client. The Offer can be broadcast or unicast.
-
-### Request
-
-The client broadcasts a Request identifying the offer it wants to accept.
-
-### Ack
-
-The selected server confirms the lease with a DHCP Acknowledgement. The Ack can be broadcast or unicast.
-
-The two messages that are **always broadcast** in DORA are **Discover** and **Request**.
-
----
-
-## DHCP Relay
-
-Routers do not normally forward Layer 2 broadcasts between subnets. A DHCP server located in another subnet therefore cannot directly receive a client's local broadcast Discover.
-
-A **DHCP relay agent** receives the client's broadcast and forwards it to the configured DHCP server using **unicast**.
-
-```text
-Client LAN        Router / Relay          DHCP Server
-   |                    |                       |
-Broadcast Discover ---->|                       |
-                        |---- Unicast --------->|
-```
-
-Configure DHCP relay on the interface receiving client broadcasts:
-
-```text
-R1(config-if)# ip helper-address DHCP-SERVER-IP
-```
-
-On a multilayer switch, configure it on the **SVI** of each client VLAN (the Layer 3 interface), not on the physical switchports. With HSRP, configure it on **both** routers' SVIs.
-
----
-
-## Cisco IOS DHCP Server Configuration
-
-Exclude addresses that should not be leased:
-
-```text
-R1(config)# ip dhcp excluded-address LOW-ADDRESS [HIGH-ADDRESS]
-R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.10   ! example: a range
-R1(config)# ip dhcp excluded-address 203.0.113.1                ! example: one address
-```
-
-This is a **global config** command, not a pool command. Clients get the first non-excluded address (e.g. .11).
-
-Create a DHCP pool:
-
-```text
-R1(config)# ip dhcp pool POOL-NAME
-```
-
-Configure the client subnet:
-
-```text
-R1(dhcp-config)# network NETWORK-ADDRESS SUBNET-MASK
-```
-
-or:
-
-```text
-R1(dhcp-config)# network NETWORK-ADDRESS /PREFIX-LENGTH
-```
-
-Configure the DNS server:
-
-```text
-R1(dhcp-config)# dns-server DNS-SERVER-IP
-```
-
-Configure the domain name:
-
-```text
-R1(dhcp-config)# domain-name DOMAIN-NAME
-```
-
-Configure the default gateway:
-
-```text
-R1(dhcp-config)# default-router DEFAULT-GATEWAY-IP
-```
-
-Configure the lease:
-
-```text
-R1(dhcp-config)# lease DAYS HOURS MINUTES
-```
-
-or:
-
-```text
-R1(dhcp-config)# lease infinite
-```
-
-View current DHCP bindings:
-
-```text
-R1# show ip dhcp binding
-```
-
-Example pool from the lab:
-
-```text
-R2(config)# ip dhcp pool POOL1
+R2(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.10
+R2(config)# ip dhcp pool LAN1
 R2(dhcp-config)# network 192.168.1.0 255.255.255.0
-R2(dhcp-config)# dns-server 8.8.8.8
-R2(dhcp-config)# domain-name jeremysitlab.com
 R2(dhcp-config)# default-router 192.168.1.1
+R2(dhcp-config)# dns-server DNS_SERVER_IP
+R2(dhcp-config)# lease 7
 ```
 
-Check the pools with `show running-config | section dhcp`. On a Windows client, `ipconfig /all` shows everything that was learned: address, mask, gateway, DHCP server, DNS server and domain name.
+Exclude gateway and statically assigned addresses. Lease syntax is `lease DAYS [HOURS [MINUTES]]` or `lease infinite`.
 
----
+## Relay or Request a Lease
 
-## Cisco IOS DHCP Client
+A **DHCP relay** forwards client broadcasts to a server across a routed boundary. Configure `ip helper-address DHCP_SERVER_IP` on the router interface facing the clients. The relay's gateway address field (**giaddr**) identifies the client subnet so the server can select the correct pool. The server needs a return path to the relay. IOS helper functionality can also forward other UDP broadcasts by default.
 
-Configure a router interface to obtain its own IPv4 address through DHCP:
+To make an IOS interface a client, enter `ip address dhcp` and `no shutdown` on that interface.
 
-```text
-R1(config-if)# ip address dhcp
-```
+Check allocation with `show ip dhcp binding` and capacity with `show ip dhcp pool`. On the client, verify the address, mask, gateway and DNS. If a remotely served client receives no lease, check the helper address, routing and a matching server pool for the client subnet.

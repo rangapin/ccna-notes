@@ -1,156 +1,37 @@
-# CCNA — Day 61: REST APIs
+# Day 61 — REST APIs
 
-## REST APIs
+## Resources and Requests
 
-**REST** stands for **Representational State Transfer**.
+**REST** (Representational State Transfer) is an architectural style. Clients access resources identified by **URIs**, usually over HTTP or HTTPS. Responses often carry JSON or XML.
 
-A **REST API** allows applications to communicate with a server, most commonly using HTTP or HTTPS. The client sends requests to resources identified by URIs, and the server returns responses, often with data serialized as JSON or XML.
+REST separates client and server, uses a uniform interface, supports layered systems and lets responses declare whether they are cacheable. Requests are **stateless**. Each contains the context needed to process it. Code-on-demand is optional.
 
-REST describes a set of architectural rules rather than one specific API. The six REST constraints are:
+In `https://api.example.net/v1/devices?site=lab`, `https` is the scheme, `api.example.net` is the host, `/v1/devices` is the path and `site=lab` is the query.
 
-- **Uniform interface**
-- **Client-server**
-- **Stateless**
-- **Cacheable or non-cacheable**
-- **Layered system**
-- **Code-on-demand** — optional
-
-The client-server model allows the client and server to evolve independently as long as their interface remains compatible. REST also supports caching to improve client performance and reduce server load; resources that can be cached must be identified as cacheable.
-
-REST APIs are **stateless**. Each request must contain the information necessary for the server to process it; the server does not rely on stored session state from a previous request.
-
-```text
-REST Client                     REST Server
-     |                              |
-     |------ HTTP request --------->|
-     |<----- HTTP response ---------|
-```
-
----
-
-## CRUD and HTTP Methods
-
-**CRUD** describes four basic operations performed on resources:
-
-| CRUD operation | HTTP method | Purpose |
+| Operation | Typical HTTP method | Meaning |
 | --- | --- | --- |
-| **Create** | `POST` | Create a new resource |
-| **Read** | `GET` | Retrieve a resource |
-| **Update** | `PUT` / `PATCH` | Modify a resource |
-| **Delete** | `DELETE` | Remove a resource |
+| Create | `POST` | Submit data, often to create a resource |
+| Read | `GET` | Retrieve a representation |
+| Update | `PUT` / `PATCH` | Replace the target representation / apply a partial change |
+| Delete | `DELETE` | Remove a resource association |
 
-`PUT` and `PATCH` are both used for updates, although their exact behavior depends on the API.
+## Read the Response
 
----
+| Status class | Meaning | Examples |
+| --- | --- | --- |
+| 1xx | Informational | 100 Continue |
+| 2xx | Success | 200 OK, 201 Created, 204 No Content |
+| 3xx | Redirection | 301 Moved Permanently |
+| 4xx | Client error | 401 missing or invalid authentication, 403 forbidden, 404 not found |
+| 5xx | Server error | 500 Internal Server Error |
 
-## URI Structure
+## Credentials and Delegation
 
-**URI** stands for **Uniform Resource Identifier**.
-
-Example:
-
-```text
-https://sandboxdnac.cisco.com/dna/intent/api/v1/network-device
-```
-
-This can be divided into:
-
-```text
-Scheme:    https
-Authority: sandboxdnac.cisco.com
-Path:      /dna/intent/api/v1/network-device
-```
-
-The URI identifies the resource or API endpoint the client wants to access.
-
----
-
-## HTTP Response Codes
-
-HTTP status codes are grouped into classes:
-
-| Class | Meaning |
-| ---: | --- |
-| **1xx** | Informational |
-| **2xx** | Successful |
-| **3xx** | Redirection |
-| **4xx** | Client error |
-| **5xx** | Server error |
-
-Common examples:
-
-| Code | Meaning |
-| ---: | --- |
-| **102** | Processing |
-| **200** | OK |
-| **201** | Created |
-| **301** | Moved Permanently |
-| **401** | Unauthorized |
-| **404** | Not Found |
-| **500** | Internal Server Error |
-
----
-
-## Basic Authentication
-
-**Basic authentication** uses a username and password.
-
-The credentials are placed in the HTTP **Authorization** header and encoded using **Base64**.
-
-```text
-Authorization: Basic BASE64-CREDENTIALS
-```
-
-<br>
-Base64 is **encoding, not encryption**. It is easily reversible, so Basic authentication should be protected by HTTPS.
-
----
-
-## Bearer Authentication
-
-**Bearer authentication** uses a token instead of repeatedly sending a username and password.
-
-```text
-Authorization: Bearer TOKEN
-```
-
-<br>
-Bearer tokens normally expire after a defined period of time.
-
----
-
-## API Key Authentication
-
-With **API key authentication**, the API provider issues a static key that identifies or authorizes the client.
-
-The key can be sent in different locations depending on the API. The recommended method is normally the HTTP **Authorization** header.
-
-Unlike temporary bearer tokens, API keys are commonly static and non-expiring until revoked or replaced.
-
----
-
-## OAuth 2.0
-
-**OAuth 2.0** provides **access delegation**. It allows an application to access a resource on behalf of a user without requiring the user to give the application their actual credentials.
-
-Four main entities are involved:
-
-| Entity | Role |
+| Method | How it works |
 | --- | --- |
-| **Resource owner** | Owns the protected data/resource |
-| **Client application** | Requests access to the resource |
-| **Authorization server** | Authenticates/authorizes and issues tokens |
-| **Resource server** | Hosts the protected resource |
+| Basic | Sends a Base64-encoded username and password in the Authorization header. HTTPS provides transport protection. |
+| Bearer | Presents a token, commonly with `Authorization: Bearer TOKEN`. Whoever holds the token can use it within its scope. |
+| API key | Presents a provider-issued key using the documented header or other required field. |
+| OAuth 2.0 | Delegates access using tokens that can be limited by scope and lifetime. |
 
-```text
-Resource Owner
-      |
-Client Application ---- Authorization Server
-      |
-      | access token
-      v
-Resource Server
-```
-
-<br>
-A **refresh token** can be used to obtain a new access token without requiring the user to authenticate again.
+In OAuth 2.0, the **resource owner** controls access, the **client** requests it, the **authorization server** issues tokens and the **resource server** hosts the protected API. OAuth is an authorization framework. An API can use bearer tokens issued through OAuth.
