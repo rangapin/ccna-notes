@@ -1,8 +1,12 @@
-# Day 18 — VLANs (Part 3)
+# CCNA — Day 18: VLANs (Part 3)
 
 ## Native VLAN on Router on a Stick
 
-If the switch trunk sends VLAN 10 untagged, configure the matching router subinterface as native.
+There are two ways to handle the **native VLAN** on a router using Router on a Stick.
+
+### Method 1 — Native VLAN on a Subinterface
+
+Add `native` to the 802.1Q encapsulation command:
 
 ```text
 R1(config)# interface g0/0.10
@@ -10,41 +14,143 @@ R1(config-subif)# encapsulation dot1q 10 native
 R1(config-subif)# ip address 192.168.1.62 255.255.255.192
 ```
 
-On supported IOS routers, the physical interface can instead hold the native VLAN gateway IP. If switching methods, remove the native subinterface before assigning its address to the parent interface. Keep the physical link enabled and the remaining VLANs tagged on their subinterfaces.
+Traffic for VLAN 10 is then sent and received **untagged** on that trunk.
 
-## Routing on a Multilayer Switch
+### Method 2 — Native VLAN on the Physical Interface
 
-| Interface | Purpose | IOS configuration |
-| --- | --- | --- |
-| Switch virtual interface (SVI) | Logical Layer 3 interface for a VLAN, often its gateway | `interface vlan VLAN_ID` |
-| Routed port | Physical Layer 3 interface for a point-to-point link or other routed network | `no switchport` under the port |
-
-Enable IPv4 forwarding with **`ip routing`**. For an SVI to be **up/up**, the VLAN must exist and be active, the SVI must be enabled, and at least one eligible Layer 2 port must be up and forwarding for that VLAN. The member can be an access port or a trunk carrying the VLAN.
-
-## Example — SVI Gateways and a Routed Uplink
+Assign the native VLAN's IP address directly to the physical router interface:
 
 ```text
-SW2(config)# ip routing
-SW2(config)# vlan 10
-SW2(config-vlan)# exit
-SW2(config)# vlan 20
-SW2(config-vlan)# exit
+R1(config)# interface g0/0
+R1(config-if)# ip address 192.168.1.62 255.255.255.192
+R1(config-if)# no shutdown
+```
+
+No `encapsulation dot1q` command is required for the physical interface because native-VLAN frames are untagged.
+
+---
+
+## Multilayer Switches
+
+A **multilayer switch**, also called a **Layer 3 switch**, can perform both **switching and routing**.
+
+It can:
+
+- switch frames within a VLAN
+- route packets between VLANs
+- use Layer 3 physical interfaces with IP addresses
+- create virtual interfaces for VLANs
+- maintain a routing table and use routes like a router
+
+This allows inter-VLAN routing to occur directly on the switch instead of sending all traffic to an external router.
+
+---
+
+## Switch Virtual Interfaces
+
+An **SVI** is a **Switch Virtual Interface**. It is a virtual Layer 3 interface associated with a VLAN on a multilayer switch.
+
+Each VLAN can have an SVI with an IP address. End hosts in that VLAN use the SVI address as their **default gateway**.
+
+```text
+VLAN10 PCs ----\
+                \
+VLAN20 PCs ----- SW2  Layer 3 switch
+                 |\
+VLAN30 PCs -----/ |
+                   |
+          SVIs route between VLANs
+```
+
+Example:
+
+```text
 SW2(config)# interface vlan 10
 SW2(config-if)# ip address 192.168.1.62 255.255.255.192
 SW2(config-if)# no shutdown
-SW2(config-if)# exit
-SW2(config)# interface vlan 20
-SW2(config-if)# ip address 192.168.1.126 255.255.255.192
-SW2(config-if)# no shutdown
-SW2(config-if)# exit
-SW2(config)# interface g0/1
-SW2(config-if)# no switchport
-SW2(config-if)# ip address 192.168.1.193 255.255.255.252
-SW2(config-if)# no shutdown
-SW2(config-if)# exit
-SW2(config)# ip route 0.0.0.0 0.0.0.0 192.168.1.194
 ```
 
-Use the SVI addresses as host gateways. The upstream router uses `192.168.1.194/30` and needs return routes to both VLANs.
+SVIs are **shutdown by default**, so `no shutdown` is required.
 
-Check VLAN membership with `show vlan brief`, interface state with `show ip interface brief`, and connected/default routes with `show ip route`. On supported platforms, `default interface INTERFACE_ID` resets the port's configuration to its defaults.
+Creating an SVI does **not** automatically create the corresponding VLAN.
+
+---
+
+## Conditions for an SVI to Be Up/Up
+
+An SVI can become operational only when all of these conditions are met:
+
+1. The VLAN exists on the switch.
+2. At least one access port in the VLAN is up/up, **or** an up/up trunk port allows that VLAN.
+3. The VLAN itself is not shutdown.
+4. The SVI is not shutdown.
+
+```text
+VLAN exists
+     +
+Active access/trunk path for VLAN
+     +
+VLAN not shutdown
+     +
+SVI no shutdown
+     ↓
+SVI can become up/up
+```
+
+---
+
+## Enabling Layer 3 Routing
+
+A multilayer switch must have Layer 3 routing enabled:
+
+```text
+SW2(config)# ip routing
+```
+
+Without `ip routing`, the switch does not perform normal Layer 3 routing between its routed interfaces and SVIs.
+
+---
+
+## Routed Ports
+
+A physical switch interface can be converted from a Layer 2 switchport into a **routed port**.
+
+```text
+SW2(config)# interface g0/1
+SW2(config-if)# no switchport
+SW2(config-if)# ip address 192.168.1.194 255.255.255.252
+SW2(config-if)# no shutdown
+```
+
+The `no switchport` command makes the interface operate as a Layer 3 interface, similar to a router interface.
+
+A routed link can then connect the multilayer switch to another router.
+
+```text
+VLANs ---- SW2 ---- 192.168.1.192/30 ---- R1
+           L3 switch       routed link
+```
+
+---
+
+## Default Route from a Multilayer Switch
+
+If the multilayer switch needs a route to destinations beyond its directly connected networks, a static default route can be configured:
+
+```text
+SW2(config)# ip route 0.0.0.0 0.0.0.0 192.168.1.193
+```
+
+Connected and local routes for operational SVIs and routed ports appear automatically in `show ip route`.
+
+---
+
+## Resetting an Interface
+
+An interface can be returned to its default configuration with:
+
+```text
+SW2(config)# default interface g0/1
+```
+
+This is useful before reconfiguring a switchport as a routed port or changing its role.

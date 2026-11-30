@@ -1,35 +1,162 @@
-# Day 62 — Software-Defined Networking
+# CCNA — Day 62: Software-Defined Networking
 
 ## SDN Architecture
 
-| Layer | Role |
+Software-defined networking separates network functions into layers and allows software to centrally control and automate network behavior.
+
+A common SDN architecture has three layers:
+
+| Layer | Contains |
 | --- | --- |
-| Application | Uses network information and requests policy through a northbound interface |
-| Control | Controller translates policy and coordinates devices |
-| Infrastructure | Physical and virtual devices forward traffic and enforce policy |
+| **Application layer** | Applications and scripts that interact with the controller |
+| **Control layer** | SDN controller |
+| **Infrastructure layer** | Physical and virtual network devices |
 
-Common Cisco examples are **SD-Access** for campus networks, **ACI** for data centres and **SD-WAN** for WAN connectivity.
+```text
+Application Layer
+Apps / Scripts
+      |
+ Northbound API
+      |
+Control Layer
+SDN Controller
+      |
+ Southbound Interface
+      |
+Infrastructure Layer
+Network Devices
+```
 
-## Cisco SD-Access Fabric
+---
 
-The **underlay** provides IP connectivity between fabric nodes, commonly through a routed network using **IS-IS**. The **overlay** provides endpoint connectivity and segmentation over that transport. Together they form the **fabric**.
+## Cisco SDN Solutions
 
-| Fabric node | Function |
+Cisco uses different SDN platforms for different parts of the network:
+
+| Environment | Cisco solution |
 | --- | --- |
-| Edge | Connects endpoints and enforces fabric policy |
-| Border | Connects the fabric to external networks |
-| Control plane | Tracks endpoint identity and location |
+| Campus LAN | **SD-Access** |
+| Data center | **ACI** |
+| WAN | **SD-WAN** |
 
-| Fabric function | Technology |
+**Cisco DNA** stands for **Digital Network Architecture**.
+
+**Cisco ACI** stands for **Application-Centric Infrastructure**.
+
+---
+
+## Cisco SD-Access
+
+**Cisco SD-Access** is Cisco's SDN solution for automating campus LANs.
+
+Cisco DNA Center acts as the controller in an SD-Access deployment and can centrally manage configuration, policy, software versions, and monitoring.
+
+SD-Access separates the network into an **underlay** and an **overlay**.
+
+---
+
+## Underlay, Overlay, and Fabric
+
+The **underlay** is the physical network of devices and connections that provides IP connectivity.
+
+The **overlay** is the virtual network built on top of the underlay.
+
+The **fabric** is the combination of the underlay and overlay.
+
+```text
+        Overlay
+   VXLAN virtual tunnels
+  ========================
+   SW1                SW2
+     \                /
+      \   Underlay   /
+       Physical IP network
+
+Underlay + Overlay = Fabric
+```
+
+<br>
+SD-Access uses **VXLAN (Virtual Extensible LAN)** tunnels for its overlay.
+
+---
+
+## SD-Access Switch Roles
+
+SD-Access defines three important switch roles:
+
+| Role | Function |
 | --- | --- |
-| Control plane | **LISP** maps endpoint identifiers to routing locators |
-| Data plane | **VXLAN** encapsulates traffic between fabric nodes |
-| Policy | **Cisco TrustSec** uses Security Group Tags for group-based policy |
+| **Edge node** | Connects end hosts to the fabric |
+| **Border node** | Connects the SD-Access domain to external networks such as the WAN |
+| **Control node** | Uses LISP for control-plane functions and endpoint-location information |
 
-The underlay routes traffic between fabric nodes. LISP helps determine the destination edge. VXLAN carries the encapsulated traffic to that edge. Separate policy groups can share the same physical network.
+---
 
-## Controller and Intent
+## SD-Access Underlay
 
-**Cisco Catalyst Center**, formerly **Cisco DNA Center**, provides central provisioning, policy and assurance. It exposes northbound REST APIs and can use NETCONF, RESTCONF and traditional management protocols on the device side.
+The underlay exists to provide reliable IP connectivity for the overlay's VXLAN tunnels.
 
-**Intent-based networking** starts with the desired outcome, such as which endpoint groups can communicate. The controller translates the intent into configuration, deploys it and uses telemetry to check whether the network behaves as intended.
+A new **greenfield** deployment can be configured with an optimized underlay in which:
+
+- switches operate at Layer 3
+- links between switches are routed links
+- **IS-IS** is used as the routing protocol
+- STP is not required between the Layer 3 links
+- edge nodes can act as the default gateways for connected endpoints
+
+A **brownfield** deployment adds SD-Access to an existing compatible network. The existing underlay does not necessarily have to be rebuilt by the controller.
+
+---
+
+## SD-Access Overlay
+
+Three technologies provide key functions in the SD-Access overlay:
+
+| Function | Technology |
+| --- | --- |
+| **Control plane** | **LISP** |
+| **Data plane** | **VXLAN** |
+| **Policy control** | **Cisco TrustSec** |
+
+**LISP** stands for **Locator ID Separation Protocol**. It maps endpoint identifiers to routing locators so the fabric can determine where an endpoint is reachable.
+
+**VXLAN** carries traffic through virtual tunnels between fabric nodes.
+
+**CTS** stands for **Cisco TrustSec** and provides policy control such as security policy.
+
+---
+
+## Cisco DNA Center
+
+Cisco DNA Center can serve two major roles:
+
+- the SDN controller in an SD-Access network
+- a centralized network-management platform in a traditional network
+
+It provides a **REST API** for applications and scripts.
+
+Its southbound communications can use protocols such as **NETCONF** and **RESTCONF**, as well as traditional management protocols such as SSH, Telnet, and SNMP.
+
+---
+
+## Intent-Based Networking
+
+**IBN** stands for **Intent-Based Networking**.
+
+Instead of manually configuring each device, the administrator defines the desired network behavior or policy. The controller then determines and applies the device-level configurations needed to implement that intent.
+
+```text
+Administrator intent
+        |
+        v
+   DNA Center
+        |
+  Device-specific
+ configurations
+        |
+        v
+ Network devices
+```
+
+<br>
+Centralized management can reduce manual configuration, improve policy consistency, automate software management, and speed up deployment of new devices.

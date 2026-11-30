@@ -1,30 +1,185 @@
-# Day 36 — CDP and LLDP
+# CCNA — Day 36: CDP and LLDP
 
-## Link-Layer Discovery
+## Layer 2 Discovery Protocols
 
-**Cisco Discovery Protocol (CDP)** and **Link Layer Discovery Protocol (LLDP)** advertise device information to directly connected neighbours. They operate at Layer 2 and can identify the neighbouring device and port before IP addressing is configured.
+Layer 2 discovery protocols allow directly connected devices to advertise information about themselves and learn information about their neighbors.
 
-| Setting | CDP | LLDP |
+Information can include:
+
+- device hostname
+- IP address
+- device type and capabilities
+- local and remote interface information
+- software/platform information
+
+Discovery messages are processed by the directly connected neighbor and are **not forwarded** to other devices.
+
+Because these protocols reveal information about network devices, they can also represent a security concern if enabled where they are not needed.
+
+| Protocol | Type | Standard |
 | --- | --- | --- |
-| Standard | Cisco proprietary | IEEE 802.1AB |
-| Destination MAC | `0100.0ccc.cccc` | `0180.c200.000e` |
-| Default advertisement interval | 60 seconds | 30 seconds |
-| Default hold time | 180 seconds | 120 seconds |
-| Other common default | CDPv2 enabled | 2-second reinitialisation delay |
+| **CDP** | Cisco proprietary | — |
+| **LLDP** | Industry standard | **IEEE 802.1AB** |
 
-The hold time tells a neighbour how long to retain the entry without another advertisement. Check platform defaults before assuming either protocol is enabled.
+A device can run CDP and LLDP at the same time.
 
-## Enable and Inspect Discovery
+---
 
-| Task | CDP | LLDP |
-| --- | --- | --- |
-| Enable globally | `cdp run` | `lldp run` |
-| Enable on an interface | `cdp enable` | `lldp transmit` and `lldp receive` |
-| View neighbours | `show cdp neighbors` | `show lldp neighbors` |
-| View advertised details | `show cdp neighbors detail` | `show lldp neighbors detail` |
+## Cisco Discovery Protocol
 
-Use the corresponding `no` form to disable a function. LLDP transmit and receive can be controlled separately. Timing commands include `cdp timer SECONDS`, `cdp holdtime SECONDS`, `lldp timer SECONDS`, `lldp holdtime SECONDS` and `lldp reinit SECONDS`.
+**CDP** stands for **Cisco Discovery Protocol**.
 
-In neighbour output, **Local Interface** identifies this device's port and **Port ID** identifies the remote port. Capability **R** means router in both protocols. A switch normally advertises **S** in CDP and **B** (bridge) in LLDP. Detail output may include a management address, platform or software version.
+CDP is enabled globally and on interfaces by default on Cisco devices.
 
-For a missing neighbour, check link state, global and interface enablement, then the peer's matching protocol. Use `show cdp interface` or `show lldp interface` and the protocol's `traffic` display to check activity.
+| CDP setting | Default |
+| --- | --- |
+| Destination MAC | `0100.0CCC.CCCC` |
+| Advertisement interval | **60 seconds** |
+| Holdtime | **180 seconds** |
+| Version | **CDPv2** |
+
+<br>
+If a neighbor advertisement is not received within the holdtime, the neighbor is removed from the CDP neighbor table.
+
+CDP can advertise Cisco-specific information such as VTP information.
+
+---
+
+## CDP Verification
+
+```text
+R1# show cdp
+```
+
+Shows global CDP information such as timers and version.
+
+```text
+R1# show cdp traffic
+```
+
+Shows CDP packets sent and received.
+
+```text
+R1# show cdp interface
+```
+
+Shows interfaces on which CDP is enabled.
+
+```text
+R1# show cdp neighbors
+```
+
+Shows the CDP neighbor table.
+
+```text
+R1# show cdp neighbors detail
+```
+
+Shows detailed information about all CDP neighbors.
+
+```text
+R1# show cdp entry hostname
+```
+
+Shows detailed information for one neighbor.
+
+---
+
+## CDP Configuration
+
+Enable or disable CDP globally:
+
+```text
+R1(config)# cdp run
+R1(config)# no cdp run
+```
+
+Enable or disable CDP on one interface:
+
+```text
+R1(config-if)# cdp enable
+R1(config-if)# no cdp enable
+```
+
+Configure the advertisement interval:
+
+```text
+R1(config)# cdp timer seconds
+```
+
+Configure the holdtime:
+
+```text
+R1(config)# cdp holdtime seconds
+```
+
+Enable CDPv2:
+
+```text
+R1(config)# cdp advertise-v2
+```
+
+---
+
+## Link Layer Discovery Protocol
+
+**LLDP** stands for **Link Layer Discovery Protocol**. It is standardized as **IEEE 802.1AB**.
+
+LLDP is usually disabled on Cisco devices by default.
+
+| LLDP setting | Default |
+| --- | --- |
+| Destination MAC | `0180.C200.000E` |
+| Advertisement interval | **30 seconds** |
+| Holdtime | **120 seconds** |
+| Reinitialization delay | **2 seconds** |
+
+<br>
+The reinitialization delay controls how long LLDP waits before initializing after it is enabled.
+
+Unlike CDP, transmit and receive functions can be enabled independently on an interface.
+
+---
+
+## LLDP Configuration
+
+Enable LLDP globally:
+
+```text
+R1(config)# lldp run
+```
+
+Enable transmission on an interface:
+
+```text
+R1(config-if)# lldp transmit
+```
+
+Enable reception on an interface:
+
+```text
+R1(config-if)# lldp receive
+```
+
+Configure LLDP timers:
+
+```text
+R1(config)# lldp timer seconds
+R1(config)# lldp holdtime seconds
+R1(config)# lldp reinit seconds
+```
+
+---
+
+## LLDP Verification
+
+```text
+R1# show lldp
+R1# show lldp traffic
+R1# show lldp interface
+R1# show lldp neighbors
+R1# show lldp neighbors detail
+R1# show lldp entry hostname
+```
+
+These commands provide the LLDP equivalents of the CDP verification commands.

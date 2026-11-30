@@ -1,20 +1,24 @@
-# CCNA 200-301 Study Notes
+# CCNA 200-301 — Study Notes
 
-Personal study notes for the Cisco CCNA 200-301 exam, organised into 63 lessons. Use the index to follow the course in order or revisit a topic.
+My own study notes for the CCNA 200-301 exam, written while working through
+**Jeremy's IT Lab — Master Cisco CCNA 200-301: Comprehensive All-in-One Course**.
 
-## Lesson Index
+One folder per day, each holding the notes for that lesson. The course material
+itself (slides, Anki flashcards, transcripts) is kept locally and not published here.
+
+## Index
 
 | Day | Topic |
-| --- | --- |
-| 01 | [Network Devices](CCNA%20%E2%80%94%20Day%201%20-%20Network%20Devices/CCNA%20%E2%80%94%20Day%201%20-%20Network%20Devices.md) |
-| 02 | [Interfaces and Cables](CCNA%20%E2%80%94%20Day%202%20-%20Interfaces%20and%20Cables/CCNA%20%E2%80%94%20Day%202%20-%20Interfaces%20and%20Cables.md) |
-| 03 | [The TCP/IP Model](CCNA%20%E2%80%94%20Day%203%20-%20The%20TCP-IP%20Model/CCNA%20%E2%80%94%20Day%203%20-%20The%20TCP-IP%20Model.md) |
-| 04 | [Intro to the CLI](CCNA%20%E2%80%94%20Day%204%20-%20Intro%20to%20the%20CLI/CCNA%20%E2%80%94%20Day%204%20-%20Intro%20to%20the%20CLI.md) |
-| 05 | [Ethernet LAN Switching (Part 1)](CCNA%20%E2%80%94%20Day%205%20-%20Ethernet%20LAN%20Switching%20%28Part%201%29/CCNA%20%E2%80%94%20Day%205%20-%20Ethernet%20LAN%20Switching%20%28Part%201%29.md) |
-| 06 | [Ethernet LAN Switching (Part 2)](CCNA%20%E2%80%94%20Day%206%20-%20Ethernet%20LAN%20Switching%20%28Part%202%29/CCNA%20%E2%80%94%20Day%206%20-%20Ethernet%20LAN%20Switching%20%28Part%202%29.md) |
-| 07 | [IPv4 Addressing (Part 1)](CCNA%20%E2%80%94%20Day%207%20-%20IPv4%20Addressing%20%28Part%201%29/CCNA%20%E2%80%94%20Day%207%20-%20IPv4%20Addressing%20%28Part%201%29.md) |
-| 08 | [IPv4 Addressing (Part 2)](CCNA%20%E2%80%94%20Day%208%20-%20IPv4%20Addressing%20%28Part%202%29/CCNA%20%E2%80%94%20Day%208%20-%20IPv4%20Addressing%20%28Part%202%29.md) |
-| 09 | [Switch Interfaces](CCNA%20%E2%80%94%20Day%209%20-%20Switch%20Interfaces/CCNA%20%E2%80%94%20Day%209%20-%20Switch%20Interfaces.md) |
+|---|---|
+| 1 | [Network Devices](CCNA%20%E2%80%94%20Day%201%20-%20Network%20Devices/CCNA%20%E2%80%94%20Day%201%20-%20Network%20Devices.md) |
+| 2 | [Interfaces and Cables](CCNA%20%E2%80%94%20Day%202%20-%20Interfaces%20and%20Cables/CCNA%20%E2%80%94%20Day%202%20-%20Interfaces%20and%20Cables.md) |
+| 3 | [The TCP/IP Model](CCNA%20%E2%80%94%20Day%203%20-%20The%20TCP-IP%20Model/CCNA%20%E2%80%94%20Day%203%20-%20The%20TCP-IP%20Model.md) |
+| 4 | [Intro to the CLI](CCNA%20%E2%80%94%20Day%204%20-%20Intro%20to%20the%20CLI/CCNA%20%E2%80%94%20Day%204%20-%20Intro%20to%20the%20CLI.md) |
+| 5 | [Ethernet LAN Switching (Part 1)](CCNA%20%E2%80%94%20Day%205%20-%20Ethernet%20LAN%20Switching%20%28Part%201%29/CCNA%20%E2%80%94%20Day%205%20-%20Ethernet%20LAN%20Switching%20%28Part%201%29.md) |
+| 6 | [Ethernet LAN Switching (Part 2)](CCNA%20%E2%80%94%20Day%206%20-%20Ethernet%20LAN%20Switching%20%28Part%202%29/CCNA%20%E2%80%94%20Day%206%20-%20Ethernet%20LAN%20Switching%20%28Part%202%29.md) |
+| 7 | [IPv4 Addressing (Part 1)](CCNA%20%E2%80%94%20Day%207%20-%20IPv4%20Addressing%20%28Part%201%29/CCNA%20%E2%80%94%20Day%207%20-%20IPv4%20Addressing%20%28Part%201%29.md) |
+| 8 | [IPv4 Addressing (Part 2)](CCNA%20%E2%80%94%20Day%208%20-%20IPv4%20Addressing%20%28Part%202%29/CCNA%20%E2%80%94%20Day%208%20-%20IPv4%20Addressing%20%28Part%202%29.md) |
+| 9 | [Switch Interfaces](CCNA%20%E2%80%94%20Day%209%20-%20Switch%20Interfaces/CCNA%20%E2%80%94%20Day%209%20-%20Switch%20Interfaces.md) |
 | 10 | [The IPv4 Header](CCNA%20%E2%80%94%20Day%2010%20-%20The%20IPv4%20Header/CCNA%20%E2%80%94%20Day%2010%20-%20The%20IPv4%20Header.md) |
 | 11 | [Routing Fundamentals and Static Routing](CCNA%20%E2%80%94%20Day%2011%20-%20Routing%20Fundamentals%20and%20Static%20Routing/CCNA%20%E2%80%94%20Day%2011%20-%20Routing%20Fundamentals%20and%20Static%20Routing.md) |
 | 12 | [The Life of a Packet](CCNA%20%E2%80%94%20Day%2012%20-%20The%20Life%20of%20a%20Packet/CCNA%20%E2%80%94%20Day%2012%20-%20The%20Life%20of%20a%20Packet.md) |
@@ -69,7 +73,3 @@ Personal study notes for the Cisco CCNA 200-301 exam, organised into 63 lessons.
 | 61 | [REST APIs](CCNA%20%E2%80%94%20Day%2061%20-%20REST%20APIs/CCNA%20%E2%80%94%20Day%2061%20-%20REST%20APIs.md) |
 | 62 | [Software-Defined Networking](CCNA%20%E2%80%94%20Day%2062%20-%20Software-Defined%20Networking/CCNA%20%E2%80%94%20Day%2062%20-%20Software-Defined%20Networking.md) |
 | 63 | [Ansible, Puppet, Chef & Terraform](CCNA%20%E2%80%94%20Day%2063%20-%20Ansible%2C%20Puppet%2C%20Chef%20%26%20Terraform/CCNA%20%E2%80%94%20Day%2063%20-%20Ansible%2C%20Puppet%2C%20Chef%20%26%20Terraform.md) |
-
-## Course Attribution
-
-The lesson sequence follows the CCNA course from [Jeremy's IT Lab](https://www.jeremysitlab.com/).

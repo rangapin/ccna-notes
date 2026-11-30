@@ -1,42 +1,167 @@
-# Day 10 — The IPv4 Header
+# CCNA — Day 10: The IPv4 Header
+
+## IPv4 Packet Structure
+
+The IPv4 header contains information routers and hosts use to deliver and process an IPv4 packet.
+
+The minimum IPv4 header is **20 bytes** and the maximum is **60 bytes**.
+
+---
 
 ## IPv4 Header Fields
 
-| Field | Bits | Purpose |
+| Field | Length | Purpose |
 | --- | ---: | --- |
-| Version | 4 | IPv4 uses `4` (`0100`) |
-| Internet Header Length (IHL) | 4 | Counts four-byte units. Values 5–15 give header lengths of 20–60 bytes. |
-| Differentiated Services Code Point (DSCP) | 6 | Marks traffic for Quality of Service (QoS) |
-| Explicit Congestion Notification (ECN) | 2 | Signals congestion without dropping packets when supported |
-| Total Length | 16 | Header plus payload in bytes, up to 65,535 |
-| Identification | 16 | Associates fragments of the same original packet |
-| Flags | 3 | Reserved, Don't Fragment (DF) and More Fragments (MF) |
-| Fragment Offset | 13 | Position in the original payload, in eight-byte units |
-| Time To Live (TTL) | 8 | Routers decrement TTL and discard expired packets |
-| Protocol | 8 | Identifies the encapsulated protocol |
-| Header Checksum | 16 | Checks the IPv4 header. Routers update it after changing TTL. |
-| Source and destination | 32 each | IPv4 addresses of the sender and intended receiver |
-| Options and padding | 0–320 | Optional fields padded to a four-byte boundary |
+| **Version** | 4 bits | Identifies the IP version |
+| **IHL** | 4 bits | Identifies IPv4 header length |
+| **DSCP** | 6 bits | QoS marking / traffic prioritization |
+| **ECN** | 2 bits | Congestion notification |
+| **Total Length** | 16 bits | Total packet length in bytes |
+| **Identification** | 16 bits | Identifies fragments belonging to the same original packet |
+| **Flags** | 3 bits | Controls and identifies fragmentation |
+| **Fragment Offset** | 13 bits | Position of a fragment in the original packet |
+| **TTL** | 8 bits | Limits packet lifetime / hop count |
+| **Protocol** | 8 bits | Identifies the encapsulated protocol |
+| **Header Checksum** | 16 bits | Detects errors in the IPv4 header |
+| **Source IP Address** | 32 bits | Sender's IPv4 address |
+| **Destination IP Address** | 32 bits | Intended receiver's IPv4 address |
+| **Options** | 0–320 bits | Optional additional header information |
 
-Common IP protocol numbers are **ICMP 1, TCP 6, UDP 17 and OSPF 89**. Initial TTL depends on the sender.
+---
+
+## Version
+
+The **Version** field identifies the version of IP.
+
+```text
+IPv4 = 4 = 0100
+IPv6 = 6 = 0110
+```
+
+---
+
+## Internet Header Length
+
+**IHL** stands for **Internet Header Length**. It specifies the header length in **4-byte increments**.
+
+```text
+IHL = 5
+5 × 4 bytes = 20-byte header
+```
+
+The minimum IHL is **5**, giving a **20-byte** header.
+
+The maximum IHL is **15**, giving a **60-byte** header.
+
+If IHL is greater than 5, the header contains **Options**.
+
+---
+
+## DSCP and ECN
+
+**DSCP (Differentiated Services Code Point)** is used for **QoS (Quality of Service)**. It can prioritize delay-sensitive traffic such as voice and video.
+
+**ECN (Explicit Congestion Notification)** can notify endpoints of network congestion without dropping packets. It requires support from both endpoints and the underlying network infrastructure.
+
+---
+
+## Total Length
+
+The **Total Length** field specifies the complete IPv4 packet size in bytes, including the IPv4 header and encapsulated data.
+
+```text
+Minimum = 20 bytes
+Maximum = 65,535 bytes
+```
+
+Unlike IHL, Total Length is measured directly in bytes rather than 4-byte increments.
+
+---
 
 ## Fragmentation
 
-The **MTU** is the largest packet a link can carry intact. A common Ethernet IP MTU is **1500 bytes**.
+Packets can be fragmented when they are larger than the **MTU (Maximum Transmission Unit)**. The MTU is usually **1500 bytes**.
 
-- **DF = 1** prohibits fragmentation. A router drops an oversized packet if the next link cannot carry it intact.
-- **MF = 1** means more fragments follow. The last fragment and unfragmented packets use `MF = 0`.
-- Each fragment gets its own IPv4 header. The destination reassembles the payload using identification and offsets. Payload lengths for nonfinal fragments must be multiples of eight bytes.
+The receiving host reassembles the fragments.
 
-### Example — 10,000 Bytes over a 1500-Byte MTU
+### Identification
 
-A 20-byte header leaves 9980 original payload bytes. A full fragment carries 1480 payload bytes, giving an offset step of `1480 ÷ 8 = 185`.
+All fragments from the same original packet carry the same **Identification** value.
+
+### Flags
+
+The 3-bit Flags field contains:
+
+| Bit | Name | Purpose |
+| ---: | --- | --- |
+| 0 | Reserved | Always `0` |
+| 1 | **DF — Don't Fragment** | Indicates the packet should not be fragmented |
+| 2 | **MF — More Fragments** | `1` if more fragments follow; `0` for the final fragment |
+
+<br>
+An unfragmented packet has **MF = 0**.
+
+### Fragment Offset
+
+The **Fragment Offset** identifies a fragment's position in the original packet. This allows fragments to be reassembled correctly even if they arrive out of order.
+
+---
+
+## Time To Live
+
+**TTL (Time To Live)** prevents packets from looping forever through a network.
+
+The recommended default TTL is **64**.
 
 ```text
-Offset: 0, 185, 370, 555, 740, 925, 1110
-MF:     1,   1,   1,   1,   1,   1,    0
+Packet reaches a router
+        ↓
+Router decreases TTL by 1
+        ↓
+TTL reaches 0
+        ↓
+Router drops the packet
 ```
 
-Six full fragments carry 8880 payload bytes. The final 1100-byte payload plus its header gives a **1120-byte Total Length**.
+<br>
+Although TTL was originally intended to represent lifetime in seconds, in practice it functions as a **hop count**.
 
-On IOS versions with inline ping options, compare `ping DESTINATION_IP size 10000` with `ping DESTINATION_IP size 10000 df-bit`. On a 1500-byte path the first can fragment, while the second fails because DF is set.
+---
+
+## Protocol
+
+The **Protocol** field identifies the encapsulated upper-layer protocol.
+
+| Value | Protocol |
+| ---: | --- |
+| **1** | ICMP |
+| **6** | TCP |
+| **17** | UDP |
+| **89** | OSPF |
+
+---
+
+## Header Checksum
+
+The **Header Checksum** detects errors in the IPv4 header.
+
+A router calculates the checksum when it receives the packet and compares it to the value in the header. If the values do not match, the packet is dropped.
+
+The IPv4 Header Checksum protects **only the IPv4 header**, not the encapsulated data. TCP and UDP provide their own checksum fields for their data.
+
+---
+
+## Source and Destination Addresses
+
+Both fields are **32 bits** long.
+
+- **Source IP Address** — IPv4 address of the sender
+- **Destination IP Address** — IPv4 address of the intended receiver
+
+---
+
+## Options
+
+The **Options** field is rarely used and can be **0–320 bits / 0–40 bytes** long.
+
+Its variable length is the reason the IHL field is required.

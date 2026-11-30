@@ -1,47 +1,142 @@
-# Day 06 — Ethernet LAN Switching (Part 2)
+# CCNA — Day 6: Ethernet LAN Switching (Part 2)
 
-## Ethernet Size and Padding
+## Ethernet Frame Size
 
-An untagged Ethernet frame is at least **64 bytes**, excluding the preamble and SFD. The header and FCS use **18 bytes**. Ethernet pads the data field to at least **46 bytes**.
+The **Preamble** and **SFD** are usually not considered part of the Ethernet header.
 
-A 36-byte IPv4 packet needs 10 bytes of Ethernet padding. Its IPv4 Total Length still reads 36.
+```text
+Destination MAC   6 bytes
+Source MAC        6 bytes
+Type / Length     2 bytes
+FCS               4 bytes
+                 --------
+Header + trailer 18 bytes
+```
+
+The minimum Ethernet frame size is **64 bytes**, measured from the Destination MAC field through the FCS.
+
+```text
+64-byte minimum frame
+- 18-byte header + trailer
+= 46-byte minimum payload
+```
+
+<br>
+If the encapsulated packet is smaller than **46 bytes**, Ethernet adds **padding** until the payload reaches 46 bytes.
+
+```text
+34-byte packet + 12 bytes padding = 46-byte payload
+```
+
+---
 
 ## ARP
 
-**Address Resolution Protocol (ARP)** resolves an IPv4 address to a MAC address on the local link.
+**ARP** stands for **Address Resolution Protocol**.
 
-| Message | Delivery | Purpose |
-| --- | --- | --- |
-| Request | Broadcast to `FFFF.FFFF.FFFF` | Ask who owns the target IPv4 address |
-| Reply | Usually unicast | Give the requester the matching MAC address |
+ARP is used to discover the **Layer 2 MAC address** associated with a known **Layer 3 IPv4 address** on the local network.
 
-A host resolves the destination itself on a local subnet and the default gateway for a remote subnet. Switches flood the request within the VLAN and learn source MACs from both messages.
+ARP uses two messages:
 
-| Table | Mapping | IOS command |
-| --- | --- | --- |
-| ARP | IPv4 address → MAC address | `show arp` |
-| Switch MAC table | VLAN and MAC address → switch port | `show mac address-table` |
+1. **ARP Request** — broadcast to all hosts on the local network
+2. **ARP Reply** — unicast back to the host that sent the request
 
-## Ping and Packet Captures
-
-**Ping** tests IP reachability with ICMP Echo Requests and Replies. The basic IOS IPv4 ping sends five 100-byte packets. A `!` means reply and a `.` means timeout. The first probe can time out during ARP resolution.
-
-| EtherType | Protocol carried directly in Ethernet |
-| --- | --- |
-| `0x0800` | IPv4 |
-| `0x0806` | ARP |
-| `0x86DD` | IPv6 |
-
-ICMP Echo is carried inside IPv4. In a capture, check whether ARP is unanswered or whether the failure occurs after the ICMP request is sent.
-
-## IOS Commands
+The Ethernet broadcast MAC address is:
 
 ```text
-R1# ping DESTINATION_IP
-R1# ping DESTINATION_IP size 36
-SW1# clear mac address-table dynamic
-SW1# clear mac address-table dynamic address MAC_ADDRESS
-SW1# clear mac address-table dynamic interface INTERFACE_ID
+FFFF.FFFF.FFFF
 ```
 
-The ping size is the IP packet size. Windows `arp -a` displays the host ARP cache. The three switch commands clear all dynamic entries, one address, or entries on one port. Traffic can relearn flushed entries. The ARP cache is separate.
+An ARP packet uses EtherType **0x0806**.
+
+---
+
+## ARP Request and Reply
+
+Suppose PC1 knows PC3's IP address but not its MAC address.
+
+```text
+PC1                                      PC3
+192.168.1.1                              192.168.1.3
+MAC .9D00                                MAC .3900
+
+ARP Request:
+"Who has 192.168.1.3?"
+Destination MAC = FFFF.FFFF.FFFF
+------------------------------->
+
+ARP Reply:
+"192.168.1.3 is at MAC .3900"
+<-------------------------------
+```
+
+<br>
+Because the ARP Request is a broadcast, switches flood it through the LAN. The ARP Reply is a unicast frame, so switches can forward it using their MAC address tables once the destination is known.
+
+---
+
+## ARP Table
+
+Devices store learned IP-to-MAC mappings in an **ARP table**.
+
+On Windows, macOS, and Linux:
+
+```text
+arp -a
+```
+
+On a Cisco device:
+
+```text
+show arp
+```
+
+An ARP table can contain:
+
+- **dynamic** entries learned through ARP
+- **static** entries configured or provided by default
+
+---
+
+## Ping
+
+**Ping** is a network utility used to test reachability to another IP address and measure **round-trip time**.
+
+Ping uses:
+
+- **ICMP Echo Request**
+- **ICMP Echo Reply**
+
+```text
+ping IP-ADDRESS
+```
+
+---
+
+## MAC Address Table Commands
+
+Dynamic MAC addresses age out after **5 minutes of inactivity**. This process is called **aging**.
+
+```text
+show mac address-table
+```
+
+Displays the switch MAC address table.
+
+```text
+clear mac address-table dynamic
+```
+
+Clears all dynamically learned MAC addresses.
+
+```text
+clear mac address-table dynamic address MAC-ADDRESS
+```
+
+Clears a specific dynamic MAC address.
+
+```text
+clear mac address-table dynamic interface INTERFACE-ID
+```
+
+Clears dynamic MAC addresses learned on a specific interface.

@@ -1,50 +1,144 @@
-# Day 27 — OSPF (Part 2)
+# CCNA — Day 27: OSPF (Part 2)
 
-## Cost and Path Selection
+## OSPF Cost
 
-**Interface cost** is reference bandwidth divided by interface bandwidth, rounded down with a minimum of **1**. Total path cost adds the costs of the **outgoing** interfaces on the path.
-
-| Interface | Cost with 100 Mbps reference | Cost with 10,000 Mbps reference |
-| --- | ---: | ---: |
-| 100 Mbps | 1 | 100 |
-| 1 Gbps | 1 | 10 |
-| 10 Gbps | 1 | 1 |
-
-The Cisco default reference is **100 Mbps**. Set `auto-cost reference-bandwidth 10000` consistently across the OSPF domain to distinguish faster links. `ip ospf cost COST` overrides the computed cost on one interface. `bandwidth KBPS` changes the logical bandwidth used in calculations; physical speed is set separately.
-
-If two paths to the same destination have equal eligible cost, OSPF can install both. With the higher reference, two 1-Gbps outgoing links cost **20**, compared with **100** for one 100-Mbps link.
-
-## Neighbour States and OSPF Packets
-
-On Ethernet, default **Hello/Dead** timers are **10/40 seconds**. Hellos commonly use `224.0.0.5` (AllSPFRouters).
-
-| State | What happens |
-| --- | --- |
-| Down | No recent Hello from the neighbour |
-| Init | Hello received; it has yet to list the local router ID |
-| 2-Way | Each router sees its own ID in the other's Hello |
-| ExStart | Exchange roles and initial sequence number are negotiated; higher router ID becomes master |
-| Exchange | DBD packets describe the LSDB contents |
-| Loading | Missing or newer LSAs are requested and received |
-| Full | Adjacency databases are synchronised |
-
-| Type | Packet | Job |
-| ---: | --- | --- |
-| 1 | Hello | Discover and maintain neighbours |
-| 2 | Database Description (DBD) | Summarise the LSDB |
-| 3 | Link State Request (LSR) | Request specific LSAs |
-| 4 | Link State Update (LSU) | Carry one or more LSAs |
-| 5 | Link State Acknowledgement (LSAck) | Acknowledge received LSAs |
-
-## Enable OSPF on an Interface
+OSPF uses **cost** as its metric.
 
 ```text
-R1(config)# router ospf 1
-R1(config-router)# passive-interface default
-R1(config-router)# no passive-interface g0/0
-R1(config-router)# exit
-R1(config)# interface g0/0
-R1(config-if)# ip ospf 1 area 0
+OSPF cost = reference bandwidth / interface bandwidth
 ```
 
-Enable other OSPF interfaces individually. Leave host-facing interfaces passive if their networks should be advertised without adjacencies. Check state with `show ip ospf neighbor` and cost, timers and area with `show ip ospf interface g0/0`. On broadcast networks, **2-Way** can be normal between two DROTHER routers.
+The default reference bandwidth is **100 Mbps**.
+
+| Interface speed | Default OSPF cost |
+| ---: | ---: |
+| 10 Mbps | **10** |
+| 100 Mbps | **1** |
+| 1 Gbps | **1** |
+| 10 Gbps | **1** |
+
+<br>
+With the default reference bandwidth, FastEthernet and all faster interfaces receive the same cost of 1. The reference bandwidth should therefore be increased in networks using faster links.
+
+Configure the reference bandwidth in Mbps:
+
+```text
+R1(config-router)# auto-cost reference-bandwidth megabits-per-second
+```
+
+Use the same reference bandwidth on all OSPF routers.
+
+---
+
+## Changing OSPF Interface Cost
+
+Configure the OSPF cost directly:
+
+```text
+R1(config-if)# ip ospf cost cost
+```
+
+Alternatively, change the interface bandwidth value used by routing protocols:
+
+```text
+R1(config-if)# bandwidth kilobits-per-second
+```
+
+The `bandwidth` command does **not** change the physical operating speed of the interface. The `speed` command changes the actual interface speed.
+
+A loopback interface has an OSPF cost of **1**.
+
+---
+
+## OSPF Hello and Dead Timers
+
+On Ethernet connections, the default timers are:
+
+| Timer | Default |
+| --- | ---: |
+| Hello | **10 seconds** |
+| Dead | **40 seconds** |
+
+OSPF Hello packets are multicast to **224.0.0.5**, the All OSPF Routers address.
+
+---
+
+## OSPF Neighbor States
+
+OSPF neighbors progress through these states:
+
+```text
+Down
+ ↓
+Init
+ ↓
+2-Way
+ ↓
+ExStart
+ ↓
+Exchange
+ ↓
+Loading
+ ↓
+Full
+```
+
+### Down
+
+No Hello messages have been received from the neighbor.
+
+### Init
+
+A Hello has been received, but the local router's own router ID is not listed in that Hello.
+
+### 2-Way
+
+The router receives a Hello containing its own router ID. Two-way communication has been established.
+
+DR and BDR elections on multi-access networks occur in the **2-Way** state.
+
+### ExStart
+
+The routers decide which device will be master and which will be slave for the database exchange. The router with the **higher router ID** becomes master.
+
+### Exchange
+
+Routers exchange **DBD (Database Description)** packets containing summaries of the LSAs in their LSDBs.
+
+### Loading
+
+Routers request missing LSAs with **LSR (Link State Request)** messages. Requested LSAs are delivered in **LSU (Link State Update)** messages.
+
+### Full
+
+The routers have a full OSPF adjacency and synchronized LSDBs.
+
+---
+
+## OSPF Message Types
+
+| Type | Message |
+| ---: | --- |
+| **1** | Hello |
+| **2** | Database Description (**DBD**) |
+| **3** | Link State Request (**LSR**) |
+| **4** | Link State Update (**LSU**) |
+| **5** | Link State Acknowledgement (**LSAck**) |
+
+---
+
+## Enabling OSPF Directly on an Interface
+
+OSPF can be enabled without a router-level `network` command:
+
+```text
+R1(config-if)# ip ospf process-id area area-id
+```
+
+Make all OSPF interfaces passive by default:
+
+```text
+R1(config-router)# passive-interface default
+```
+
+Specific interfaces that should form neighbors can then be made non-passive.

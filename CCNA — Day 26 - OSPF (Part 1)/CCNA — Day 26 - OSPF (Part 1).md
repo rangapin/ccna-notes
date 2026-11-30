@@ -1,44 +1,148 @@
-# Day 26 — OSPF (Part 1)
+# CCNA — Day 26: OSPF (Part 1)
 
-## Link-State Routing
+## OSPF
 
-**OSPF** (Open Shortest Path First) is a link-state interior gateway protocol. OSPFv2 routes IPv4. Routers flood **link-state advertisements (LSAs)** and store them in a **link-state database (LSDB)**. The routers in an area synchronise that area's database and run Dijkstra's **shortest path first (SPF)** algorithm independently.
+**OSPF** stands for **Open Shortest Path First**. It is a **link-state IGP**.
 
-OSPF uses IP protocol **89**. On Cisco IOS, its default administrative distance is **110**, and intra-area routes appear as **O**. Common LSA refresh and maximum age values are **30** and **60 minutes**.
+- **OSPFv2** is normally used for IPv4.
+- **OSPFv3** is used for IPv6.
 
-## Areas and Router Roles
+OSPF routers advertise information about their links using **LSAs (Link State Advertisements)**. LSAs are stored in the **LSDB (Link State Database)**.
 
-| Role | Meaning |
-| --- | --- |
-| Internal router | All OSPF interfaces are in one area |
-| Backbone router | Has an interface in Area 0 |
-| Area Border Router (ABR) | Connects areas and maintains an LSDB for each attached area |
-| Autonomous System Boundary Router (ASBR) | Originates external routing information into OSPF |
+Each router uses the LSDB to build a map of the network and runs the **Shortest Path First (SPF)** algorithm, also known as **Dijkstra's algorithm**, to calculate the best paths.
 
-**Area 0** is the backbone. In a normal multi-area design, other areas connect through it. Separate areas bound the scope of area-specific flooding and SPF calculations.
+OSPF LSAs have a default aging timer of **30 minutes**.
 
-## Single-Area Configuration
+---
+
+## LSA Flooding
+
+OSPF routers share LSAs with their OSPF neighbors. The LSAs are flooded throughout the area so routers in the same area develop matching LSDBs.
 
 ```text
-R1(config)# router ospf 1
-R1(config-router)# router-id 1.1.1.1
+Router learns link-state information
+              ↓
+          Creates LSA
+              ↓
+       Floods to neighbors
+              ↓
+Neighbors update their LSDBs
+              ↓
+        Run SPF algorithm
+              ↓
+        Best routes chosen
+```
+
+---
+
+## OSPF Areas
+
+An **OSPF area** is a set of routers and links that share the same LSDB.
+
+Large OSPF networks can be divided into areas to reduce the amount of link-state information each router must process.
+
+**Area 0** is the **backbone area**. In a multi-area design, other areas connect to the backbone.
+
+| Router type | Meaning |
+| --- | --- |
+| **Internal router** | All OSPF interfaces are in the same area |
+| **Backbone router** | Has an interface in Area 0 |
+| **ABR** | Area Border Router; has interfaces in multiple OSPF areas |
+| **ASBR** | Autonomous System Boundary Router; connects the OSPF domain to an external network |
+
+An ABR is recommended to connect to a maximum of **2 areas**.
+
+An **intra-area route** reaches a destination inside the same OSPF area. An **interarea route** reaches a destination in another OSPF area.
+
+A single-area OSPF deployment does **not** have to use Area 0.
+
+---
+
+## Basic OSPF Configuration
+
+Enter OSPF configuration mode:
+
+```text
+R1(config)# router ospf process-id
+```
+
+The **process ID is locally significant**. Neighboring routers do not need to use the same process ID.
+
+Enable OSPF on interfaces matching an address range:
+
+```text
+R1(config-router)# network ip-address wildcard-mask area area-id
+```
+
+The `network` command does two things:
+
+- enables OSPF on matching interfaces
+- places those interfaces in the specified OSPF area
+
+Example:
+
+```text
 R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
-R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
+```
+
+---
+
+## Passive Interfaces
+
+A passive OSPF interface does not send OSPF messages or form neighbor relationships, but its connected network can still be advertised into OSPF.
+
+```text
 R1(config-router)# passive-interface g0/1
 ```
 
-Assume `G0/1` is the host LAN. A **passive interface** can advertise its connected prefix without sending OSPF Hellos or forming neighbours on that link. The `network` statements match **local interface addresses** and assign each matched interface to an area. The process ID is local to the router.
+This is useful on interfaces connected to end-host networks where no OSPF neighbor should exist.
 
-OSPF picks its **router ID** in this order: manually configured ID, highest eligible loopback IPv4 address, then highest eligible physical interface IPv4 address. Router IDs must be unique. An existing process may require `clear ip ospf process` to apply a change, which restarts adjacencies.
+---
 
-### Advertise a Default Route
+## Default Route Advertisement
 
-Configure a working default route on the ASBR, then enter `default-information originate` under `router ospf`. Other routers commonly show the result as **O*E2**. The `always` option can advertise a default even when the local route is absent.
+Advertise an existing default route into OSPF:
 
-| Command | Check |
-| --- | --- |
-| `show ip ospf neighbor` | Adjacencies |
-| `show ip ospf interface brief` | Enabled interfaces, areas and costs |
-| `show ip ospf database` | LSDB and LSA types |
-| `show ip route ospf` | Installed OSPF routes |
-| `show ip protocols` | Router ID, configured networks and passive interfaces |
+```text
+R1(config-router)# default-information originate
+```
+
+---
+
+## OSPF Router ID
+
+The OSPF **router ID** is a 32-bit value written in dotted-decimal format. It identifies the OSPF router.
+
+Selection order:
+
+1. manually configured router ID
+2. highest IP address on a loopback interface
+3. highest IP address on a physical interface
+
+Configure it manually:
+
+```text
+R1(config-router)# router-id 1.1.1.1
+```
+
+If the OSPF process is already running, reset it for a newly selected router ID to take effect:
+
+```text
+R1# clear ip ospf process
+```
+
+---
+
+## Other OSPF Settings
+
+Change OSPF's local administrative distance:
+
+```text
+R1(config-router)# distance value
+```
+
+Configure the maximum number of equal-cost paths used for ECMP:
+
+```text
+R1(config-router)# maximum-paths number
+```

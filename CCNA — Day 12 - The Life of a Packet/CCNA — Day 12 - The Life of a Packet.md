@@ -1,50 +1,137 @@
-# Day 12 — The Life of a Packet
+# CCNA — Day 12: The Life of a Packet
 
-## IP Addresses and Ethernet Addresses
+## Sending a Packet to a Remote Network
 
-| Field | What it identifies | What happens during forwarding |
-| --- | --- | --- |
-| Source and destination IP | Original sender and final destination | Remain the same in this example, which uses ordinary routing without NAT |
-| Source and destination MAC | Sender and next receiver on the current Ethernet link | Each router builds a new Ethernet frame |
-| IPv4 TTL and checksum | Remaining packet lifetime and header check | Each router decrements TTL and updates the checksum |
+When a host sends a packet to a destination on another network, the **source and destination IP addresses remain end-to-end**, but the **Layer 2 source and destination MAC addresses change at every routed hop**.
 
-A switch forwards within the LAN using MAC addresses. It preserves the frame's source and destination MACs.
-
-## What ARP Resolves
-
-- **Same subnet** — The sender resolves the destination host's IPv4 address.
-- **Remote subnet** — The sender resolves the default gateway's IPv4 address.
-- **On a router** — The selected route identifies the next router or the directly connected destination host. ARP resolves that address on the outgoing Ethernet link.
-
-If the mapping is missing, an ordinary ARP request uses the broadcast MAC `FFFF.FFFF.FFFF`. The target replies by unicast. Switches flood the request within the VLAN. The ARP message has its own sender and target IPv4 fields.
-
-## Example — PC1 Sends to PC4
-
-PC1 is `192.168.1.1/24` with gateway `192.168.1.254`. PC4 is `192.168.4.1/24` with gateway `192.168.4.254`.
+Example path:
 
 ```text
-PC1 ── SW1 ── R1 ── R2 ── R4 ── SW4 ── PC4
+PC1 ---- R1 ---- R2 ---- R4 ---- PC4
+
+PC1 IP: 192.168.1.1
+PC4 IP: 192.168.4.1
 ```
 
-The data packet keeps source IP **192.168.1.1** and destination IP **192.168.4.1**. The table uses shortened MAC labels.
+PC1 creates a packet with:
 
-| Ethernet hop | Source MAC | Destination MAC | ARP target if needed |
-| --- | --- | --- | --- |
-| PC1 → R1 | PC1 `1111` | R1 LAN `aaaa` | `192.168.1.254` |
-| R1 → R2 | R1 outgoing `bbbb` | R2 incoming `cccc` | `192.168.12.2` |
-| R2 → R4 | R2 outgoing `dddd` | R4 incoming `eeee` | `192.168.24.4` |
-| R4 → PC4 | R4 LAN `fffe` | PC4 `4444` | `192.168.4.1` |
+```text
+Source IP:      192.168.1.1
+Destination IP: 192.168.4.1
+```
 
-At each router, the incoming frame is removed, the longest matching route is selected and the packet is placed in a new frame. On the return trip, PC4 sends to its own gateway. If routing selects the same path in reverse, the MAC pairs reverse on each link too. Cached ARP entries can be reused.
+Because `192.168.4.1` is outside PC1's local network, PC1 sends the frame to its **default gateway**, not directly to PC4's MAC address.
 
-## Check Each Forwarding Decision
+---
 
-| Command | What to check |
-| --- | --- |
-| `show ip route DESTINATION_IP` | Selected interface or next hop |
-| `show arp` | MAC address for that local next hop |
-| `show mac address-table` | Switchport for that MAC address in the VLAN |
-| `show interfaces INTERFACE_ID` | Operational MAC and factory burned-in address (BIA) |
-| `ipconfig /all` (Windows) | Host's Physical Address and default gateway |
+## PC1 Resolves the Default Gateway MAC Address
 
-A first ping can time out while ARP completes. For repeated timeouts, check the route and ARP mapping in each direction.
+If PC1 does not know the MAC address of its default gateway, it uses **ARP**.
+
+```text
+ARP Request
+Source IP:       192.168.1.1
+Destination IP:  192.168.1.254
+Source MAC:      PC1 MAC
+Destination MAC: FFFF.FFFF.FFFF
+```
+
+The ARP Request is a **broadcast**.
+
+R1 replies with a **unicast ARP Reply** containing the MAC address of its LAN interface.
+
+PC1 can then encapsulate the IP packet in an Ethernet frame addressed to R1.
+
+```text
+IP packet:
+Src IP = 192.168.1.1
+Dst IP = 192.168.4.1
+
+Ethernet frame:
+Src MAC = PC1 MAC
+Dst MAC = R1 LAN-interface MAC
+```
+
+---
+
+## R1 Forwards the Packet
+
+R1 receives the Ethernet frame and **de-encapsulates** it by removing the Layer 2 header and trailer.
+
+R1 examines the destination IP address:
+
+```text
+192.168.4.1
+```
+
+It checks its routing table and determines the next hop toward `192.168.4.0/24`.
+
+If R1 does not know the next-hop router's MAC address, it performs ARP on that local link.
+
+R1 then re-encapsulates the original IP packet in a **new Ethernet frame**:
+
+```text
+IP packet:
+Src IP = 192.168.1.1
+Dst IP = 192.168.4.1
+
+New Ethernet frame:
+Src MAC = R1 outgoing-interface MAC
+Dst MAC = next-hop router MAC
+```
+
+---
+
+## Each Router Repeats the Process
+
+At every routed hop:
+
+1. receive the frame
+2. remove the Layer 2 header/trailer
+3. examine the destination IP address
+4. select a route
+5. resolve the next-hop MAC with ARP if necessary
+6. build a new Layer 2 frame
+7. forward the packet
+
+```text
+PC1
+ ↓  Frame: PC1 MAC -> R1 MAC
+R1
+ ↓  Frame: R1 MAC  -> R2 MAC
+R2
+ ↓  Frame: R2 MAC  -> R4 MAC
+R4
+ ↓  Frame: R4 MAC  -> PC4 MAC
+PC4
+```
+
+<br>
+Throughout the path, the packet continues to carry:
+
+```text
+Source IP:      192.168.1.1
+Destination IP: 192.168.4.1
+```
+
+The MAC addresses change because Ethernet provides **hop-to-hop** delivery, while IP provides **end-to-end** delivery across networks.
+
+---
+
+## Final Delivery
+
+When the final router sees that `192.168.4.0/24` is directly connected, it must deliver the packet to PC4.
+
+If necessary, it sends an ARP Request for PC4's MAC address, receives the ARP Reply, and creates the final Ethernet frame:
+
+```text
+Source MAC:      final router LAN-interface MAC
+Destination MAC: PC4 MAC
+
+Source IP:       192.168.1.1
+Destination IP:  192.168.4.1
+```
+
+PC4 receives the frame, removes the Layer 2 information, and processes the packet addressed to its own IP address.
+
+A reply follows the same general process in the opposite direction, using routing and ARP independently at each hop.

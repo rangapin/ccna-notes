@@ -1,73 +1,158 @@
-# Day 04 — Intro to the CLI
+# CCNA — Day 4: Intro to the CLI
 
-## Cisco IOS and Console Access
+## Cisco IOS and the CLI
 
-**Cisco IOS** is an operating system used on Cisco network devices. The **command-line interface (CLI)** accepts text commands for viewing device information and changing settings.
+Cisco routers and switches run **Cisco IOS (Internetwork Operating System)**.
 
-1. Connect to the device's console port. An RJ-45 console uses a **rollover cable**, which reverses the pin order from `1–8` to `8–1`. Some devices have a USB console port.
-2. Open a terminal emulator in **serial** mode. Common Cisco defaults are **9600 bps, 8 data bits, 1 stop bit, no parity and no flow control**.
-3. If the initial configuration dialog appears, enter `no` to configure the device manually.
+A **CLI (Command-Line Interface)** allows the device to be configured by entering text commands. This differs from a **GUI (Graphical User Interface)**, which uses graphical controls.
 
-## IOS Command Modes
+---
 
-The prompt shows the device name and current mode. Type the command after the prompt.
+## Connecting to the Console Port
 
-| Prompt | Mode | Use |
-| --- | --- | --- |
-| `Router>` | User EXEC | Limited monitoring |
-| `Router#` | Privileged EXEC | View configuration, save changes and run administrative commands |
-| `Router(config)#` | Global configuration | Change device settings |
+Common Cisco console ports are:
 
-- `enable` moves from user EXEC to privileged EXEC. `disable` moves back.
-- `configure terminal` enters global configuration from privileged EXEC.
-- `exit` leaves the current configuration level or ends an EXEC session. `end` returns directly from configuration mode to privileged EXEC.
-- `do COMMAND` runs an EXEC command from configuration mode.
+- **RJ-45**
+- **USB Mini-B**
 
-## Help and Abbreviations
+An RJ-45 console connection uses a **rollover cable**. A terminal emulator such as **PuTTY** provides access to the IOS CLI.
 
-| Input | What it does |
+Default console settings are:
+
+| Setting | Default |
 | --- | --- |
-| `?` | Lists commands in the current mode |
-| `e?` | Lists command words beginning with `e` |
-| `enable password ?` | Lists valid next arguments |
-| Tab | Completes an unambiguous command word |
-| `<cr>` in help | Indicates that Enter can run the command as entered |
+| Speed | **9600 bps** |
+| Data bits | **8** |
+| Stop bits | **1** |
+| Parity | **None** |
+| Flow control | **None** |
 
-IOS accepts a unique prefix for each command word. For example, `conf t` is short for `configure terminal`. If a prefix matches multiple commands, add characters or use `?`.
+---
 
-## Running and Startup Configurations
+## IOS Modes
 
-| Configuration | Meaning | Show command |
+Cisco IOS uses different command modes with different levels of access.
+
+| Prompt | Mode | Access |
 | --- | --- | --- |
-| **Running-config** | Active settings. Configuration commands change these immediately. | `show running-config` |
-| **Startup-config** | Saved settings loaded at restart. | `show startup-config` |
+| `Router>` | **User EXEC** | Limited monitoring; cannot change configuration |
+| `Router#` | **Privileged EXEC** | Full monitoring and administrative EXEC commands |
+| `Router(config)#` | **Global Configuration** | Changes the device configuration |
 
-`copy running-config startup-config` saves the active configuration from privileged EXEC. `write memory` and `write` are alternatives. Press Enter to accept the default destination filename if prompted.
-
-## Protect Privileged EXEC Access
-
-| Command | Effect |
-| --- | --- |
-| `enable secret ENABLE_SECRET` | Sets a hashed credential that takes precedence over `enable password`. The hash type varies by IOS release and platform. |
-| `enable password ENABLE_PASSWORD` | Sets a legacy credential stored in plaintext by default. |
-| `service password-encryption` | Applies weak, reversible **Type 7** obfuscation to applicable existing and future plaintext passwords. |
-
-Use `enable secret` for privileged EXEC access. Passwords are case-sensitive, and IOS hides characters as you type them at the authentication prompt.
-
-Use the `no` form of a configuration command to remove or disable a setting. `no service password-encryption` stops future Type 7 conversion. Previously stored Type 7 values remain obfuscated, and the enable secret remains hashed.
-
-### Configure, Verify and Save an Enable Secret
-
-Replace `ENABLE_SECRET` with your chosen value.
+<br>
+Move between the modes with:
 
 ```text
 Router> enable
 Router# configure terminal
-Router(config)# enable secret ENABLE_SECRET
-Router(config)# do show running-config
-Router(config)# end
-Router# copy running-config startup-config
+Router(config)# exit
+Router#
+```
+
+---
+
+## Command Help and Shortcuts
+
+Use `?` to display commands or options available at the current position.
+
+```text
+Router> ?
+Router> e?
+enable  exit
+```
+
+A command can be abbreviated as long as the abbreviation is unique. Pressing **Tab** completes a valid abbreviated command.
+
+If the abbreviation could refer to more than one command, IOS reports an **ambiguous command**.
+
+---
+
+## Protecting Privileged EXEC Mode
+
+Configure an enable password from global configuration mode:
+
+```text
+Router(config)# enable password PASSWORD
+```
+
+Passwords are **case-sensitive** and do not display while being typed.
+
+`enable password` stores the password unencrypted unless password encryption is enabled.
+
+```text
+Router(config)# service password-encryption
+```
+
+<br>
+`service password-encryption` uses **Type 7** encryption. It encrypts current and future applicable plaintext passwords, but it is weak and is intended to prevent passwords from being casually readable in the configuration.
+
+A more secure privileged EXEC password is configured with:
+
+```text
+Router(config)# enable secret PASSWORD
+```
+
+<br>
+`enable secret` uses **Type 5 (MD5)** encryption. If both `enable password` and `enable secret` are configured, the **enable secret** is used.
+
+Removing `service password-encryption` does not decrypt passwords that are already encrypted; it only prevents future applicable passwords from being encrypted automatically.
+
+---
+
+## Running-Config and Startup-Config
+
+Cisco devices keep two main configuration files:
+
+- **running-config** — the current active configuration; commands entered in configuration mode modify it immediately
+- **startup-config** — the saved configuration loaded when the device restarts
+
+View them with:
+
+```text
+Router# show running-config
 Router# show startup-config
 ```
 
-Check for the `enable secret` entry in the running configuration, then confirm it appears in the startup configuration after saving. A number before the stored hash identifies the credential format. **Type 5** is the legacy MD5-based hash.
+Changes to the running configuration are not automatically saved to startup-config.
+
+Save the configuration with any of these commands:
+
+```text
+Router# write
+Router# write memory
+Router# copy running-config startup-config
+```
+
+---
+
+## `do` and `no`
+
+From global configuration mode, the **`do`** keyword allows a privileged EXEC command to be executed without leaving configuration mode.
+
+```text
+Router(config)# do show running-config
+```
+
+Use **`no`** before a configuration command to remove or reverse that configuration.
+
+```text
+Router(config)# no service password-encryption
+```
+
+---
+
+## Command Reference
+
+| Command | Purpose |
+| --- | --- |
+| `enable` | Enter privileged EXEC mode |
+| `configure terminal` | Enter global configuration mode |
+| `enable password PASSWORD` | Configure a plaintext privileged EXEC password |
+| `service password-encryption` | Encrypt applicable current and future passwords using Type 7 |
+| `enable secret PASSWORD` | Configure the more secure enable secret |
+| `show running-config` | Display the active configuration |
+| `show startup-config` | Display the saved startup configuration |
+| `write` / `write memory` | Save running-config to startup-config |
+| `copy running-config startup-config` | Save running-config to startup-config |
+| `do COMMAND` | Run a privileged EXEC command from configuration mode |
+| `no COMMAND` | Remove a configured command |

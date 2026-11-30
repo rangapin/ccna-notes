@@ -1,61 +1,194 @@
-# Day 03 — The TCP/IP Model
+# CCNA — Day 3: The TCP/IP Model
 
 ## Protocols and Standards
 
-**Protocol** — A set of rules defining how data should be communicated between devices over a network.
+A **protocol** is a set of rules defining how data should be communicated between devices over a network. Protocols are the languages computers use to communicate.
 
-**Standard** — An agreed-upon specification that describes how a protocol or technology should work. Open standards let equipment and software from different vendors communicate.
+A **standard** is an agreed-upon specification that describes how a protocol or technology should work. Vendor-neutral standards allow devices and software from different vendors to communicate with each other.
 
-| Organisation | Examples |
-| --- | --- |
-| **IEEE** (Institute of Electrical and Electronics Engineers) | Ethernet (802.3) and Wi-Fi (802.11) |
-| **IETF** (Internet Engineering Task Force) | Internet protocol standards such as IP, TCP and UDP, published as RFCs (Requests for Comments) |
+---
 
-**TCP/IP** is the Internet protocol suite. ARPANET switched to it on 1 January 1983.
+## The Five-Layer TCP/IP Model
 
-## TCP/IP and OSI Layers
+Networking functions can be divided into layers. Each layer has its own role and provides services to the layer above it.
 
-The **Open Systems Interconnection (OSI)** model is a seven-layer reference model developed by the **ISO** (International Organization for Standardization).
+| Layer | Name | Main function |
+| ----:  | --- | --- |
+| **5** | Application | Provides network services to applications and defines application message formats |
+| **4** | Transport | Provides end-to-end communication between application processes using port numbers |
+| **3** | Internet / Network | Provides end-to-end delivery between hosts across networks using IP addresses |
+| **2** | Local Network / Data Link | Provides hop-to-hop delivery on a local network using MAC addresses |
+| **1** | Physical | Sends bits as electrical, optical, or radio signals |
 
-| Five-layer model | Main job | Examples | Corresponding OSI layers |
-| --- | --- | --- | --- |
-| 5 — Application | Defines message formats and rules for applications | HTTP, HTTPS, DNS, FTP, TFTP | 7 Application, 6 Presentation, 5 Session |
-| 4 — Transport | Delivers data between processes using port numbers | TCP, UDP | 4 Transport |
-| 3 — Internet / Network | Delivers packets between hosts using IP addresses and routers | IPv4, IPv6, ICMP | 3 Network |
-| 2 — Local Network / Data Link | Delivers frames across a local link using MAC addresses and switches | Ethernet and Wi-Fi framing | 2 Data Link |
-| 1 — Physical | Sends bits as electrical, optical or radio signals | Copper, fibre, radio | 1 Physical |
+---
 
-The **four-layer TCP/IP model** combines the bottom two layers into a single **Link** layer. The Application layer is often called **Layer 7** because of its position in the OSI model.
+## Layer 1 — Physical
 
-### How Layers Interact
+The **Physical layer** sends and receives bits as electrical, optical, or radio signals over the physical medium.
 
-- **Adjacent-layer interaction** — Each layer uses services from the layer below and provides services to the layer above.
-- **Same-layer interaction** — Corresponding layers on different devices communicate logically. The data travels down the sender's stack and up the receiver's stack.
-- **Modularity** — Lower-layer technologies can change independently. For example, moving from Ethernet to Wi-Fi leaves HTTP unchanged.
+It defines physical characteristics such as:
 
-## Encapsulation and Decapsulation
+- cables and connectors
+- signal levels
+- link speeds
+- Wi-Fi radios and antennas
+- network interface cards (**NICs**)
 
-**Encapsulation** adds protocol information as data moves down the sending stack. **Decapsulation** examines and removes that information as data moves up the receiving stack.
+---
 
-A **protocol data unit (PDU)** is the unit of data handled by a layer. Its **payload** is what it carries inside its own header and any trailer.
+## Layer 2 — Local Network / Data Link
 
-| Layer | PDU | Payload | Information added |
-| --- | --- | --- | --- |
-| 4 — Transport | TCP **segment** or UDP **datagram** | Application data | Header with source and destination port numbers |
-| 3 — Internet | IP **packet** | Segment or datagram | Header with source and destination IP addresses |
-| 2 — Data Link | Ethernet **frame** | IP packet | Header with source and destination MAC addresses, plus a trailer for error detection |
+The **Local Network layer** provides **hop-to-hop delivery** on a local network.
 
-The Physical layer transmits the frame as bits. The Ethernet header goes first and the trailer goes last.
+A **hop** is one step along the path from one router or host to the next router or host. Switches extend the local network and are not counted as separate hops in this model.
 
-### Example — An HTTP Request Across Two Routers
+Layer 2 uses **MAC addresses** to identify network interfaces.
+
+Common Layer 2 technologies include:
+
+- **Ethernet — IEEE 802.3**
+- **Wi-Fi — IEEE 802.11**
+
+---
+
+## Layer 3 — Internet / Network
+
+The **Internet layer** provides end-to-end delivery between hosts across multiple networks.
+
+It uses **IP addresses** to identify hosts. Routers use the destination IP address to forward traffic toward its final destination.
+
+Protocols at this layer include:
+
+- **IPv4**
+- **IPv6**
+- **ICMP (Internet Control Message Protocol)**
+
+---
+
+## Layer 4 — Transport
+
+The **Transport layer** provides end-to-end communication between application processes. This is also called **process-to-process** or **service-to-service** communication.
+
+It uses **port numbers** to identify the correct application or service on a host.
+
+Two major Transport-layer protocols are:
+
+- **TCP (Transmission Control Protocol)** — provides more robust features
+- **UDP (User Datagram Protocol)** — simpler and more efficient
+
+---
+
+## Layer 5 — Application
+
+The **Application layer** is where network communications meet applications. It defines how application processes format, send, and interpret data.
+
+Examples include:
+
+- **HTTP / HTTPS** — web browsing
+- **FTP / TFTP** — file transfer
+- **SMTP / POP3 / IMAP** — email
+
+Network infrastructure devices normally forward the data without interpreting the Application-layer content. The communicating end hosts process that data.
+
+---
+
+## Encapsulation
+
+When data is sent, it moves **down** the protocol stack. Each layer adds information needed for its own function.
 
 ```text
-PC ── LAN ── R1 ── link ── R2 ── LAN ── Web server
-    first hop     next hop     final hop
+Application       Data
+                    ↓
+Transport         L4 Header + Data
+                    ↓
+Internet          L3 Header + L4 Header + Data
+                    ↓
+Local Network     L2 Header + L3 Header + L4 Header + Data + L2 Trailer
+                    ↓
+Physical          Bits transmitted as signals
 ```
 
-- **Transport** — The TCP destination port directs the request to the web service, typically port `80` for HTTP.
-- **Internet** — The destination IP identifies the web server and stays the same along this path.
-- **Data Link** — The first frame targets R1's MAC address. Each router removes the incoming frame and wraps the IP packet in a new frame for the next link. On the final LAN, the frame targets the server's MAC address.
+<br>
+Headers can include information such as **port numbers, IP addresses, and MAC addresses**. Layer 2 also adds a trailer used to check for transmission errors.
 
-A **hop** is one step from a host or router to the next host or router. Switches within each LAN forward frames as part of the same hop.
+The Layer 2 header is transmitted first and the Layer 2 trailer last.
+
+---
+
+## Decapsulation
+
+The receiving device performs the reverse process. It receives bits at Layer 1, then removes the information added by each layer as the message moves upward.
+
+```text
+Physical          Receive bits
+                    ↓
+Local Network     Remove L2 header/trailer
+                    ↓
+Internet          Remove L3 header
+                    ↓
+Transport         Remove L4 header
+                    ↓
+Application       Deliver the data to the application
+```
+
+---
+
+## Protocol Data Units
+
+A **PDU (Protocol Data Unit)** is the name given to the data at a particular layer.
+
+| Layer | PDU |
+| ---: | --- |
+| Layer 4 | **Segment** for TCP / **Datagram** for UDP |
+| Layer 3 | **Packet** |
+| Layer 2 | **Frame** |
+| Layer 1 | Bits/signals |
+
+<br>
+The contents encapsulated by a layer are called its **payload**.
+
+```text
+Application data
+      ↓
+L4 header + data                 = Segment / Datagram
+      ↓
+L3 header + L4 PDU               = Packet
+      ↓
+L2 header + L3 PDU + L2 trailer  = Frame
+```
+
+---
+
+## Adjacent-Layer and Same-Layer Interaction
+
+Each layer provides a service to the layer above it and receives a service from the layer below it. This is **adjacent-layer interaction**.
+
+- Layer 4 delivers data to the correct application using **port numbers**.
+- Layer 3 delivers traffic to the correct destination host using **IP addresses**.
+- Layer 2 delivers packets to the next hop using **MAC addresses**.
+- Layer 1 sends and receives frames as physical signals.
+
+The same layer on one host logically communicates with the same layer on another host. This is **same-layer interaction**.
+
+Layering is modular: protocols or technologies at one layer can be changed without redesigning the entire networking stack, as long as each layer continues to provide the expected service to adjacent layers.
+
+---
+
+## The OSI Model
+
+The **OSI (Open Systems Interconnection) model** was created by the **ISO (International Organization for Standardization)** as a seven-layer networking model and protocol suite.
+
+TCP/IP became the dominant protocol suite used by real networks, but the OSI model remains a common reference model for describing networking layers.
+
+| Common 5-layer model | OSI 7-layer model |
+| --- | --- |
+| Application | 7 — Application |
+| Application | 6 — Presentation |
+| Application | 5 — Session |
+| Transport | 4 — Transport |
+| Network / Internet | 3 — Network |
+| Data Link / Local Network | 2 — Data Link |
+| Physical | 1 — Physical |
+
+<br>
+Because the top three OSI layers are commonly combined into one Application layer in the five-layer model, the Application layer is often referred to as **Layer 7**.

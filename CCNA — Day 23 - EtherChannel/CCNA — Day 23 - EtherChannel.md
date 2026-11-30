@@ -1,62 +1,170 @@
-# Day 23 — EtherChannel
+# CCNA — Day 23: EtherChannel
 
-## Link Aggregation
+## Why EtherChannel Is Used
 
-**EtherChannel** bundles multiple physical links into one logical **port-channel**. STP treats a Layer 2 bundle as one link. A Layer 3 bundle acts as one routed interface. Traffic can continue over the remaining members after an individual link fails.
+**EtherChannel** combines multiple physical interfaces into one logical interface. It is also called a **Port Channel** or **LAG (Link Aggregation Group)**.
 
-A hash based on addresses or other supported fields selects a member for a flow. Four 1-Gbps links provide up to **4 Gbps aggregate** in each direction. One flow normally stays on one member. View the hash policy with `show etherchannel load-balance`; configure it with `port-channel load-balance METHOD` when supported.
+A single uplink can become congested when many access-layer hosts send traffic toward a distribution switch. Simply adding parallel links creates a Layer 2 loop, so STP would normally block the redundant links.
 
-## Negotiation Modes
+EtherChannel solves both problems by bundling the links together:
 
-| Method | Working pairs | Overview |
+```text
+ASW1 ==================== DSW1
+      4 physical links
+        1 EtherChannel
+```
+
+<br>
+STP treats the entire EtherChannel as **one logical interface**, so the physical links can all forward without being individually blocked by STP.
+
+Up to **8 interfaces** can actively forward in one EtherChannel. LACP can place up to another **8 interfaces in standby**.
+
+---
+
+## EtherChannel Load Balancing
+
+EtherChannel does not normally send individual frames of the same conversation over different physical links. It load balances based on **flows** so frames in one flow remain on the same member interface and do not arrive out of order.
+
+Common inputs for the load-balancing calculation include:
+
+- source MAC address
+- destination MAC address
+- source and destination MAC addresses
+- source IP address
+- destination IP address
+- source and destination IP addresses
+
+View the current method:
+
+```text
+SW1# show etherchannel load-balance
+```
+
+Configure the method:
+
+```text
+SW1(config)# port-channel load-balance method
+```
+
+---
+
+## EtherChannel Negotiation Methods
+
+Cisco switches support three configuration methods.
+
+| Method | Type | Modes |
 | --- | --- | --- |
-| LACP | active/active, active/passive | IEEE standard. Passive/passive does not initiate. |
-| PAgP | desirable/desirable, desirable/auto | Cisco proprietary. Auto/auto does not initiate. |
-| Static | on/on | Both sides bundle without negotiation. |
+| **PAgP** | Cisco proprietary | `desirable`, `auto` |
+| **LACP** | IEEE **802.3ad** | `active`, `passive` |
+| **Static** | No negotiation protocol | `on` |
 
-A common Catalyst LACP limit is **eight active members plus eight standby**. Check platform limits. The channel-group number identifies the local bundle and can differ between peers.
+### PAgP
 
-## Layer 2 Example — LACP Trunk
-
-Set the physical members to compatible speed, duplex and switchport settings. Apply trunk settings to the logical interface and match the native and allowed VLANs at both ends. Create VLANs 10 and 20 where needed.
+**PAgP** stands for **Port Aggregation Protocol**.
 
 ```text
-SW1(config)# interface range g0/0 - 3
-SW1(config-if-range)# channel-group 1 mode active
-SW1(config-if-range)# exit
-SW1(config)# interface port-channel 1
-SW1(config-if)# switchport mode trunk
-SW1(config-if)# switchport trunk allowed vlan 10,20
+desirable + desirable → EtherChannel
+desirable + auto      → EtherChannel
+auto + auto            → No EtherChannel
 ```
 
-Apply matching commands to the peer. The peer can use `active` or `passive`. On dual-encapsulation switches, select `switchport trunk encapsulation dot1q` before enabling trunk mode.
+### LACP
 
-## Layer 3 Template
+**LACP** stands for **Link Aggregation Control Protocol**.
 
 ```text
-SW1(config)# ip routing
-SW1(config)# interface range MEMBER_INTERFACE_RANGE
-SW1(config-if-range)# no switchport
-SW1(config-if-range)# channel-group GROUP_NUMBER mode active
-SW1(config-if-range)# exit
-SW1(config)# interface port-channel GROUP_NUMBER
+active + active   → EtherChannel
+active + passive  → EtherChannel
+passive + passive → No EtherChannel
+```
+
+### Static EtherChannel
+
+Static EtherChannel uses `on` mode on both ends.
+
+```text
+on + on → EtherChannel
+```
+
+`on` does not negotiate and does not form a channel with PAgP or LACP modes.
+
+---
+
+## Layer 2 EtherChannel Configuration
+
+Add interfaces to an EtherChannel:
+
+```text
+SW1(config-if)# channel-group number mode mode
+```
+
+Examples:
+
+```text
+SW1(config-if)# channel-group 1 mode active
+SW1(config-if)# channel-group 1 mode desirable
+SW1(config-if)# channel-group 1 mode on
+```
+
+The **channel-group number must match among member interfaces on the same switch**, but it does **not** have to match the number on the neighboring switch.
+
+The negotiation protocol can also be specified manually:
+
+```text
+SW1(config-if)# channel-protocol lacp
+SW1(config-if)# channel-protocol pagp
+```
+
+---
+
+## Member Interface Requirements
+
+Interfaces in the same EtherChannel must have compatible settings, including:
+
+- same speed
+- same duplex
+- same switchport mode: access or trunk
+- for trunks, the same allowed VLANs and native VLAN
+
+An interface with incompatible settings is excluded from the EtherChannel.
+
+Configuration applied to the logical **Port-Channel** interface is applied to the EtherChannel as a whole.
+
+---
+
+## Verification Commands
+
+Display a summary of EtherChannels:
+
+```text
+SW1# show etherchannel summary
+```
+
+Display information about Port-Channel interfaces:
+
+```text
+SW1# show etherchannel port-channel
+```
+
+A physical interface marked with **`P`** in `show etherchannel summary` is bundled in the Port-Channel.
+
+STP also sees the Port-Channel as one interface:
+
+```text
+SW1# show spanning-tree
+```
+
+---
+
+## Layer 3 EtherChannel
+
+A Layer 3 EtherChannel is a routed logical interface rather than a switchport.
+
+Convert the physical interfaces to Layer 3 interfaces before adding them to the channel:
+
+```text
 SW1(config-if)# no switchport
-SW1(config-if)# ip address LOCAL_IP SUBNET_MASK
-SW1(config-if)# no shutdown
+SW1(config-if)# channel-group 1 mode active
 ```
 
-Place the IP address on the port-channel. Configure the peer with another address in the same subnet.
-
-## Verify the Bundle
-
-Use `show etherchannel summary` for status, `show etherchannel port-channel` for protocol and member details, and `show interfaces trunk` for a Layer 2 trunk.
-
-| Flags | Meaning |
-| --- | --- |
-| `SU` / `RU` | Switched / routed port-channel in use |
-| `D` | Down |
-| `P` | Physical member bundled |
-| `s` | Suspended |
-| `I` | Stand-alone member |
-
-For unbundled ports, check the physical link, negotiation modes and matching member settings. For a routed bundle, also check addressing with `show ip interface brief`.
+The resulting `Port-channel` interface can then be configured with Layer 3 settings such as an IP address.

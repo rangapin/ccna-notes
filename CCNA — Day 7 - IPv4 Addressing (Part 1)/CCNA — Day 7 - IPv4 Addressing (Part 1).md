@@ -1,50 +1,161 @@
-# Day 07 — IPv4 Addressing (Part 1)
+# CCNA — Day 7: IPv4 Addressing (Part 1)
 
-## IPv4 Addresses and Prefixes
+## IPv4 and the Network Layer
 
-An **IPv4 address** has **32 bits**, divided into four **octets**. Dotted decimal represents each octet as a number from **0 to 255**.
+The **Network layer (Layer 3)** provides connectivity between end hosts on different networks. It provides logical addressing with **IP addresses** and path selection between source and destination.
 
-A **prefix length** gives the number of leading network bits. The remaining bits identify the host. A **subnet mask** sets network bits to `1` and host bits to `0`.
+**Routers operate at Layer 3.**
 
-| Prefix | Network bits | Host bits | Subnet mask |
-| --- | ---: | ---: | --- |
-| `/8` | 8 | 24 | `255.0.0.0` |
-| `/16` | 16 | 16 | `255.255.0.0` |
-| `/24` | 24 | 8 | `255.255.255.0` |
+---
 
-In `192.168.1.254/24`, the first three octets identify the network and the last octet identifies the host. Routers forward packets between networks. Ethernet broadcasts stay within the local VLAN.
+## IPv4 Address Format
 
-## Binary Conversion
+An IPv4 address is **32 bits / 4 bytes** long. It is divided into four **octets**, each containing 8 bits.
 
 ```text
-Octet weights: 128  64  32  16   8   4   2   1
-Example bits:    1   0   0   0   1   1   1   1
+192.168.1.254
+
+192      168        1        254
+ |        |         |         |
+8 bits   8 bits    8 bits    8 bits
 ```
 
-- **Binary to decimal** — Add the weights under the `1` bits. Here, `128 + 8 + 4 + 2 + 1 = 143`.
-- **Decimal to binary** — Start at the largest weight. If it fits in the remainder, write `1` and subtract it. Otherwise, write `0`. For `221`, the weights that fit are `128 + 64 + 16 + 8 + 4 + 1`, giving `11011101`.
+Each octet can have a decimal value from **0 to 255**.
 
-## Historical IPv4 Classes
+---
 
-Classful addressing inferred the prefix from the first octet. Modern classless addressing uses the configured prefix.
+## Binary Values
 
-| Class | Leading bits | First octet | Default prefix or use |
-| --- | --- | --- | --- |
-| A | `0` | 0–127 | `/8` (ordinary first octets 1–126) |
-| B | `10` | 128–191 | `/16` |
-| C | `110` | 192–223 | `/24` |
-| D | `1110` | 224–239 | Multicast |
-| E | `1111` | 240–255 | Reserved class |
+The eight bit positions in an octet have these values:
 
-**Loopback** uses `127.0.0.0/8`. Pinging `127.0.0.1` tests the local IP stack.
+```text
+128   64   32   16   8   4   2   1
+```
 
-## Network and Broadcast Addresses
+To convert binary to decimal, add the values of the positions containing `1`.
 
-| Address in `192.168.1.0/24` | Value | Calculation |
-| --- | --- | --- |
-| Network | `192.168.1.0` | Host bits all `0` |
-| First usable | `192.168.1.1` | Network + 1 |
-| Last usable | `192.168.1.254` | Broadcast − 1 |
-| Broadcast | `192.168.1.255` | Host bits all `1` |
+```text
+10001111
 
-These host-range rules apply to ordinary IPv4 subnets. A local IPv4 broadcast uses Ethernet destination MAC `FFFF.FFFF.FFFF`.
+128 + 8 + 4 + 2 + 1 = 143
+```
+
+Another example:
+
+```text
+11101100
+
+128 + 64 + 32 + 8 + 4 = 236
+```
+
+---
+
+## Decimal to Binary
+
+To convert decimal to binary, work from the largest bit value to the smallest. If the value can be subtracted, write `1`; otherwise write `0`.
+
+```text
+221
+
+221 - 128 = 93   -> 1
+ 93 - 64  = 29   -> 1
+ 29 - 32         -> 0
+ 29 - 16  = 13   -> 1
+ 13 - 8   = 5    -> 1
+  5 - 4   = 1    -> 1
+  1 - 2          -> 0
+  1 - 1   = 0    -> 1
+
+221 = 11011101
+```
+
+The lowest and highest possible octet values are:
+
+```text
+00000000 = 0
+11111111 = 255
+```
+
+---
+
+## IPv4 Address Classes
+
+Classful IPv4 addressing divides addresses according to the first bits and first-octet value.
+
+| Class | First bits | First-octet range | Default prefix |
+| --- | --- | ---: | ---: |
+| **A** | `0xxxxxxx` | 0–127 | `/8` |
+| **B** | `10xxxxxx` | 128–191 | `/16` |
+| **C** | `110xxxxx` | 192–223 | `/24` |
+| **D** | `1110xxxx` | 224–239 | — |
+| **E** | `1111xxxx` | 240–255 | — |
+
+<br>
+**Class D** addresses are used for **multicast**. **Class E** is reserved for experimental purposes.
+
+The `127.0.0.0–127.255.255.255` range is reserved for **loopback addresses**, so the usable Class A first-octet range is normally considered to end at **126**.
+
+A loopback address tests the local device's network software stack without sending traffic to another device.
+
+---
+
+## Network and Host Portions
+
+The prefix length identifies how many bits are in the **network portion** of the address. The remaining bits form the **host portion**.
+
+```text
+Class A  /8   -> 8 network bits, 24 host bits
+Class B  /16  -> 16 network bits, 16 host bits
+Class C  /24  -> 24 network bits, 8 host bits
+```
+
+The same prefix lengths can be written as dotted-decimal subnet masks:
+
+| Prefix | Subnet mask |
+| ---: | --- |
+| `/8` | `255.0.0.0` |
+| `/16` | `255.255.0.0` |
+| `/24` | `255.255.255.0` |
+
+---
+
+## Network Address
+
+The **network address** identifies the network itself. It has all `0`s in the host portion and **cannot be assigned to a host**.
+
+For `192.168.1.0/24`:
+
+```text
+Network portion     Host portion
+192.168.1           00000000
+
+Network address = 192.168.1.0
+```
+
+The first usable host address is one above the network address:
+
+```text
+192.168.1.1
+```
+
+---
+
+## Broadcast Address
+
+The **broadcast address** is the final address in the network. It has all `1`s in the host portion and **cannot be assigned to a host**.
+
+For `192.168.1.0/24`:
+
+```text
+Host bits = 11111111 = 255
+
+Broadcast address = 192.168.1.255
+```
+
+The last usable host address is one below the broadcast address:
+
+```text
+192.168.1.254
+```
+
+A packet sent to the broadcast address is intended for all hosts on that network.
