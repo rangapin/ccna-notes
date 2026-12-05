@@ -1,12 +1,6 @@
 # CCNA 200-301 — Study Notes
 
-My own study notes for the CCNA 200-301 exam, written while working through
-**Jeremy's IT Lab — Master Cisco CCNA 200-301: Comprehensive All-in-One Course**.
-
-One folder per day, each holding the notes for that lesson. The course material
-itself (slides, Anki flashcards, transcripts) is kept locally and not published here.
-
-## Index
+My study notes for Jeremy's IT Lab CCNA 200-301 course, one file per lesson.
 
 | Day | Topic |
 |---|---|
@@ -73,3 +67,5 @@ itself (slides, Anki flashcards, transcripts) is kept locally and not published 
 | 61 | [REST APIs](CCNA%20%E2%80%94%20Day%2061%20-%20REST%20APIs/CCNA%20%E2%80%94%20Day%2061%20-%20REST%20APIs.md) |
 | 62 | [Software-Defined Networking](CCNA%20%E2%80%94%20Day%2062%20-%20Software-Defined%20Networking/CCNA%20%E2%80%94%20Day%2062%20-%20Software-Defined%20Networking.md) |
 | 63 | [Ansible, Puppet, Chef & Terraform](CCNA%20%E2%80%94%20Day%2063%20-%20Ansible%2C%20Puppet%2C%20Chef%20%26%20Terraform/CCNA%20%E2%80%94%20Day%2063%20-%20Ansible%2C%20Puppet%2C%20Chef%20%26%20Terraform.md) |
+
+Kudos to [@JeremysITLab](https://www.youtube.com/@JeremysITLab)
