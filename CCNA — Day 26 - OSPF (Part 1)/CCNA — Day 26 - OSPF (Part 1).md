@@ -63,7 +63,7 @@ A single-area OSPF deployment does **not** have to use Area 0.
 Enter OSPF configuration mode:
 
 ```text
-R1(config)# router ospf process-id
+R1(config)# router ospf PROCESS-ID
 ```
 
 The **process ID is locally significant**. Neighboring routers do not need to use the same process ID.
@@ -71,7 +71,7 @@ The **process ID is locally significant**. Neighboring routers do not need to us
 Enable OSPF on interfaces matching an address range:
 
 ```text
-R1(config-router)# network ip-address wildcard-mask area area-id
+R1(config-router)# network IP-ADDRESS WILDCARD-MASK area AREA-ID
 ```
 
 The `network` command does two things:
@@ -138,11 +138,11 @@ R1# clear ip ospf process
 Change OSPF's local administrative distance:
 
 ```text
-R1(config-router)# distance value
+R1(config-router)# distance AD
 ```
 
 Configure the maximum number of equal-cost paths used for ECMP:
 
 ```text
-R1(config-router)# maximum-paths number
+R1(config-router)# maximum-paths NUMBER
 ```

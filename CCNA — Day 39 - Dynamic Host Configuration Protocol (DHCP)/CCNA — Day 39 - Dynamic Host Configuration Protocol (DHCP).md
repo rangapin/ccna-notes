@@ -87,7 +87,7 @@ Broadcast Discover ---->|                       |
 Configure DHCP relay on the interface receiving client broadcasts:
 
 ```text
-R1(config-if)# ip helper-address ip-address
+R1(config-if)# ip helper-address IP-ADDRESS
 ```
 
 ---
@@ -97,49 +97,49 @@ R1(config-if)# ip helper-address ip-address
 Exclude addresses that should not be leased:
 
 ```text
-R1(config)# ip dhcp excluded-address low-address high-address
+R1(config)# ip dhcp excluded-address LOW-ADDRESS HIGH-ADDRESS
 ```
 
 Create a DHCP pool:
 
 ```text
-R1(config)# ip dhcp pool pool-name
+R1(config)# ip dhcp pool POOL-NAME
 ```
 
 Configure the client subnet:
 
 ```text
-R1(dhcp-config)# network ip-address subnet-mask
+R1(dhcp-config)# network IP-ADDRESS SUBNET-MASK
 ```
 
 or:
 
 ```text
-R1(dhcp-config)# network ip-address /prefix-length
+R1(dhcp-config)# network IP-ADDRESS /PREFIX-LENGTH
 ```
 
 Configure the DNS server:
 
 ```text
-R1(dhcp-config)# dns-server ip-address
+R1(dhcp-config)# dns-server IP-ADDRESS
 ```
 
 Configure the domain name:
 
 ```text
-R1(dhcp-config)# domain-name domain-name
+R1(dhcp-config)# domain-name DOMAIN-NAME
 ```
 
 Configure the default gateway:
 
 ```text
-R1(dhcp-config)# default-router ip-address
+R1(dhcp-config)# default-router IP-ADDRESS
 ```
 
 Configure the lease:
 
 ```text
-R1(dhcp-config)# lease days hours minutes
+R1(dhcp-config)# lease DAYS HOURS MINUTES
 ```
 
 or:

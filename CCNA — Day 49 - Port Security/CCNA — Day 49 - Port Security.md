@@ -43,7 +43,7 @@ SW1(config-if)# switchport port-security
 Manually configure a secure MAC address:
 
 ```text
-SW1(config-if)# switchport port-security mac-address mac-address
+SW1(config-if)# switchport port-security mac-address MAC-ADDRESS
 ```
 
 Enable **sticky** learning:
@@ -91,7 +91,7 @@ ErrDisable Recovery can automatically restore the interface:
 
 ```text
 SW1(config)# errdisable recovery cause psecure-violation
-SW1(config)# errdisable recovery interval seconds
+SW1(config)# errdisable recovery interval SECONDS
 ```
 
 The default recovery timer is **300 seconds / 5 minutes**, but errdisable recovery is **disabled by default** for all causes.
@@ -109,7 +109,7 @@ SW1# show errdisable recovery
 Configure the aging time:
 
 ```text
-SW1(config-if)# switchport port-security aging time minutes
+SW1(config-if)# switchport port-security aging time MINUTES
 ```
 
 Configure the aging method:
@@ -146,5 +146,5 @@ SW1# show port-security
 Show detailed information for one interface:
 
 ```text
-SW1# show port-security interface interface
+SW1# show port-security interface INTERFACE
 ```

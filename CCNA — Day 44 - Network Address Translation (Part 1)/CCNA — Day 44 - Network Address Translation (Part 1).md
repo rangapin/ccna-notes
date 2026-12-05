@@ -79,7 +79,7 @@ R1(config-if)# ip nat outside
 Configure a static source NAT mapping:
 
 ```text
-R1(config)# ip nat inside source static inside-local-ip inside-global-ip
+R1(config)# ip nat inside source static INSIDE-LOCAL-IP INSIDE-GLOBAL-IP
 ```
 
 Example:

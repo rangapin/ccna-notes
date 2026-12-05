@@ -48,7 +48,7 @@ View detailed IP configuration, including configured DNS servers:
 Query DNS:
 
 ```text
-> nslookup hostname
+> nslookup HOSTNAME
 ```
 
 The result shows the DNS server used and the IP address returned for the requested name.
@@ -56,7 +56,7 @@ The result shows the DNS server used and the IP address returned for the request
 Limit a Windows ping to a specific number of echo requests:
 
 ```text
-> ping hostname -n number
+> ping HOSTNAME -n NUMBER
 ```
 
 ---
@@ -104,13 +104,13 @@ R1(config)# ip dns server
 Create a static host-table entry:
 
 ```text
-R1(config)# ip host hostname ip-address
+R1(config)# ip host HOSTNAME IP-ADDRESS
 ```
 
 Configure the DNS server that the router should query:
 
 ```text
-R1(config)# ip name-server ip-address
+R1(config)# ip name-server IP-ADDRESS
 ```
 
 Enable DNS lookups:
@@ -124,7 +124,7 @@ DNS lookup is enabled by default.
 Configure the router's domain name:
 
 ```text
-R1(config)# ip domain name domain-name
+R1(config)# ip domain name DOMAIN-NAME
 ```
 
 View the local host table:

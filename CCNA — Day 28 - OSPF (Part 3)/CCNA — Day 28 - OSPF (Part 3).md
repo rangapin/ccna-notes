@@ -81,13 +81,13 @@ A serial link has a **DCE (Data Communications Equipment)** side and a **DTE (Da
 Configure the clock rate on the DCE side:
 
 ```text
-R1(config-if)# clock rate bits-per-second
+R1(config-if)# clock rate BITS-PER-SECOND
 ```
 
 Check whether an interface is DCE or DTE:
 
 ```text
-R1# show controllers interface-id
+R1# show controllers INTERFACE-ID
 ```
 
 Change the encapsulation to PPP:
@@ -101,10 +101,10 @@ R1(config-if)# encapsulation ppp
 ## Manually Configuring OSPF Network Type
 
 ```text
-R1(config-if)# ip ospf network type
+R1(config-if)# ip ospf network TYPE
 ```
 
-Examples of `type` include `broadcast`, `point-to-point`, and `non-broadcast`.
+Examples of `TYPE` include `broadcast`, `point-to-point`, and `non-broadcast`.
 
 The default Hello and Dead timers on OSPF non-broadcast networks are:
 
@@ -146,7 +146,7 @@ R1(config-if)# ip ospf authentication
 Configure the authentication password:
 
 ```text
-R1(config-if)# ip ospf authentication-key password
+R1(config-if)# ip ospf authentication-key PASSWORD
 ```
 
 ---

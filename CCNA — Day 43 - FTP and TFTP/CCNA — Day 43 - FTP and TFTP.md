@@ -138,7 +138,7 @@ R1# show version
 The general IOS copy syntax is:
 
 ```text
-copy source destination
+copy SOURCE DESTINATION
 ```
 
 Copy a file from a TFTP server to flash:
@@ -156,7 +156,7 @@ IOS then prompts for the server address, source filename, and destination filena
 After the new IOS image is copied to flash, specify which image should be used at the next boot:
 
 ```text
-R1(config)# boot system flash:filename
+R1(config)# boot system flash:FILENAME
 ```
 
 Save the configuration before reloading so the boot setting is retained:
@@ -175,7 +175,7 @@ R1# show version
 An old IOS image can be removed when it is no longer required:
 
 ```text
-R1# delete flash:filename
+R1# delete flash:FILENAME
 ```
 
 If no `boot system` command is configured, the router uses the first IOS file it finds in flash.
@@ -187,8 +187,8 @@ If no `boot system` command is configured, the router uses the first IOS file it
 Configure the credentials the device will use to authenticate to the FTP server:
 
 ```text
-R1(config)# ip ftp username username
-R1(config)# ip ftp password password
+R1(config)# ip ftp username USERNAME
+R1(config)# ip ftp password PASSWORD
 ```
 
 Copy the file to flash:

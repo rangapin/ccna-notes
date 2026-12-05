@@ -43,7 +43,7 @@ SW1# show etherchannel load-balance
 Configure the method:
 
 ```text
-SW1(config)# port-channel load-balance method
+SW1(config)# port-channel load-balance METHOD
 ```
 
 ---
@@ -95,7 +95,7 @@ on + on → EtherChannel
 Add interfaces to an EtherChannel:
 
 ```text
-SW1(config-if)# channel-group number mode mode
+SW1(config-if)# channel-group NUMBER mode MODE
 ```
 
 Examples:

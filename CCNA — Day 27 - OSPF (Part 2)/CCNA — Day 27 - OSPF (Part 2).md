@@ -23,7 +23,7 @@ With the default reference bandwidth, FastEthernet and all faster interfaces rec
 Configure the reference bandwidth in Mbps:
 
 ```text
-R1(config-router)# auto-cost reference-bandwidth megabits-per-second
+R1(config-router)# auto-cost reference-bandwidth MEGABITS-PER-SECOND
 ```
 
 Use the same reference bandwidth on all OSPF routers.
@@ -35,13 +35,13 @@ Use the same reference bandwidth on all OSPF routers.
 Configure the OSPF cost directly:
 
 ```text
-R1(config-if)# ip ospf cost cost
+R1(config-if)# ip ospf cost COST
 ```
 
 Alternatively, change the interface bandwidth value used by routing protocols:
 
 ```text
-R1(config-if)# bandwidth kilobits-per-second
+R1(config-if)# bandwidth KILOBITS-PER-SECOND
 ```
 
 The `bandwidth` command does **not** change the physical operating speed of the interface. The `speed` command changes the actual interface speed.
@@ -132,7 +132,7 @@ The routers have a full OSPF adjacency and synchronized LSDBs.
 OSPF can be enabled without a router-level `network` command:
 
 ```text
-R1(config-if)# ip ospf process-id area area-id
+R1(config-if)# ip ospf PROCESS-ID area AREA-ID
 ```
 
 Make all OSPF interfaces passive by default:

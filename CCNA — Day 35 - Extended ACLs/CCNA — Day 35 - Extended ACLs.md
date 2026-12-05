@@ -7,7 +7,7 @@ ACL entries have **sequence numbers**. Named ACL configuration mode allows indiv
 Delete one ACE:
 
 ```text
-R1(config-std-nacl)# no sequence-number
+R1(config-std-nacl)# no SEQUENCE-NUMBER
 ```
 
 Individual entries cannot be removed from a numbered ACL using the old global `access-list` syntax. Removing the numbered ACL from global configuration deletes the entire ACL.
@@ -15,7 +15,7 @@ Individual entries cannot be removed from a numbered ACL using the old global `a
 Resequence an ACL:
 
 ```text
-R1(config)# ip access-list resequence acl-id starting-seq-num increment
+R1(config)# ip access-list resequence ACL-ID STARTING-SEQ-NUM INCREMENT
 ```
 
 Example:
@@ -54,7 +54,7 @@ Extended numbered ACL ranges are:
 Enter named or numbered extended ACL configuration mode:
 
 ```text
-R1(config)# ip access-list extended { name | number }
+R1(config)# ip access-list extended { NAME | NUMBER }
 ```
 
 ---
@@ -113,11 +113,11 @@ When the selected protocol is TCP or UDP, source and destination port conditions
 
 | Operator | Meaning |
 | --- | --- |
-| `eq number` | Equal to one port |
+| `eq NUMBER` | Equal to one port |
 | `gt number` | Greater than the port |
 | `lt number` | Less than the port |
-| `neq number` | Any port except this port |
-| `range low high` | Inclusive range of ports |
+| `neq NUMBER` | Any port except this port |
+| `range LOW HIGH` | Inclusive range of ports |
 
 Example — block HTTPS from `192.168.1.0/24` to one server:
 
@@ -142,7 +142,7 @@ Full syntax can include ports on both sides:
 A numbered extended ACE can be created directly from global configuration mode:
 
 ```text
-R1(config)# access-list number { permit | deny } protocol source destination
+R1(config)# access-list NUMBER { permit | deny } PROTOCOL SOURCE DESTINATION
 ```
 
 Source and destination can use `host`, `any`, or an address with a wildcard mask.
@@ -154,7 +154,7 @@ Source and destination can use `host`, `any`, or an address with a wildcard mask
 Apply an ACL to an interface:
 
 ```text
-R1(config-if)# ip access-group acl { in | out }
+R1(config-if)# ip access-group ACL { in | out }
 ```
 
 Display ACL information:
@@ -166,5 +166,5 @@ R1# show ip access-lists
 View which ACLs are applied to an interface:
 
 ```text
-R1# show ip interface interface-id
+R1# show ip interface INTERFACE-ID
 ```

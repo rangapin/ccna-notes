@@ -78,7 +78,7 @@ R1# show cdp neighbors detail
 Shows detailed information about all CDP neighbors.
 
 ```text
-R1# show cdp entry hostname
+R1# show cdp entry HOSTNAME
 ```
 
 Shows detailed information for one neighbor.
@@ -104,13 +104,13 @@ R1(config-if)# no cdp enable
 Configure the advertisement interval:
 
 ```text
-R1(config)# cdp timer seconds
+R1(config)# cdp timer SECONDS
 ```
 
 Configure the holdtime:
 
 ```text
-R1(config)# cdp holdtime seconds
+R1(config)# cdp holdtime SECONDS
 ```
 
 Enable CDPv2:
@@ -164,9 +164,9 @@ R1(config-if)# lldp receive
 Configure LLDP timers:
 
 ```text
-R1(config)# lldp timer seconds
-R1(config)# lldp holdtime seconds
-R1(config)# lldp reinit seconds
+R1(config)# lldp timer SECONDS
+R1(config)# lldp holdtime SECONDS
+R1(config)# lldp reinit SECONDS
 ```
 
 ---
@@ -179,7 +179,7 @@ R1# show lldp traffic
 R1# show lldp interface
 R1# show lldp neighbors
 R1# show lldp neighbors detail
-R1# show lldp entry hostname
+R1# show lldp entry HOSTNAME
 ```
 
 These commands provide the LLDP equivalents of the CDP verification commands.

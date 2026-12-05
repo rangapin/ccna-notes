@@ -29,7 +29,7 @@ R1(config-router)# no auto-summary
 Enable RIP on interfaces belonging to the specified network:
 
 ```text
-R1(config-router)# network ip-address
+R1(config-router)# network IP-ADDRESS
 ```
 
 The RIP `network` command is classful: the configured address identifies a classful network, and RIP is enabled on matching interfaces.
@@ -37,7 +37,7 @@ The RIP `network` command is classful: the configured address identifies a class
 Prevent an interface from sending RIP advertisements while still advertising its connected network:
 
 ```text
-R1(config-router)# passive-interface interface-id
+R1(config-router)# passive-interface INTERFACE-ID
 ```
 
 Advertise a default route:
@@ -49,13 +49,13 @@ R1(config-router)# default-information originate
 Change RIP's administrative distance:
 
 ```text
-R1(config-router)# distance value
+R1(config-router)# distance AD
 ```
 
 Change the maximum number of equal-cost paths:
 
 ```text
-R1(config-router)# maximum-paths number
+R1(config-router)# maximum-paths NUMBER
 ```
 
 View routing-protocol information:
@@ -94,7 +94,7 @@ K5 = 0
 Enter EIGRP configuration mode:
 
 ```text
-R1(config)# router eigrp as-number
+R1(config)# router eigrp AS-NUMBER
 ```
 
 Disable automatic summarization:
@@ -106,19 +106,19 @@ R1(config-router)# no auto-summary
 Enable EIGRP on matching interfaces:
 
 ```text
-R1(config-router)# network ip-address [wildcard-mask]
+R1(config-router)# network IP-ADDRESS [WILDCARD-MASK]
 ```
 
 Prevent an interface from sending EIGRP messages:
 
 ```text
-R1(config-router)# passive-interface interface-id
+R1(config-router)# passive-interface INTERFACE-ID
 ```
 
 Manually configure the router ID:
 
 ```text
-R1(config-router)# eigrp router-id a.b.c.d
+R1(config-router)# eigrp router-id A.B.C.D
 ```
 
 EIGRP router-ID selection follows this order:

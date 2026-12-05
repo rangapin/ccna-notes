@@ -132,7 +132,7 @@ A **floating static route** is a static route configured with a higher AD than t
 Configure a static route with an explicit AD:
 
 ```text
-R1(config)# ip route destination mask next-hop AD
+R1(config)# ip route DESTINATION MASK NEXT-HOP AD
 ```
 
 Example:

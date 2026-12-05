@@ -148,7 +148,7 @@ R1(config)# ipv6 unicast-routing
 Configure an IPv6 address on an interface:
 
 ```text
-R1(config-if)# ipv6 address address/prefix-length
+R1(config-if)# ipv6 address ADDRESS/PREFIX-LENGTH
 ```
 
 Example:

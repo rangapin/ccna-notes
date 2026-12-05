@@ -39,7 +39,7 @@ Check sender IP + sender MAC
 Enable DAI for a VLAN:
 
 ```text
-SW1(config)# ip arp inspection vlan vlan-number
+SW1(config)# ip arp inspection vlan VLAN-NUMBER
 ```
 
 Configure an interface as trusted:
@@ -59,7 +59,7 @@ DAI rate limiting is enabled on **untrusted ports by default** at **15 ARP packe
 Configure a rate limit:
 
 ```text
-SW1(config-if)# ip arp inspection limit rate packets [burst interval seconds]
+SW1(config-if)# ip arp inspection limit rate PACKETS [burst interval SECONDS]
 ```
 
 If the limit is exceeded, the interface can become err-disabled.
@@ -93,19 +93,19 @@ Hosts using static IP addresses do not appear in the DHCP snooping binding table
 Create an ARP ACL:
 
 ```text
-SW1(config)# arp access-list name
+SW1(config)# arp access-list NAME
 ```
 
 Permit a specific IP/MAC mapping:
 
 ```text
-SW1(config-arp-nacl)# permit ip host ip-address mac host mac-address
+SW1(config-arp-nacl)# permit ip host IP-ADDRESS mac host MAC-ADDRESS
 ```
 
 Apply the ARP ACL to a VLAN:
 
 ```text
-SW1(config)# ip arp inspection filter arp-acl-name vlan vlan-number
+SW1(config)# ip arp inspection filter ARP-ACL-NAME vlan VLAN-NUMBER
 ```
 
 ---

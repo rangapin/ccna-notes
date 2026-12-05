@@ -40,13 +40,13 @@ The hardware calendar is the default source for the software clock, but hardware
 Set the software clock:
 
 ```text
-R1# clock set hh:mm:ss day month year
+R1# clock set HH:MM:SS DAY MONTH YEAR
 ```
 
 Set the hardware calendar:
 
 ```text
-R1# calendar set hh:mm:ss day month year
+R1# calendar set HH:MM:SS DAY MONTH YEAR
 ```
 
 Copy the hardware-calendar time to the software clock:
@@ -68,7 +68,7 @@ R1# clock update-calendar
 Configure the local time zone:
 
 ```text
-R1(config)# clock timezone name hours-offset [minutes-offset]
+R1(config)# clock timezone NAME HOURS-OFFSET [MINUTES-OFFSET]
 ```
 
 The configured time zone changes how the local clock is displayed. **NTP itself uses UTC**.
@@ -76,7 +76,7 @@ The configured time zone changes how the local clock is displayed. **NTP itself 
 Configure recurring daylight saving / summer time:
 
 ```text
-R1(config)# clock summer-time name recurring start end [offset]
+R1(config)# clock summer-time NAME recurring START END [OFFSET]
 ```
 
 The start and end parameters identify the week, weekday, month, and time at which the adjustment occurs.
@@ -119,13 +119,13 @@ Lower stratum values are preferred. Values above **15** are considered unreliabl
 Configure an NTP server:
 
 ```text
-R1(config)# ntp server ip-address
+R1(config)# ntp server IP-ADDRESS
 ```
 
 Mark one server as preferred:
 
 ```text
-R1(config)# ntp server ip-address prefer
+R1(config)# ntp server IP-ADDRESS prefer
 ```
 
 View configured NTP associations:
@@ -143,7 +143,7 @@ R1# show ntp status
 Choose the source interface for NTP packets:
 
 ```text
-R1(config)# ntp source interface
+R1(config)# ntp source INTERFACE
 ```
 
 Update the hardware calendar from NTP:
@@ -159,7 +159,7 @@ R1(config)# ntp update-calendar
 Make the device act as an NTP server:
 
 ```text
-R1(config)# ntp master [stratum]
+R1(config)# ntp master [STRATUM]
 ```
 
 The default stratum configured by `ntp master` is **8**.
@@ -171,7 +171,7 @@ The default stratum configured by `ntp master` is **8**.
 Two NTP servers can peer with each other so that either device can synchronize to the other when appropriate.
 
 ```text
-R1(config)# ntp peer ip-address
+R1(config)# ntp peer IP-ADDRESS
 ```
 
 This is called **symmetric active mode**.
@@ -189,17 +189,17 @@ R1(config)# ntp authenticate
 Create an authentication key:
 
 ```text
-R1(config)# ntp authentication-key key-number md5 key
+R1(config)# ntp authentication-key KEY-NUMBER md5 KEY
 ```
 
 Mark the key as trusted:
 
 ```text
-R1(config)# ntp trusted-key key-number
+R1(config)# ntp trusted-key KEY-NUMBER
 ```
 
 Specify the key when configuring the server:
 
 ```text
-R1(config)# ntp server ip-address key key-number
+R1(config)# ntp server IP-ADDRESS key KEY-NUMBER
 ```
