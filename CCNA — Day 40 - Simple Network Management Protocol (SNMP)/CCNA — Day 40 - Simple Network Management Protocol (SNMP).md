@@ -6,23 +6,16 @@
 
 SNMP allows network devices to be monitored and managed from a central system.
 
-There are two main device roles:
-
-- **Managed device** — a router, switch, server, or other monitored device
-- **NMS (Network Management Station)** — the system used to monitor and manage the devices
-
-The **SNMP manager** runs on the NMS. An **SNMP agent** runs on each managed device.
+| System | Software | Role |
+| --- | --- | --- |
+| NMS (Network Management Station) | SNMP manager | Monitors and manages devices |
+| Managed device | SNMP agent | Runs on the monitored router, switch or server |
 
 ```text
-                NMS
-          SNMP Manager
-          /     |      \
-         /      |       \
-      Agent   Agent    Agent
-      Router  Switch   Server
+Manager ── read or write request ──→ Agent
+Manager ←──────── response ───────── Agent
+Manager ←──── event notification ─── Agent
 ```
-
----
 
 ## MIBs and OIDs
 
@@ -30,9 +23,9 @@ A **MIB (Management Information Base)** is the structure containing the variable
 
 Each variable is identified by an **OID (Object ID)**.
 
-OIDs form a hierarchy. For example, the system name is represented by a position in the SNMP OID tree rather than by a simple flat variable name.
+OIDs form a hierarchy.
 
----
+For example, the system name is represented by a position in the SNMP OID tree rather than by a simple flat variable name.
 
 ## SNMP Versions
 
@@ -42,36 +35,19 @@ OIDs form a hierarchy. For example, the system name is represented by a position
 | **SNMPv2c** | Commonly used v2 version; adds improved operations such as GetBulk; community-string security |
 | **SNMPv3** | Most secure; supports stronger authentication and encryption features |
 
----
+## Read, write and response messages
 
-## SNMP Message Classes
-
-| Class | Messages | Direction / purpose |
+| Message | Direction | Purpose |
 | --- | --- | --- |
-| **Read** | Get, GetNext, GetBulk | Manager retrieves information from agent |
-| **Write** | Set | Manager changes a value on agent |
-| **Notification** | Trap, Inform | Agent reports an event to manager |
-| **Response** | Response | Agent responds to manager requests |
+| **Get** | Manager → Agent | Read specific OIDs |
+| **GetNext** | Manager → Agent | Find the next variable in the MIB |
+| **GetBulk** | Manager → Agent | Retrieve many values efficiently (SNMPv2c and later) |
+| **Set** | Manager → Agent | Change one or more managed values |
+| **Response** | Agent → Manager | Reply to the request |
 
----
+**Read-only** access allows monitoring.
 
-## Read Messages
-
-**Get** requests the value of one or more specific OIDs.
-
-**GetNext** requests the next variable in the MIB and can be used to discover available variables.
-
-**GetBulk** is a more efficient method of retrieving multiple values and is available in later SNMP versions such as SNMPv2c.
-
----
-
-## Write Messages
-
-A **Set** message asks the agent to change the value of one or more managed variables.
-
-Because Set can modify device information, read-write SNMP access is more powerful than read-only access.
-
----
+**Read-write** access also allows changes through Set.
 
 ## Notification Messages
 
@@ -86,8 +62,6 @@ Inform:  Agent --------> Manager
          Agent <-------- acknowledgement
 ```
 
----
-
 ## SNMP Ports
 
 | Device / function | UDP port |
@@ -95,42 +69,25 @@ Inform:  Agent --------> Manager
 | SNMP agent | **161** |
 | SNMP manager receiving notifications | **162** |
 
----
-
 ## Basic SNMPv2c Configuration
 
-Configure device contact information:
+Set the device’s contact and location:
 
 ```text
 R1(config)# snmp-server contact CONTACT-INFO
-```
-
-Configure location information:
-
-```text
 R1(config)# snmp-server location LOCATION
 ```
 
-Configure a read-only community string:
+Choose the access level for the community string:
 
-```text
-R1(config)# snmp-server community PASSWORD ro
-```
+| Global configuration command | Access |
+| --- | --- |
+| `snmp-server community PASSWORD ro` | Read-only |
+| `snmp-server community PASSWORD rw` | Read-write |
 
-Configure a read-write community string:
-
-```text
-R1(config)# snmp-server community PASSWORD rw
-```
-
-Configure the NMS that should receive notifications:
+Set the notification destination, then select which traps to send:
 
 ```text
 R1(config)# snmp-server host IP-ADDRESS version 2c COMMUNITY-STRING
-```
-
-Enable the desired trap types:
-
-```text
 R1(config)# snmp-server enable traps TRAP-TYPES
 ```
