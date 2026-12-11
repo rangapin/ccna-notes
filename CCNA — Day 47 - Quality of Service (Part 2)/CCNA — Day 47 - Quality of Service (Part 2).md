@@ -2,22 +2,26 @@
 
 ## Classification and Marking
 
-**Classification** organizes packets into traffic classes so QoS can apply different treatment to different kinds of traffic.
+**Classification** answers “What kind of traffic is this?”
 
-Traffic can be classified in several ways, including:
+**Marking** answers “How will the next device recognise it?”
 
-- ACL matches
-- **NBAR (Network Based Application Recognition)**, which can inspect traffic up to Layer 7
-- Layer 2 **PCP / CoS** markings
-- Layer 3 **DSCP** markings
+A device can classify traffic using an ACL, an existing marking or **NBAR (Network Based Application Recognition)**, which can inspect traffic up to Layer 7.
 
-**Marking** means setting a QoS field so downstream devices can identify the traffic class.
+Marking sets a field in the frame or packet.
 
----
+| Marking | Location | Size | Example for voice |
+| --- | --- | ---: | --- |
+| PCP / CoS | Layer 2: 802.1Q tag | 3 bits | PCP 5 |
+| DSCP | Layer 3: IP header | 6 bits | EF (46) |
+
+The same voice traffic can carry **both markings** because they occupy different fields.
 
 ## PCP / CoS
 
-The **PCP (Priority Code Point)** field is a 3-bit field in the **802.1Q tag**. It is also called **CoS (Class of Service)** and is defined by **IEEE 802.1p**.
+The **PCP (Priority Code Point)** field is a 3-bit field in the **802.1Q tag**.
+
+It is also called **CoS (Class of Service)** and is defined by **IEEE 802.1p**.
 
 Because PCP is part of the 802.1Q tag, it can only be used where frames are tagged, such as trunk links and access links carrying a voice VLAN.
 
@@ -32,18 +36,17 @@ Because PCP is part of the 802.1Q tag, it can only be used where frames are tagg
 | 6 | Internetwork control |
 | 7 | Network control |
 
-<br>
 IP phones mark call-signaling traffic as **PCP 3** and actual voice traffic as **PCP 5**.
 
 **Best-effort** delivery provides no guarantee that traffic will be delivered or meet a particular QoS target.
-
----
 
 ## IP Precedence and DSCP
 
 The IPv4 **ToS (Type of Service) byte** is used for Layer 3 QoS markings.
 
-The older design used a 3-bit **IPP (IP Precedence)** field, giving 8 values. The modern design uses:
+The older design used a 3-bit **IPP (IP Precedence)** field, giving 8 values.
+
+The modern design uses:
 
 ```text
 ToS byte
@@ -51,53 +54,47 @@ ToS byte
 |------ DSCP: 6 bits ------|-- ECN: 2 bits --|
 ```
 
-<br>
-**DSCP** stands for **Differentiated Services Code Point**. Six bits provide **64 possible values**, from 0 to 63.
+**DSCP** stands for **Differentiated Services Code Point**.
 
-Important standard DSCP groups are:
+Six bits provide **64 possible values**, from 0 to 63.
 
-- **DF** — Default Forwarding
-- **EF** — Expedited Forwarding
-- **AF** — Assured Forwarding
-- **CS** — Class Selector
+## Choose a DSCP marking
 
----
-
-## DF and EF
-
-**DF (Default Forwarding)** is used for best-effort traffic:
-
-```text
-DF = DSCP 0
-```
-
-**EF (Expedited Forwarding)** is intended for traffic requiring low loss, low latency, and low jitter, typically voice:
-
-```text
-EF = DSCP 46
-```
-
----
+| Group | Meaning | Purpose |
+| --- | --- | --- |
+| **DF** | Default Forwarding | Best effort, DSCP **0** |
+| **EF** | Expedited Forwarding | Low loss, delay and jitter for traffic such as voice, DSCP **46** |
+| **AF** | Assured Forwarding | Separate traffic class from drop precedence |
+| **CS** | Class Selector | Preserve compatibility with IP Precedence |
 
 ## Assured Forwarding
 
-**AF (Assured Forwarding)** defines four traffic classes. Within each class are three drop-precedence levels.
+Read **AFxy** as two separate decisions.
 
-```text
-AFxy
+**x = traffic class** (1–4).
 
-x = traffic class
-    higher class -> higher priority
+The notes use higher classes for higher priority.
 
-y = drop precedence
-    higher value -> more likely to be dropped during congestion
-```
+**y = drop precedence** (1–3).
 
-Convert an AF marking to its decimal DSCP value with:
+Within the same class, a higher value means a greater chance of being dropped during congestion.
 
-```text
-DSCP = 8x + 2y
-```
+### Compare the digits
+
+| Compare | Same | Different |
+| --- | --- | --- |
+| AF31 vs AF33 | Class 3 | AF33 is more likely to be dropped |
+| AF33 vs AF43 | Drop precedence 3 | Class 3 vs class 4 |
+
+**Policy clarification:** the device’s QoS policy determines how classes are served.
+
+A larger DSCP number alone doesn’t guarantee earlier transmission.
+
+### Convert AF to decimal
+
+**DSCP = 8x + 2y**
+
+For **AF33**, calculate (8 × 3) + (2 × 3) = **30**.
 
 | | Drop 1 | Drop 2 | Drop 3 |
 | --- | ---: | ---: | ---: |
@@ -106,11 +103,11 @@ DSCP = 8x + 2y
 | **AF2x** | AF21 = 18 | AF22 = 20 | AF23 = 22 |
 | **AF1x** | AF11 = 10 | AF12 = 12 | AF13 = 14 |
 
----
-
 ## Class Selector
 
-**CS (Class Selector)** provides backward compatibility with IP Precedence. The additional DSCP bits are set to 0, preserving the original three IPP bits.
+**CS (Class Selector)** provides backward compatibility with IP Precedence.
+
+The additional DSCP bits are set to 0, preserving the original three IPP bits.
 
 | CS value | DSCP decimal |
 | --- | ---: |
@@ -122,8 +119,6 @@ DSCP = 8x + 2y
 | CS5 | 40 |
 | CS6 | 48 |
 | CS7 | 56 |
-
----
 
 ## Common DSCP Recommendations
 
@@ -137,8 +132,6 @@ DSCP = 8x + 2y
 | High-priority data | **AF2x** |
 | Best effort | **DF** |
 
----
-
 ## Trust Boundaries
 
 A **trust boundary** defines where the network begins trusting received QoS markings.
@@ -146,41 +139,35 @@ A **trust boundary** defines where the network begins trusting received QoS mark
 - trusted markings are forwarded without being changed
 - untrusted markings are rewritten according to policy
 
-When an IP phone is connected to a switchport, the trust boundary can be moved to the phone. The phone's voice markings can be trusted while improperly marked traffic from the attached PC can be rewritten.
+When an IP phone is connected to a switchport, the trust boundary can be moved to the phone.
 
----
+The phone's voice markings can be trusted while improperly marked traffic from the attached PC can be rewritten.
 
 ## Queuing and Scheduling
 
-QoS commonly uses multiple output queues. Classification determines which queue a packet enters, and a **scheduler** decides which queue should transmit next.
+**Classification** decides which output queue receives a packet.
+
+**Scheduling** decides which queue transmits next.
 
 ```text
-Ingress traffic
-      |
-classification
-      |
-   queues
-      |
- scheduling
-      |
-transmission
+                  ┌─ Voice queue ───┐
+Classification ───┼─ Video queue ───┼─ Scheduler → Output link
+                  └─ Data queue ────┘
 ```
 
 **Weighted round-robin** services queues cyclically but gives more transmission opportunities to higher-priority queues.
 
 **CBWFQ (Class-Based Weighted Fair Queuing)** uses weighted round-robin while guaranteeing each queue a configured minimum percentage of interface bandwidth during congestion.
 
----
-
 ## Low Latency Queuing
 
 **LLQ (Low Latency Queuing)** designates one or more queues as **strict-priority queues**.
 
-If the strict-priority queue contains traffic, it is serviced before other queues. This helps minimize delay and jitter for traffic such as voice and video.
+If the strict-priority queue contains traffic, it is serviced before other queues.
+
+This helps minimize delay and jitter for traffic such as voice and video.
 
 A strict-priority queue can starve other traffic if it is allowed to consume all bandwidth, so policing can limit how much traffic enters or uses the priority queue.
-
----
 
 ## Shaping vs Policing
 
@@ -191,5 +178,6 @@ Both **shaping** and **policing** control traffic rate.
 | **Shaping** | Buffers excess traffic in a queue and sends it later |
 | **Policing** | Drops excess traffic, or can remark it depending on policy |
 
-<br>
-A configurable amount of short-term **burst traffic** can be allowed. This accommodates applications that send data in bursts rather than at a constant rate.
+A configurable amount of short-term **burst traffic** can be allowed.
+
+This accommodates applications that send data in bursts rather than at a constant rate.
