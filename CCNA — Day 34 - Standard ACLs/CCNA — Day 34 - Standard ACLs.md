@@ -1,6 +1,8 @@
 # CCNA — Day 34: Standard ACLs
 
-An **ACL (Access Control List)** is an ordered list of rules. Each rule is an **ACE (Access Control Entry)** that permits or denies matching traffic.
+An **ACL (Access Control List)** is an ordered list of rules.
+
+Each rule is an **ACE (Access Control Entry)** that permits or denies matching traffic.
 
 ## What an ACL matches vs how it’s identified
 
@@ -9,11 +11,15 @@ An **ACL (Access Control List)** is an ordered list of rules. Each rule is an **
 | What can it match? | **Standard:** source IPv4 address only. **Extended:** also destination, protocol and TCP/UDP ports. |
 | How is it identified? | **Numbered:** e.g. `10`. **Named:** e.g. `LAN_FILTER`. |
 
-Both types can be numbered or named. Standard ACL numbers are **1–99** and **1300–1999**.
+Both types can be numbered or named.
+
+Standard ACL numbers are **1–99** and **1300–1999**.
 
 ## How a packet is checked
 
-Read the entries from top to bottom. **First match wins.**
+Read the entries from top to bottom.
+
+**First match wins.**
 
 - **Match:** permit or deny the packet, then stop.
 - **No match:** skip this rule and check the next one.
@@ -21,7 +27,9 @@ Read the entries from top to bottom. **First match wins.**
 
 ## Matching source addresses
 
-In a wildcard mask, a **0 bit must match** and a **1 bit is ignored**. For a subnet, subtract its mask from `255.255.255.255` to get the wildcard mask.
+In a wildcard mask, a **0 bit must match** and a **1 bit is ignored**.
+
+For a subnet, subtract its mask from `255.255.255.255` to get the wildcard mask.
 
 | Source in the ACE | What must match |
 | --- | --- |
@@ -32,11 +40,15 @@ In a wildcard mask, a **0 bit must match** and a **1 bit is ignored**. For a sub
 
 ## Configure a standard ACL
 
-**Goal:** permit `192.168.1.50`, deny the rest of `192.168.1.0/24` and permit everyone else. Choose either method.
+**Goal:** permit `192.168.1.50`, deny the rest of `192.168.1.0/24` and permit everyone else.
+
+Choose either method.
 
 ### Numbered — global configuration mode
 
-Repeat the ACL number on each line. A `remark` is a comment, not a filtering rule.
+Repeat the ACL number on each line.
+
+A `remark` is a comment, not a filtering rule.
 
 ```text
 R1(config)# access-list 10 remark Allow admin PC before blocking LAN
@@ -62,7 +74,9 @@ Entry syntax: `[entry-number] {deny | permit} source`
 - `[entry-number]` is optional. IOS assigns a sequence number if omitted.
 - `{deny | permit}` means choose one action. Use a host, network with wildcard mask, or `any` as the source.
 
-**ACL number vs entry number:** `ip access-list standard 10` opens ACL 10 for editing. Inside ACL mode, `10 permit host 192.168.1.50` identifies rule 10, not ACL 10.
+**ACL number vs entry number:** `ip access-list standard 10` opens ACL 10 for editing.
+
+Inside ACL mode, `10 permit host 192.168.1.50` identifies rule 10, not ACL 10.
 
 | Source IP | First matching entry | Result |
 | --- | --- | --- |
@@ -72,16 +86,24 @@ Entry syntax: `[entry-number] {deny | permit} source`
 
 ## Apply the ACL
 
-Creating the list doesn’t filter interface traffic. Use `ip access-group` to apply it.
+Creating the list doesn’t filter interface traffic.
+
+Use `ip access-group` to apply it.
 
 ```text
 LAN A → G0/0 [ R1 ] G0/1 → LAN B
           in          out
 ```
 
-For traffic from A to B, `in` checks packets entering G0/0 **before routing**. `out` checks packets leaving G0/1 **after routing**. Each interface supports one IPv4 ACL per direction.
+For traffic from A to B, `in` checks packets entering G0/0 **before routing**.
 
-Place a standard ACL **near the destination**. Filtering on the way out to LAN B avoids blocking the same sources from reaching other networks.
+`out` checks packets leaving G0/1 **after routing**.
+
+Each interface supports one IPv4 ACL per direction.
+
+Place a standard ACL **near the destination**.
+
+Filtering on the way out to LAN B avoids blocking the same sources from reaching other networks.
 
 ```text
 R1(config)# interface g0/1
