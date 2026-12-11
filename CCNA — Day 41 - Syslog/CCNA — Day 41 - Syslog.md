@@ -8,8 +8,6 @@ Logs are important for troubleshooting because they provide a record of events s
 
 Syslog servers listen on **UDP port 514**.
 
----
-
 ## Syslog Message Format
 
 A Cisco Syslog message can contain these fields:
@@ -27,15 +25,15 @@ seq:timestamp: %facility-severity-mnemonic:description
 | **Mnemonic** | Short code identifying the event |
 | **Description** | Detailed event information |
 
-Example structure:
+### Read a log entry
 
 ```text
 000123: *Mar 1 12:00:10.123: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
-                             |    |   |      |
-                          facility severity mnemonic description
 ```
 
----
+In **`%LINK-3-UPDOWN`**, the facility is `LINK`, the severity is `3` and the mnemonic is `UPDOWN`.
+
+The description tells you **G0/1 went down**.
 
 ## Syslog Severity Levels
 
@@ -59,87 +57,47 @@ Every Awesome Cisco Engineer Will Need Ice cream Daily
 0     1       2     3        4    5    6         7
 ```
 
-When a logging level is configured, messages at that severity **and all more severe levels** are included.
+A configured threshold includes that severity **and all lower numbers**.
 
----
+**Example:** level 4 includes 0–4, from Emergency through Warning.
 
-## Logging Destinations
+It excludes levels 5–7.
 
-By default, Syslog messages at severity levels **0 through 7** are sent to:
+## Logging destinations
 
-- the **console line**
-- the local **logging buffer** in RAM
+The lesson’s default setup sends levels **0–7** to the console and the local RAM buffer.
 
-Messages can also be sent to:
+| Destination | Global configuration command |
+| --- | --- |
+| Console | `logging console LEVEL` |
+| Local RAM buffer | `logging buffered [SIZE] LEVEL` |
+| Remote terminal (VTY) | `logging monitor LEVEL` |
+| External Syslog server | `logging trap LEVEL` |
 
-- VTY sessions through terminal monitoring
-- an external Syslog server
+Use `R1# show logging` to inspect stored messages.
 
----
+### View logs over SSH or Telnet
 
-## Console Logging
+`logging monitor LEVEL` sets the severity threshold for remote terminals.
 
-Configure the maximum severity sent to the console:
-
-```text
-R1(config)# logging console LEVEL
-```
-
----
-
-## Buffered Logging
-
-Configure the local logging buffer and severity:
-
-```text
-R1(config)# logging buffered [SIZE] LEVEL
-```
-
-View stored messages:
-
-```text
-R1# show logging
-```
-
----
-
-## VTY / Monitor Logging
-
-Configure the severity displayed on VTY lines:
-
-```text
-R1(config)# logging monitor LEVEL
-```
-
-When connected through Telnet or SSH, enable log display for the current session:
+Enable the display for the **current session** separately:
 
 ```text
 R1# terminal monitor
 ```
 
----
-
-## Remote Syslog Server
-
-Configure an external Syslog server:
-
-```text
-R1(config)# logging IP-ADDRESS
-```
-
-or:
+### Send logs to a server
 
 ```text
 R1(config)# logging host IP-ADDRESS
-```
-
-Set the severity sent to the external server:
-
-```text
 R1(config)# logging trap LEVEL
 ```
 
----
+The first command sets **where** to send messages.
+
+The second selects **which severities** to send.
+
+`logging IP-ADDRESS` is an alternative to `logging host IP-ADDRESS`.
 
 ## Logging Synchronous
 
@@ -150,8 +108,6 @@ Syslog messages can interrupt a command being typed on the console or VTY line.
 ```text
 R1(config-line)# logging synchronous
 ```
-
----
 
 ## Timestamps and Sequence Numbers
 
@@ -168,8 +124,6 @@ R1(config)# service sequence-numbers
 ```
 
 Accurate time from NTP makes Syslog timestamps useful across multiple devices.
-
----
 
 ## Syslog vs SNMP
 
