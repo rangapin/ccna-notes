@@ -2,11 +2,11 @@
 
 ## WANs
 
-**WAN** stands for **Wide Area Network**. A WAN extends over a large geographic area and is commonly used to connect geographically separate LANs.
+**WAN** stands for **Wide Area Network**.
+
+A WAN extends over a large geographic area and is commonly used to connect geographically separate LANs.
 
 Enterprise WAN connectivity can use dedicated connections, service-provider shared infrastructure, or the public Internet.
-
----
 
 ## Leased Lines
 
@@ -25,13 +25,13 @@ Traditional leased lines use serial connections with encapsulation such as **PPP
 
 Modern provider connections can also use Ethernet over fiber rather than traditional serial links.
 
----
-
 ## MPLS VPNs
 
 **MPLS** stands for **Multi Protocol Label Switching**.
 
-An MPLS provider network is shared infrastructure used by multiple customers. Customer traffic is kept logically separate through MPLS mechanisms.
+An MPLS provider network is shared infrastructure used by multiple customers.
+
+Customer traffic is kept logically separate through MPLS mechanisms.
 
 Three router roles are used:
 
@@ -41,35 +41,30 @@ Three router roles are used:
 | **PE** | Provider Edge |
 | **P** | Provider / core |
 
-The **CE router does not run MPLS**. MPLS is used within the service-provider network by PE and P routers.
+The **CE router does not run MPLS**.
 
-### Layer 3 MPLS VPN
+MPLS is used within the service-provider network by PE and P routers.
 
-In a Layer 3 MPLS VPN, CE and PE routers can form routing-protocol neighbor relationships and exchange routes.
+### Which routers exchange routes?
 
 ```text
-CE --- routing peering --- PE === MPLS === PE --- routing peering --- CE
+Site A          Provider network          Site B
+  CE ────── PE ────── P ────── PE ────── CE
 ```
 
-### Layer 2 MPLS VPN
-
-In a Layer 2 MPLS VPN, the provider network is transparent to the customer. CE routers can behave as if they are directly connected and can form routing peerings with each other.
-
----
+| VPN | Routing neighbours | What the customer sees |
+| --- | --- | --- |
+| Layer 3 MPLS VPN | **CE ↔ PE** | The customer router exchanges routes with the provider |
+| Layer 2 MPLS VPN | **CE ↔ CE** | The provider network behaves like a direct link between the customer routers |
 
 ## Internet Access Technologies
 
-### DSL
+A **modem (modulator-demodulator)** converts data into a form suitable for the access network.
 
-**DSL (Digital Subscriber Line)** provides Internet access over telephone lines.
-
-A **modem** — **modulator-demodulator** — converts data into a form suitable for transmission over the phone line.
-
-### Cable Internet
-
-Cable Internet uses **CATV (Cable Television)** infrastructure. A cable modem converts data into a form suitable for the CATV network.
-
----
+| Technology | Infrastructure |
+| --- | --- |
+| DSL (Digital Subscriber Line) | Telephone lines |
+| Cable Internet | CATV (Cable Television) network |
 
 ## Redundant Internet Connections
 
@@ -80,45 +75,30 @@ Cable Internet uses **CATV (Cable Television)** infrastructure. A cable modem co
 | **Multihomed** | 1 connection to each of 2 ISPs |
 | **Dual multihomed** | 2 connections to each of 2 ISPs |
 
----
-
 ## Internet VPNs
 
-Private WAN services provide traffic separation through dedicated links or provider mechanisms. The public Internet does not provide this security by default, so **VPNs (Virtual Private Networks)** can be used to secure communication.
+Private WAN services provide traffic separation through dedicated links or provider mechanisms.
 
-Two major forms are:
+The public Internet does not provide this security by default, so **VPNs (Virtual Private Networks)** can be used to secure communication.
 
-- **site-to-site VPNs**, typically using **IPsec**
-- **remote-access VPNs**, typically using **TLS**
+A **site-to-site VPN** connects networks.
 
----
+A **remote-access VPN** connects an individual device to a network.
 
 ## Site-to-Site VPNs
 
-A **site-to-site VPN** permanently connects two sites across the Internet. The VPN tunnel exists between the tunnel endpoints, such as the Internet-facing routers or firewalls.
+A **site-to-site VPN** permanently connects two sites across the Internet.
 
-With IPsec:
+The VPN tunnel exists between the tunnel endpoints, such as the Internet-facing routers or firewalls.
+
+### How the IPsec tunnel carries a packet
 
 ```text
-Original IP packet
-      |
-    encrypt
-      |
-VPN header + new IP header
-      |
-   Internet
-      |
-    decrypt
-      |
-Original IP packet
+Site A → Encrypt and add tunnel headers → Internet
+Internet → Decrypt and recover original packet → Site B
 ```
 
-<br>
-**IPsec** encrypts the original packet before sending it through the tunnel.
-
-Standard IPsec supports unicast traffic but does **not** support broadcast or multicast traffic directly.
-
----
+In this design, IPsec carries unicast traffic but doesn’t directly carry broadcast or multicast traffic.
 
 ## GRE over IPsec
 
@@ -126,25 +106,21 @@ Standard IPsec supports unicast traffic but does **not** support broadcast or mu
 
 **GRE over IPsec** combines GRE's flexibility with IPsec encryption.
 
----
-
 ## DMVPN
 
 **DMVPN (Dynamic Multipoint VPN)** is a Cisco-developed solution that allows routers to dynamically create a full mesh of IPsec tunnels without manually configuring every tunnel.
 
 Spoke routers can initially connect to a hub and then dynamically establish direct spoke-to-spoke tunnels when needed.
 
----
-
 ## Remote-Access VPNs
 
 A **remote-access VPN** provides secure, on-demand access for an individual end device such as a laptop or phone.
 
-Remote-access VPNs typically use **TLS (Transport Layer Security)**. TLS was formerly known as **SSL (Secure Sockets Layer)**.
+Remote-access VPNs typically use **TLS (Transport Layer Security)**.
+
+**Terminology clarification:** TLS succeeded SSL (Secure Sockets Layer).
 
 VPN client software establishes a secure tunnel to a company router or firewall so the remote device can access internal resources.
-
----
 
 ## Site-to-Site vs Remote Access
 
