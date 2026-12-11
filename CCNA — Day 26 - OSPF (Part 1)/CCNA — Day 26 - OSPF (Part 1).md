@@ -1,39 +1,38 @@
 # CCNA — Day 26: OSPF (Part 1)
 
-## OSPF
+**OSPF (Open Shortest Path First)** is a link-state Interior Gateway Protocol (IGP).
 
-**OSPF** stands for **Open Shortest Path First**. It is a **link-state IGP**.
+**OSPFv2** is normally used for IPv4.
 
-- **OSPFv2** is normally used for IPv4.
-- **OSPFv3** is used for IPv6.
+**OSPFv3** is used for IPv6.
 
-OSPF routers advertise information about their links using **LSAs (Link State Advertisements)**. LSAs are stored in the **LSDB (Link State Database)**.
+## From link information to a route
 
-Each router uses the LSDB to build a map of the network and runs the **Shortest Path First (SPF)** algorithm, also known as **Dijkstra's algorithm**, to calculate the best paths.
+| Term | What it does |
+| --- | --- |
+| **LSA** — Link State Advertisement | Describes link-state information that a router shares |
+| **LSDB** — Link State Database | Stores the LSAs for an area |
+| **SPF** — Shortest Path First | Calculates the best paths from that database |
 
-OSPF LSAs have a default aging timer of **30 minutes**.
+SPF is also known as **Dijkstra’s algorithm**.
 
----
-
-## LSA Flooding
-
-OSPF routers share LSAs with their OSPF neighbors. The LSAs are flooded throughout the area so routers in the same area develop matching LSDBs.
+### LSA flooding
 
 ```text
-Router learns link-state information
-              ↓
-          Creates LSA
-              ↓
-       Floods to neighbors
-              ↓
-Neighbors update their LSDBs
-              ↓
-        Run SPF algorithm
-              ↓
-        Best routes chosen
+Router creates an LSA
+        ↓
+Neighbours flood it throughout the area
+        ↓
+Routers update their LSDBs
+        ↓
+Each router runs SPF and selects its best paths
 ```
 
----
+Routers in the same area build matching link-state databases.
+
+Each router calculates paths from **its own position** in that map.
+
+**Timer clarification:** the standard 30-minute interval is for refreshing self-originated LSAs, not for expiring them.
 
 ## OSPF Areas
 
@@ -41,7 +40,9 @@ An **OSPF area** is a set of routers and links that share the same LSDB.
 
 Large OSPF networks can be divided into areas to reduce the amount of link-state information each router must process.
 
-**Area 0** is the **backbone area**. In a multi-area design, other areas connect to the backbone.
+**Area 0** is the **backbone area**.
+
+In a multi-area design, other areas connect to the backbone.
 
 | Router type | Meaning |
 | --- | --- |
@@ -50,54 +51,48 @@ Large OSPF networks can be divided into areas to reduce the amount of link-state
 | **ABR** | Area Border Router; has interfaces in multiple OSPF areas |
 | **ASBR** | Autonomous System Boundary Router; connects the OSPF domain to an external network |
 
-An ABR is recommended to connect to a maximum of **2 areas**.
+The lesson recommends connecting an ABR to **two areas**.
 
-An **intra-area route** reaches a destination inside the same OSPF area. An **interarea route** reaches a destination in another OSPF area.
+This is a design recommendation, not a protocol limit.
+
+An **intra-area route** reaches a destination inside the same OSPF area.
+
+An **interarea route** reaches a destination in another OSPF area.
 
 A single-area OSPF deployment does **not** have to use Area 0.
 
----
-
 ## Basic OSPF Configuration
 
-Enter OSPF configuration mode:
+**Process ID** identifies the OSPF process on the local router.
+
+Neighbouring routers do not need to use the same process ID.
 
 ```text
 R1(config)# router ospf PROCESS-ID
-```
-
-The **process ID is locally significant**. Neighboring routers do not need to use the same process ID.
-
-Enable OSPF on interfaces matching an address range:
-
-```text
 R1(config-router)# network IP-ADDRESS WILDCARD-MASK area AREA-ID
 ```
 
-The `network` command does two things:
-
-- enables OSPF on matching interfaces
-- places those interfaces in the specified OSPF area
-
-Example:
+The `network` command selects local interfaces and assigns them to an area.
 
 ```text
 R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
 ```
 
----
+Here, **10.0.12.0 0.0.0.3** selects interfaces in the /30 subnet.
+
+**area 0** places those interfaces in the backbone.
 
 ## Passive Interfaces
 
-A passive OSPF interface does not send OSPF messages or form neighbor relationships, but its connected network can still be advertised into OSPF.
+Use a passive interface on an end-host LAN where no OSPF neighbour is expected.
 
 ```text
 R1(config-router)# passive-interface g0/1
 ```
 
-This is useful on interfaces connected to end-host networks where no OSPF neighbor should exist.
+**What stops:** OSPF messages and neighbour formation on G0/1.
 
----
+**What continues:** the connected network can still be advertised through OSPF.
 
 ## Default Route Advertisement
 
@@ -107,11 +102,11 @@ Advertise an existing default route into OSPF:
 R1(config-router)# default-information originate
 ```
 
----
-
 ## OSPF Router ID
 
-The OSPF **router ID** is a 32-bit value written in dotted-decimal format. It identifies the OSPF router.
+The OSPF **router ID** is a 32-bit value written in dotted-decimal format.
+
+It identifies the OSPF router.
 
 Selection order:
 
@@ -130,8 +125,6 @@ If the OSPF process is already running, reset it for a newly selected router ID 
 ```text
 R1# clear ip ospf process
 ```
-
----
 
 ## Other OSPF Settings
 
