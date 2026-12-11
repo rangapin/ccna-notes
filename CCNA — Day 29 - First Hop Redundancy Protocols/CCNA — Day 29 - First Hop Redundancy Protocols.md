@@ -2,7 +2,9 @@
 
 ## The Default Gateway Problem
 
-Hosts normally use a single router IP address as their **default gateway**. If that router or its LAN interface fails, hosts can still communicate within the local subnet but lose access to remote networks.
+Hosts normally use a single router IP address as their **default gateway**.
+
+If that router or its LAN interface fails, hosts can still communicate within the local subnet but lose access to remote networks.
 
 **First Hop Redundancy Protocols (FHRPs)** allow multiple routers to provide one logical default gateway.
 
@@ -21,26 +23,30 @@ Hosts normally use a single router IP address as their **default gateway**. If t
                         Hosts
 ```
 
-<br>
 Hosts configure the **virtual IP address** as their default gateway rather than the physical address of either router.
-
----
 
 ## Virtual IP and Virtual MAC
 
-The participating routers exchange multicast **Hello** messages and elect the router that currently forwards traffic for the virtual gateway.
+In the active/standby example, the routers exchange multicast **Hello** messages and elect a forwarder.
 
-The active router answers ARP requests for the virtual IP using the **virtual MAC address**. Hosts therefore send default-gateway frames to the virtual MAC rather than to one router's physical MAC.
+| What the host needs | Address it uses |
+| --- | --- |
+| Default gateway | Virtual IP |
+| Destination MAC for a frame sent to the gateway | Virtual MAC returned by the active router’s ARP reply |
 
-If the active router fails, the standby router takes over the virtual IP and virtual MAC.
+If the active router fails, the standby takes over **both virtual addresses**.
 
----
+The host keeps the same default gateway.
 
 ## Gratuitous ARP During Failover
 
 When a backup router becomes active, switches may still associate the virtual MAC with the old router's switchport.
 
-The new active router sends **gratuitous ARP** replies using the virtual MAC as the source. Gratuitous ARP replies are sent without first receiving an ARP request and are broadcast to `FFFF.FFFF.FFFF`.
+The new active router broadcasts a **gratuitous ARP** reply without receiving a request first.
+
+It uses the **virtual MAC** as the source and `FFFF.FFFF.FFFF` as the destination.
+
+Switches learn the new port from the source MAC.
 
 ```text
 Old active router fails
@@ -54,15 +60,13 @@ Switches relearn the virtual MAC
 Traffic moves to the new active router
 ```
 
----
-
 ## Preemption
 
-FHRPs are **non-preemptive by default**. If the original active router returns after a failure, it does not automatically take back the active role.
+**Failover** happens when the active router fails and the standby takes over.
 
-**Preemption** allows a router with a better election value to reclaim the active role when it becomes available again.
+**Preemption** allows a better candidate to reclaim the active role when it returns.
 
----
+**Scope clarification:** the non-preemptive default described here applies to HSRP, not to every FHRP.
 
 ## HSRP, VRRP, and GLBP
 
@@ -73,15 +77,17 @@ FHRPs are **non-preemptive by default**. If the original active router returns a
 | **VRRP** | Master / Backup | `224.0.0.18` | `0000.5e00.01XX` | No |
 | **GLBP** | AVG / AVFs | `224.0.0.102` | `0007.b400.XXYY` | Yes |
 
-`XX` or `XXX` identifies the FHRP group. For GLBP, `XX` is the GLBP group and `YY` identifies the AVF.
+`XX` or `XXX` identifies the FHRP group.
 
----
+For GLBP, `XX` is the GLBP group and `YY` identifies the AVF.
 
 ## HSRP
 
 **HSRP** stands for **Hot Standby Router Protocol**.
 
-HSRP elects one **active** router and one **standby** router. HSRP version 2 adds IPv6 support and supports more groups than version 1.
+HSRP elects one **active** router and one **standby** router.
+
+HSRP version 2 adds IPv6 support and supports more groups than version 1.
 
 HSRP v1 and v2 are **not compatible** on the same group; participating routers must use the same version.
 
@@ -94,43 +100,30 @@ The default HSRP priority is **100**.
 
 Different routers can be active for different VLANs, allowing load balancing across multiple subnets even though each subnet has one active HSRP router.
 
----
-
 ## Basic HSRP Configuration
 
-Use HSRP version 2:
+Configure the participating interface on each router.
 
 ```text
 R1(config-if)# standby version 2
-```
-
-Configure the virtual IP address:
-
-```text
 R1(config-if)# standby GROUP-NUMBER ip VIRTUAL-IP
-```
-
-Configure HSRP priority:
-
-```text
 R1(config-if)# standby GROUP-NUMBER priority PRIORITY
-```
-
-Enable preemption:
-
-```text
 R1(config-if)# standby GROUP-NUMBER preempt
 ```
 
----
+**`priority`** influences which router wins the election.
+
+**`preempt`** allows the preferred router to take back the active role.
 
 ## VRRP
 
-**VRRP** stands for **Virtual Router Redundancy Protocol**. It is an open standard rather than a Cisco-proprietary protocol.
+**VRRP** stands for **Virtual Router Redundancy Protocol**.
 
-VRRP uses **master** and **backup** router roles. As with HSRP, different routers can act as master for different VLANs to distribute traffic across several routers.
+It is an open standard rather than a Cisco-proprietary protocol.
 
----
+VRRP uses **master** and **backup** router roles.
+
+As with HSRP, different routers can act as master for different VLANs to distribute traffic across several routers.
 
 ## GLBP
 
@@ -138,7 +131,11 @@ VRRP uses **master** and **backup** router roles. As with HSRP, different router
 
 Unlike HSRP and VRRP, GLBP can load balance among multiple routers **within the same subnet**.
 
-One **AVG (Active Virtual Gateway)** is elected. The AVG assigns up to **four AVFs (Active Virtual Forwarders)**. Each AVF acts as the default gateway for a portion of the hosts.
+One **AVG (Active Virtual Gateway)** is elected.
+
+The AVG assigns up to **four AVFs (Active Virtual Forwarders)**.
+
+Each AVF acts as the default gateway for a portion of the hosts.
 
 ```text
                  One virtual gateway
