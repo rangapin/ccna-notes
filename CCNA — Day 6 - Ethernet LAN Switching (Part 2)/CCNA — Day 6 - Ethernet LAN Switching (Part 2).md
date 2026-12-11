@@ -1,55 +1,29 @@
 # CCNA — Day 6: Ethernet LAN Switching (Part 2)
 
-## Ethernet Frame Size
+## Ethernet frame size
 
-The **Preamble** and **SFD** are usually not considered part of the Ethernet header.
+The **64-byte minimum** counts from the destination MAC through the Frame Check Sequence (FCS).
 
-```text
-Destination MAC   6 bytes
-Source MAC        6 bytes
-Type / Length     2 bytes
-FCS               4 bytes
-                 --------
-Header + trailer 18 bytes
-```
+The preamble and Start Frame Delimiter (SFD) aren’t included.
 
-The minimum Ethernet frame size is **64 bytes**, measured from the Destination MAC field through the FCS.
+| Part | Size |
+| --- | ---: |
+| Header: destination MAC + source MAC + Type/Length | 6 + 6 + 2 = 14 bytes |
+| Minimum payload including padding | 64 − 14 − 4 = **46 bytes** |
+| Trailer: FCS | 4 bytes |
 
-```text
-64-byte minimum frame
-- 18-byte header + trailer
-= 46-byte minimum payload
-```
+A 34-byte packet needs **12 bytes of padding** to reach the 46-byte minimum payload.
 
-<br>
-If the encapsulated packet is smaller than **46 bytes**, Ethernet adds **padding** until the payload reaches 46 bytes.
+## Resolve an IPv4 address to a MAC address
 
-```text
-34-byte packet + 12 bytes padding = 46-byte payload
-```
+**ARP (Address Resolution Protocol)** finds the Layer 2 MAC address for a known Layer 3 IPv4 address on the local network.
 
----
+ARP uses EtherType **0x0806**.
 
-## ARP
-
-**ARP** stands for **Address Resolution Protocol**.
-
-ARP is used to discover the **Layer 2 MAC address** associated with a known **Layer 3 IPv4 address** on the local network.
-
-ARP uses two messages:
-
-1. **ARP Request** — broadcast to all hosts on the local network
-2. **ARP Reply** — unicast back to the host that sent the request
-
-The Ethernet broadcast MAC address is:
-
-```text
-FFFF.FFFF.FFFF
-```
-
-An ARP packet uses EtherType **0x0806**.
-
----
+| Message | Delivery | Purpose |
+| --- | --- | --- |
+| ARP Request | Broadcast to `FFFF.FFFF.FFFF` | Who has this IPv4 address? |
+| ARP Reply | Unicast to the requester | Here is my MAC address. |
 
 ## ARP Request and Reply
 
@@ -63,80 +37,40 @@ MAC .9D00                                MAC .3900
 ARP Request:
 "Who has 192.168.1.3?"
 Destination MAC = FFFF.FFFF.FFFF
-------------------------------->
+---------------------------->
 
 ARP Reply:
 "192.168.1.3 is at MAC .3900"
 <-------------------------------
 ```
 
-<br>
-Because the ARP Request is a broadcast, switches flood it through the LAN. The ARP Reply is a unicast frame, so switches can forward it using their MAC address tables once the destination is known.
+Because the ARP Request is a broadcast, switches flood it through the LAN.
 
----
+The ARP Reply is a unicast frame, so switches can forward it using their MAC address tables once the destination is known.
 
-## ARP Table
+## ARP table vs MAC address table
 
-Devices store learned IP-to-MAC mappings in an **ARP table**.
+| Table | Mapping | Command |
+| --- | --- | --- |
+| ARP | Local IPv4 address → MAC address | Cisco: `show arp` · Windows, macOS or Linux with arp installed: `arp -a` |
+| Switch MAC address table | MAC address → switch interface | `show mac address-table` |
 
-On Windows, macOS, and Linux:
+**Dynamic** ARP entries are learned through ARP.
 
-```text
-arp -a
-```
+**Static** entries are configured or supplied by default.
 
-On a Cisco device:
+## Test reachability
 
-```text
-show arp
-```
+`ping IP-ADDRESS` sends an **ICMP Echo Request** and waits for an **ICMP Echo Reply**.
 
-An ARP table can contain:
+Ping tests IP reachability and measures the round-trip time.
 
-- **dynamic** entries learned through ARP
-- **static** entries configured or provided by default
+## Manage dynamic MAC entries
 
----
+Dynamic switch MAC entries normally age out after **5 minutes of inactivity**.
 
-## Ping
-
-**Ping** is a network utility used to test reachability to another IP address and measure **round-trip time**.
-
-Ping uses:
-
-- **ICMP Echo Request**
-- **ICMP Echo Reply**
-
-```text
-ping IP-ADDRESS
-```
-
----
-
-## MAC Address Table Commands
-
-Dynamic MAC addresses age out after **5 minutes of inactivity**. This process is called **aging**.
-
-```text
-show mac address-table
-```
-
-Displays the switch MAC address table.
-
-```text
-clear mac address-table dynamic
-```
-
-Clears all dynamically learned MAC addresses.
-
-```text
-clear mac address-table dynamic address MAC-ADDRESS
-```
-
-Clears a specific dynamic MAC address.
-
-```text
-clear mac address-table dynamic interface INTERFACE-ID
-```
-
-Clears dynamic MAC addresses learned on a specific interface.
+| Cisco IOS command | Entries cleared |
+| --- | --- |
+| `clear mac address-table dynamic` | All dynamic entries |
+| `clear mac address-table dynamic address MAC-ADDRESS` | One MAC address |
+| `clear mac address-table dynamic interface INTERFACE-ID` | Entries learned on one interface |
