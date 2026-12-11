@@ -1,22 +1,19 @@
 # CCNA — Day 19: DTP and VTP
 
-## DTP
+**DTP (Dynamic Trunking Protocol)** negotiates whether a switch link becomes a trunk.
 
-**DTP** stands for **Dynamic Trunking Protocol**. It is a Cisco proprietary protocol that allows Cisco switches to dynamically determine whether an interface operates as an **access port** or a **trunk port**.
+**VTP (VLAN Trunking Protocol)** distributes VLAN database information over trunks.
 
-DTP is enabled by default on Cisco switch interfaces. Static access and trunk configuration uses:
+## DTP port modes
 
-```text
-switchport mode access
-switchport mode trunk
-```
+DTP is a Cisco proprietary protocol enabled by default on the switch interfaces in these examples.
 
-Two dynamic modes are available:
-
-- **dynamic desirable** — actively tries to form a trunk
-- **dynamic auto** — waits for the connected switch to initiate trunking
-
----
+| Command | Behaviour |
+| --- | --- |
+| `switchport mode access` | Force access mode |
+| `switchport mode trunk` | Force trunk mode |
+| `switchport mode dynamic desirable` | Actively try to form a trunk |
+| `switchport mode dynamic auto` | Wait for the neighbour to initiate trunking |
 
 ## DTP Mode Negotiation
 
@@ -33,20 +30,15 @@ Two dynamic modes are available:
 | Dynamic auto | Access | Access |
 | Access | Access | Access |
 
-Older Cisco switches commonly default to **dynamic desirable**. Newer switches commonly default to **dynamic auto**.
+Older Cisco switches commonly default to **dynamic desirable**.
 
-DTP does not negotiate a trunk with devices such as routers or PCs; the switchport operates as an access port in that situation.
+Newer switches commonly default to **dynamic auto**.
 
----
+**Auto + auto stays access** because neither end initiates trunking.
 
-## DTP Configuration
+A dynamic port connected to a PC or router won’t negotiate a trunk with it.
 
-Configure the dynamic modes with:
-
-```text
-SW1(config-if)# switchport mode dynamic desirable
-SW1(config-if)# switchport mode dynamic auto
-```
+## Control DTP negotiation
 
 Disable DTP negotiation with:
 
@@ -56,7 +48,9 @@ SW1(config-if)# switchport nonegotiate
 
 Configuring an interface with `switchport mode access` also disables DTP negotiation.
 
-Where both ISL and 802.1Q are supported, DTP can negotiate trunk encapsulation. The default negotiation setting is:
+Where both ISL and 802.1Q are supported, DTP can negotiate trunk encapsulation.
+
+The default negotiation setting is:
 
 ```text
 switchport trunk encapsulation negotiate
@@ -69,72 +63,25 @@ DTP frames are sent:
 - in **VLAN 1** when ISL is used
 - in the **native VLAN** when 802.1Q is used
 
----
+## VTP modes
 
-## VTP
+A server advertises its VLAN database over trunks so clients in the same VTP domain can synchronise.
 
-**VTP** stands for **VLAN Trunking Protocol**. It allows VLAN database information to be distributed between Cisco switches.
+**VTP does not assign switch ports to VLANs.**
 
-A central VTP server can create or modify VLANs, and VTP clients in the same domain can synchronize their VLAN databases from VTP advertisements received over trunk links.
+The default settings in these notes are **server mode** and **VTP version 1**.
 
-VTP synchronizes **VLAN database information**. It does not assign individual switch interfaces to those VLANs.
+| Mode | Local VLAN changes | Synchronises its database? | Stores database in NVRAM? |
+| --- | --- | --- | --- |
+| Server | Yes | Yes, can learn a newer database | Yes |
+| Client | No | Yes | No in v1/v2; yes in v3 |
+| Transparent | Yes, locally only | No | Yes |
 
-There are three VTP versions:
+**Server:** increments the revision number when the VLAN database changes and advertises the update.
 
-```text
-VTPv1
-VTPv2
-VTPv3
-```
+**Client:** learns the highest applicable revision in the domain and forwards VTP information over trunks.
 
-There are three VTP modes:
-
-```text
-Server
-Client
-Transparent
-```
-
-Cisco switches operate in **VTP server mode** and **VTP version 1** by default.
-
----
-
-## VTP Server Mode
-
-A VTP server:
-
-- can add, modify, and delete VLANs
-- stores its VLAN database in **NVRAM**
-- increases the **revision number** whenever the VLAN database changes
-- advertises the current VLAN database over trunk interfaces
-- also behaves as a VTP client and can synchronize to another server with a higher revision number
-
----
-
-## VTP Client Mode
-
-A VTP client:
-
-- cannot add, modify, or delete VLANs locally
-- synchronizes to the highest revision number it receives in the same VTP domain
-- forwards and advertises VTP information over trunk ports
-- does not store its VLAN database in NVRAM in **VTPv1/v2**
-- does store its VLAN database in NVRAM in **VTPv3**
-
----
-
-## VTP Transparent Mode
-
-A switch in transparent mode does not synchronize its own VLAN database with the VTP domain.
-
-It:
-
-- maintains its own VLAN database in NVRAM
-- can create, modify, and delete its own VLANs
-- does not advertise those local VLAN changes as the domain database
-- forwards VTP advertisements that belong to the same domain
-
----
+**Transparent:** forwards same-domain advertisements without advertising its own local VLAN changes.
 
 ## VTP Versions and Extended VLANs
 
@@ -146,11 +93,11 @@ It:
 
 The major additional feature introduced by **VTPv2** is support for **Token Ring VLANs**.
 
----
-
 ## VTP Domains and Revision Numbers
 
-A switch with no VTP domain configured has a **NULL domain**. If it receives a VTP advertisement with a domain name, it can automatically join that domain.
+A switch with no VTP domain configured has a **NULL domain**.
+
+If it receives a VTP advertisement with a domain name, it can automatically join that domain.
 
 Within the same VTP domain, a VLAN database with a **higher revision number** is treated as newer.
 
@@ -169,7 +116,6 @@ VLANs 1,99,220
 Domain can synchronize to revision 50
 ```
 
-<br>
 A previously used switch with a high revision number can therefore overwrite the expected VLAN database if its VTP domain matches.
 
 Two ways to reset the VTP revision number to **0** are:
