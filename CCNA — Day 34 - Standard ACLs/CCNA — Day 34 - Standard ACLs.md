@@ -1,184 +1,99 @@
 # CCNA — Day 34: Standard ACLs
 
-## Access Control Lists
+An **ACL (Access Control List)** is an ordered list of rules. Each rule is an **ACE (Access Control Entry)** that permits or denies matching traffic.
 
-**ACL** stands for **Access Control List**.
+## What an ACL matches vs how it’s identified
 
-An ACL is an ordered sequence of **ACEs (Access Control Entries)** that tell a router to **permit** or **deny** matching traffic.
-
-ACLs can be used to control which packets a router forwards. Creating an ACL alone has no effect; the ACL must be **applied to an interface**.
-
----
-
-## How ACLs Process Packets
-
-A router checks ACL entries from **top to bottom**.
-
-```text
-Packet enters ACL
-       ↓
-Check ACE 1 ── match? ── Yes → permit/deny → STOP
-       ↓ No
-Check ACE 2 ── match? ── Yes → permit/deny → STOP
-       ↓ No
-      ...
-       ↓
-No ACE matches
-       ↓
-Implicit deny
-       ↓
-Packet dropped
-```
-
-<br>
-Only the **first matching ACE** is used. Entries below a match are not evaluated.
-
-Every ACL has an invisible **implicit deny** at the end. Traffic that does not match any configured permit entry is denied.
-
----
-
-## Applying ACLs
-
-An ACL can be applied **inbound** or **outbound** on an interface.
-
-```text
-Inbound ACL
-Packet → ACL → routing decision → router
-
-Outbound ACL
-router → routing decision → ACL → Packet
-```
-
-A single interface can have one IPv4 ACL in each direction:
-
-- one inbound ACL
-- one outbound ACL
-
-Apply an ACL:
-
-```text
-R1(config-if)# ip access-group ACL { in | out }
-```
-
----
-
-## Standard vs Extended ACLs
-
-| ACL type | Can match |
+| Question | Options |
 | --- | --- |
-| **Standard** | Source IPv4 address only |
-| **Extended** | Source/destination IP, protocol, and source/destination Layer 4 ports |
+| What can it match? | **Standard:** source IPv4 address only. **Extended:** also destination, protocol and TCP/UDP ports. |
+| How is it identified? | **Numbered:** e.g. `10`. **Named:** e.g. `LAN_FILTER`. |
 
-Because standard ACLs only identify the source, they should generally be placed as close to the **destination** as possible. Placing them near the source can accidentally block that source from destinations that should still be reachable.
+Both types can be numbered or named. Standard ACL numbers are **1–99** and **1300–1999**.
 
----
+## How a packet is checked
 
-## Standard Numbered ACLs
+Read the entries from top to bottom. **First match wins.**
 
-Standard numbered ACL ranges are:
+- **Match:** permit or deny the packet, then stop.
+- **No match:** skip this rule and check the next one.
+- **No rule matches:** the implicit `deny any` drops the packet.
 
-```text
-1–99
-1300–1999
-```
+## Matching source addresses
 
-Configure an ACE:
+In a wildcard mask, a **0 bit must match** and a **1 bit is ignored**. For a subnet, subtract its mask from `255.255.255.255` to get the wildcard mask.
 
-```text
-R1(config)# access-list NUMBER { permit | deny } SOURCE WILDCARD-MASK
-```
+| Source in the ACE | What must match |
+| --- | --- |
+| `host 192.168.1.50` | Exact address, equivalent to `192.168.1.50 0.0.0.0` |
+| `192.168.1.0 0.0.0.255` | First three octets: `192.168.1` |
+| `172.16.0.0 0.0.255.255` | First two octets: `172.16` |
+| `any` | Any source, equivalent to `0.0.0.0 255.255.255.255` |
 
-Example:
+## Configure a standard ACL
 
-```text
-R1(config)# access-list 1 permit 192.168.1.0 0.0.0.255
-```
+**Goal:** permit `192.168.1.50`, deny the rest of `192.168.1.0/24` and permit everyone else. Choose either method.
 
-Match one host:
+### Numbered — global configuration mode
 
-```text
-R1(config)# access-list 1 permit host 192.168.1.10
-```
-
-Match all source addresses:
+Repeat the ACL number on each line. A `remark` is a comment, not a filtering rule.
 
 ```text
-R1(config)# access-list 1 permit any
+R1(config)# access-list 10 remark Allow admin PC before blocking LAN
+R1(config)# access-list 10 permit host 192.168.1.50
+R1(config)# access-list 10 deny 192.168.1.0 0.0.0.255
+R1(config)# access-list 10 permit any
 ```
 
-Add a remark:
+### Named — ACL configuration mode
+
+Select the ACL once, then enter only the rules.
 
 ```text
-R1(config)# access-list 1 remark Allow LAN users
+R1(config)# ip access-list standard LAN_FILTER
+R1(config-std-nacl)# 10 permit host 192.168.1.50
+R1(config-std-nacl)# 20 deny 192.168.1.0 0.0.0.255
+R1(config-std-nacl)# 30 permit any
+R1(config-std-nacl)# exit
 ```
 
----
+Entry syntax: `[entry-number] {deny | permit} source`
 
-## Wildcard Masks in ACLs
+- `[entry-number]` is optional. IOS assigns a sequence number if omitted.
+- `{deny | permit}` means choose one action. Use a host, network with wildcard mask, or `any` as the source.
 
-A wildcard-mask bit of **0** means the corresponding address bit **must match**. A wildcard-mask bit of **1** means that bit can be ignored.
+**ACL number vs entry number:** `ip access-list standard 10` opens ACL 10 for editing. Inside ACL mode, `10 permit host 192.168.1.50` identifies rule 10, not ACL 10.
+
+| Source IP | First matching entry | Result |
+| --- | --- | --- |
+| `192.168.1.50` | 10 — host exception | Permit |
+| `192.168.1.75` | 20 — same /24 | Deny |
+| `192.168.2.75` | 30 — neither earlier rule matched | Permit |
+
+## Apply the ACL
+
+Creating the list doesn’t filter interface traffic. Use `ip access-group` to apply it.
 
 ```text
-192.168.1.0 0.0.0.255
-
-192.168.1 = must match
-last octet = any value
+LAN A → G0/0 [ R1 ] G0/1 → LAN B
+          in          out
 ```
 
-Useful shortcuts:
+For traffic from A to B, `in` checks packets entering G0/0 **before routing**. `out` checks packets leaving G0/1 **after routing**. Each interface supports one IPv4 ACL per direction.
+
+Place a standard ACL **near the destination**. Filtering on the way out to LAN B avoids blocking the same sources from reaching other networks.
 
 ```text
-host 192.168.1.10
+R1(config)# interface g0/1
+R1(config-if)# ip access-group LAN_FILTER out
 ```
 
-is equivalent to:
+For the numbered version, use `ip access-group 10 out` instead.
 
-```text
-192.168.1.10 0.0.0.0
-```
+## Verify
 
-and:
-
-```text
-any
-```
-
-is equivalent to:
-
-```text
-0.0.0.0 255.255.255.255
-```
-
----
-
-## Standard Named ACLs
-
-Enter named standard ACL configuration mode:
-
-```text
-R1(config)# ip access-list standard ACL-NAME
-```
-
-Add an ACE:
-
-```text
-R1(config-std-nacl)# [SEQUENCE-NUMBER] { permit | deny } SOURCE WILDCARD-MASK
-```
-
-Named ACL configuration mode makes the ACL easier to read and allows entries to be managed by sequence number.
-
----
-
-## Verification
-
-Display all ACLs:
-
-```text
-R1# show access-lists
-```
-
-Display IP ACLs:
-
-```text
-R1# show ip access-lists
-```
+| Command | What to check |
+| --- | --- |
+| `show access-lists` | All ACLs |
+| `show ip access-lists` | IPv4 rules, order and match counters |
+| `show ip interface g0/1` | Inbound and outbound ACLs on G0/1 |
