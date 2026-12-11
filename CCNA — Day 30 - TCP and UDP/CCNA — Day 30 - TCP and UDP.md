@@ -4,11 +4,9 @@
 
 **TCP (Transmission Control Protocol)** and **UDP (User Datagram Protocol)** operate at Layer 4, the **Transport layer**.
 
-The Transport layer provides communication between applications running on network hosts. **Port numbers** are Layer 4 addresses and identify the application or service involved in a communication session.
+**Port numbers** identify the applications or services exchanging data.
 
-A single host can communicate with many applications at the same time because each flow can use a different combination of IP addresses and port numbers.
-
----
+Different combinations of IP addresses and ports let a host handle multiple conversations at the same time.
 
 ## Source and Destination Ports
 
@@ -21,8 +19,6 @@ Client                                      Server
 Source port: 53000  -------------------->   Destination port: 443
                                             HTTPS
 ```
-
----
 
 ## Port Number Ranges
 
@@ -52,23 +48,15 @@ Source port: 53000  -------------------->   Destination port: 443
 | HTTPS | TCP | **443** |
 | Syslog | UDP | **514** |
 
----
-
 ## TCP
 
-TCP is **connection-oriented** and provides reliable communication.
+TCP is **connection-oriented** and provides reliable delivery.
 
-TCP provides:
+It uses sequence numbers to keep data in order, acknowledgements to track progress and retransmission to recover missing data.
 
-- reliable data transfer
-- error recovery through retransmission
-- sequencing
-- acknowledgements
-- flow control
+Flow control limits how much unacknowledged data the sender can send.
 
-This reliability creates more overhead than UDP.
-
----
+These mechanisms add overhead compared with UDP.
 
 ## Key TCP Header Fields
 
@@ -83,9 +71,7 @@ The TCP header contains fields used to identify applications and provide reliabl
 | **SYN / ACK / FIN flags** | Establish and terminate TCP connections |
 | **Window Size** | Provides flow control |
 
-TCP begins a connection with an initial sequence number and uses sequence and acknowledgement numbers throughout the session to track transmitted data.
-
----
+TCP chooses an initial sequence number when the connection starts.
 
 ## TCP Connection Establishment
 
@@ -101,8 +87,6 @@ Client                               Server
             Connection established
 ```
 
----
-
 ## TCP Connection Termination
 
 A TCP connection normally closes using a **four-way handshake**.
@@ -116,29 +100,31 @@ Host A                               Host B
   |------------- ACK ----------------->|
 ```
 
----
-
 ## Sequencing and Acknowledgement
 
 TCP uses **sequence numbers** to identify data and put received segments in the correct order.
 
 A **forward acknowledgement** tells the sender the sequence number of the **next data the receiver expects**.
 
-```text
-Sender:   Seq 1 --------->
-Receiver:       <--------- ACK 2
+**One-byte example:**
 
-Sender:   Seq 2 --------->
-Receiver:       <--------- ACK 3
+```text
+Sender                            Receiver
+  |──── Seq 1 (one byte) ────────────→|
+  |←─── ACK 2 (expect byte 2 next) ───|
+  |──── Seq 2 (one byte) ────────────→|
+  |←─── ACK 3 (expect byte 3 next) ───|
 ```
+
+**ACK 3 means “I expect byte 3 next”, not “I received byte 3”.**
 
 If expected data is not received, TCP can retransmit the missing data.
 
----
-
 ## Flow Control
 
-TCP uses the **Window Size** field for flow control. The receiving host advertises how much data it is prepared to accept before requiring further acknowledgement.
+TCP uses the **Window Size** field for flow control.
+
+The receiving host advertises how much data it is prepared to accept before requiring further acknowledgement.
 
 A **sliding window** dynamically adjusts the amount of unacknowledged data that can be sent.
 
@@ -147,11 +133,11 @@ Small receive capacity → smaller window
 Large receive capacity → larger window
 ```
 
----
-
 ## UDP
 
-UDP is **connectionless**. It does not establish a session before sending data and does not provide TCP's built-in sequencing, retransmission, or flow control.
+UDP is **connectionless**.
+
+It does not establish a session before sending data and does not provide TCP's built-in sequencing, retransmission, or flow control.
 
 Its lower overhead makes it useful when speed and low delay are more important than guaranteed delivery, such as **real-time voice and video**.
 
