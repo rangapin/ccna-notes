@@ -1,29 +1,19 @@
 # CCNA — Day 17: VLANs (Part 2)
 
-## Trunk Ports
+A **trunk** carries multiple VLANs over one physical link.
 
-Using a separate physical link for every VLAN quickly wastes switch and router interfaces. A **trunk port** carries traffic from multiple VLANs over a single physical interface.
+Without trunking, each VLAN would need a separate link between the switches.
 
 ```text
-       VLAN10
-       VLAN20
-       VLAN30
-
-SW1 ================= SW2
-        trunk link
+SW1 ════════ trunk ════════ SW2
+         VLANs 10, 20, 30
 ```
 
-<br>
-Frames sent over a trunk are normally **tagged** so the receiving device knows which VLAN they belong to.
+**Trunk ports** normally tag frames so the receiving switch knows which VLAN each frame belongs to.
 
-- **Trunk ports** are also called **tagged ports**.
-- **Access ports** are also called **untagged ports**.
+**Access ports** normally carry untagged frames for one data VLAN.
 
----
-
-## VLAN Trunking Protocols
-
-Two trunk encapsulation methods are introduced:
+## Trunk encapsulation methods
 
 | Protocol | Type | Status |
 | --- | --- | --- |
@@ -31,8 +21,6 @@ Two trunk encapsulation methods are introduced:
 | **IEEE 802.1Q** — dot1q | Industry standard | Modern standard |
 
 Modern Cisco equipment typically uses **802.1Q**.
-
----
 
 ## 802.1Q Tag
 
@@ -57,39 +45,34 @@ The 802.1Q tag is **4 bytes (32 bits)** long.
 | **DEI** — Drop Eligible Indicator | 1 bit | Marks traffic that may be dropped during congestion |
 | **VID** — VLAN ID | 12 bits | Identifies the VLAN |
 
-A 12-bit VLAN ID provides **4096 values**, from 0 to 4095. VLAN IDs **0 and 4095 are reserved**, leaving usable VLAN IDs **1–4094**.
+A 12-bit VLAN ID provides **4096 values**, from 0 to 4095.
+
+VLAN IDs **0 and 4095 are reserved**, leaving usable VLAN IDs **1–4094**.
 
 | VLAN range | IDs |
 | --- | --- |
 | **Normal** | 1–1005 |
 | **Extended** | 1006–4094 |
 
----
-
 ## Native VLAN
 
-802.1Q uses a **native VLAN**. The default native VLAN on Cisco trunk ports is **VLAN 1**.
+The **native VLAN** determines how the trunk handles untagged traffic.
 
-Frames belonging to the native VLAN are sent across the trunk **without an 802.1Q tag**.
+Cisco trunks use **VLAN 1** as the native VLAN by default.
 
-When a switch receives an untagged frame on a trunk port, it assumes that the frame belongs to the native VLAN.
+| Direction | Default 802.1Q behaviour |
+| --- | --- |
+| Sending | Send native VLAN frames without a tag. |
+| Receiving | Assign untagged frames to the local native VLAN. |
 
 ```text
-SW1                          SW2
-Native VLAN 10               Native VLAN 10
-
-VLAN10 frame
----------- untagged --------->
-
-SW2 receives an untagged frame
-        ↓
-Treat it as VLAN10
+SW1 (native 10) ── untagged frame ──→ SW2 (native 10)
+VLAN 10 out                           VLAN 10 in
 ```
 
-<br>
-The native VLAN must match on both ends of the trunk. A mismatch can cause frames to be placed into the wrong VLAN.
+**Both ends must agree.**
 
----
+If the native VLANs differ, the receiving switch can place an untagged frame in the wrong VLAN.
 
 ## Configuring a Trunk
 
@@ -111,31 +94,28 @@ SW1# show interfaces trunk
 
 `show vlan brief` displays access-port assignments, not the VLANs carried by trunk ports.
 
----
-
 ## Allowed VLANs on a Trunk
 
-By default, a trunk allows all VLANs. The allowed list can be restricted.
+A trunk allows all VLANs by default.
+
+**Replace the list** with VLANs 10 and 30:
 
 ```text
 SW1(config-if)# switchport trunk allowed vlan 10,30
 ```
 
-This replaces the current allowed list with VLANs 10 and 30.
-
-Other useful forms are:
+**Add VLAN 20** without losing 10 and 30:
 
 ```text
-switchport trunk allowed vlan add 20
-switchport trunk allowed vlan remove 20
-switchport trunk allowed vlan all
-switchport trunk allowed vlan except 1-5
-switchport trunk allowed vlan none
+SW1(config-if)# switchport trunk allowed vlan add 20
 ```
 
-The `add` and `remove` forms modify the current list without replacing it.
-
----
+| Command | Result |
+| --- | --- |
+| `switchport trunk allowed vlan remove 20` | Remove only VLAN 20 |
+| `switchport trunk allowed vlan all` | Allow all VLANs |
+| `switchport trunk allowed vlan except 1-5` | Allow all except VLANs 1 through 5 |
+| `switchport trunk allowed vlan none` | Allow no VLANs |
 
 ## Changing the Native VLAN
 
@@ -145,29 +125,25 @@ The native VLAN can be changed with:
 SW1(config-if)# switchport trunk native vlan 1001
 ```
 
-Both ends of the trunk should use the same native VLAN. An **unused VLAN** can be chosen so normal user traffic is not carried untagged.
+Both ends of the trunk should use the same native VLAN.
 
----
+An **unused VLAN** can be chosen so normal user traffic is not carried untagged.
 
 ## Router on a Stick
 
 **Router on a Stick (ROAS)** provides inter-VLAN routing using one physical router interface connected to a switch trunk.
 
-The router interface is divided into **subinterfaces**. Each subinterface is associated with a VLAN and receives an IP address that can serve as that VLAN's default gateway.
+The router interface is divided into **subinterfaces**.
+
+Each subinterface is associated with a VLAN and receives an IP address that can serve as that VLAN's default gateway.
 
 ```text
-                    R1
-                G0/0 trunk
-                   |
-          -------------------
-          |        |        |
-       G0/0.10  G0/0.20  G0/0.30
-       VLAN10   VLAN20   VLAN30
-                   |
-                  SW1
+R1 G0/0 ─────── 802.1Q trunk ─────── SW1
+   ├─ G0/0.10   VLAN 10 gateway
+   ├─ G0/0.20   VLAN 20 gateway
+   └─ G0/0.30   VLAN 30 gateway
 ```
 
-<br>
 The subinterface number does not technically have to match the VLAN number, but matching them makes the configuration easier to interpret.
 
 Example:
@@ -175,18 +151,23 @@ Example:
 ```text
 R1(config)# interface g0/0
 R1(config-if)# no shutdown
+R1(config-if)# exit
 
 R1(config)# interface g0/0.10
 R1(config-subif)# encapsulation dot1q 10
 R1(config-subif)# ip address 192.168.1.62 255.255.255.192
+R1(config-subif)# exit
 
 R1(config)# interface g0/0.20
 R1(config-subif)# encapsulation dot1q 20
 R1(config-subif)# ip address 192.168.1.126 255.255.255.192
+R1(config-subif)# exit
 
 R1(config)# interface g0/0.30
 R1(config-subif)# encapsulation dot1q 30
 R1(config-subif)# ip address 192.168.1.190 255.255.255.192
 ```
 
-The physical interface itself does not need an IP address. Incoming tagged frames are associated with the matching subinterface, and frames leaving a subinterface are tagged with its configured VLAN ID.
+The physical interface itself does not need an IP address.
+
+Incoming tagged frames are associated with the matching subinterface, and frames leaving a subinterface are tagged with its configured VLAN ID.
