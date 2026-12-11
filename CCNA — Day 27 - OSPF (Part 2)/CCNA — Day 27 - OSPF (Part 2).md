@@ -17,38 +17,27 @@ The default reference bandwidth is **100 Mbps**.
 | 1 Gbps | **1** |
 | 10 Gbps | **1** |
 
-<br>
-With the default reference bandwidth, FastEthernet and all faster interfaces receive the same cost of 1. The reference bandwidth should therefore be increased in networks using faster links.
+**Why change the reference bandwidth?**
 
-Configure the reference bandwidth in Mbps:
+With the default setting, OSPF assigns the same cost to a 100 Mbps link and a 10 Gbps link.
 
-```text
-R1(config-router)# auto-cost reference-bandwidth MEGABITS-PER-SECOND
-```
+Increase the reference bandwidth to distinguish faster links.
 
 Use the same reference bandwidth on all OSPF routers.
 
----
+## Change how OSPF calculates cost
 
-## Changing OSPF Interface Cost
+| IOS command | What changes |
+| --- | --- |
+| `R1(config-router)# auto-cost reference-bandwidth MEGABITS-PER-SECOND` | Reference bandwidth in **Mbps** |
+| `R1(config-if)# bandwidth KILOBITS-PER-SECOND` | Interface bandwidth used for calculations in **Kbps** |
+| `R1(config-if)# ip ospf cost COST` | OSPF cost set directly on this interface |
 
-Configure the OSPF cost directly:
+**`bandwidth` changes the calculation, not the physical link speed.**
 
-```text
-R1(config-if)# ip ospf cost COST
-```
-
-Alternatively, change the interface bandwidth value used by routing protocols:
-
-```text
-R1(config-if)# bandwidth KILOBITS-PER-SECOND
-```
-
-The `bandwidth` command does **not** change the physical operating speed of the interface. The `speed` command changes the actual interface speed.
+Use `speed` to change the operating speed of the interface.
 
 A loopback interface has an OSPF cost of **1**.
-
----
 
 ## OSPF Hello and Dead Timers
 
@@ -61,59 +50,27 @@ On Ethernet connections, the default timers are:
 
 OSPF Hello packets are multicast to **224.0.0.5**, the All OSPF Routers address.
 
----
-
 ## OSPF Neighbor States
 
-OSPF neighbors progress through these states:
+The key distinction is **2-Way vs Full**.
 
-```text
-Down
- ↓
-Init
- ↓
-2-Way
- ↓
-ExStart
- ↓
-Exchange
- ↓
-Loading
- ↓
-Full
-```
+At **2-Way**, both routers know they can hear each other.
 
-### Down
+At **Full**, their link-state databases (LSDBs) are synchronised.
 
-No Hello messages have been received from the neighbor.
+| State | What happens |
+| --- | --- |
+| **Down** | No Hello received from the neighbour |
+| **Init** | A Hello arrives, but it doesn’t list the local router ID |
+| **2-Way** | The Hello lists the local router ID. DR/BDR elections occur here on broadcast networks. |
+| **ExStart** | Routers choose roles for the database exchange. The higher router ID becomes master. |
+| **Exchange** | DBD packets summarise the link-state advertisements (LSAs) in each database |
+| **Loading** | Routers request missing LSAs with LSRs and receive them in LSUs |
+| **Full** | The adjacency is complete and the databases match |
 
-### Init
+**Exchange** compares summaries.
 
-A Hello has been received, but the local router's own router ID is not listed in that Hello.
-
-### 2-Way
-
-The router receives a Hello containing its own router ID. Two-way communication has been established.
-
-DR and BDR elections on multi-access networks occur in the **2-Way** state.
-
-### ExStart
-
-The routers decide which device will be master and which will be slave for the database exchange. The router with the **higher router ID** becomes master.
-
-### Exchange
-
-Routers exchange **DBD (Database Description)** packets containing summaries of the LSAs in their LSDBs.
-
-### Loading
-
-Routers request missing LSAs with **LSR (Link State Request)** messages. Requested LSAs are delivered in **LSU (Link State Update)** messages.
-
-### Full
-
-The routers have a full OSPF adjacency and synchronized LSDBs.
-
----
+**Loading** retrieves the missing information.
 
 ## OSPF Message Types
 
@@ -124,8 +81,6 @@ The routers have a full OSPF adjacency and synchronized LSDBs.
 | **3** | Link State Request (**LSR**) |
 | **4** | Link State Update (**LSU**) |
 | **5** | Link State Acknowledgement (**LSAck**) |
-
----
 
 ## Enabling OSPF Directly on an Interface
 
