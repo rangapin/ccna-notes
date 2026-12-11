@@ -17,36 +17,29 @@ The IPv6 base header is a fixed **40 bytes** long.
 
 Compared with IPv4, the base IPv6 header is simplified and has a fixed size.
 
----
-
 ## Solicited-Node Multicast Addresses
 
 Each IPv6 unicast address has a corresponding **solicited-node multicast address**.
 
-It is formed from:
+Keep the **last six hexadecimal digits** of the unicast address.
+
+Append them to `FF02::1:FF`, keeping four digits per quartet.
 
 ```text
-FF02::1:FF + last 6 hexadecimal digits of the unicast address
-```
-
-Example:
-
-```text
-Unicast:        2001:DB8::1234:5678
-Last 6 hex:              345678
-
-Solicited-node: FF02::1:FF34:5678
+Unicast:          2001:DB8::1234:5678
+Last six digits:  34:5678
+Solicited-node:   FF02::1:FF34:5678
 ```
 
 Solicited-node multicast allows IPv6 to reach the devices that might own a particular address without broadcasting to every device on the LAN.
-
----
 
 ## Neighbor Discovery Protocol
 
 **NDP (Neighbor Discovery Protocol)** uses ICMPv6 and replaces several IPv4 functions, including ARP.
 
-Important NDP messages:
+**RS and RA** discover routers and network settings.
+
+**NS and NA** resolve neighbours and check whether an address is already in use.
 
 | Message | ICMPv6 type | Purpose |
 | --- | ---: | --- |
@@ -55,11 +48,11 @@ Important NDP messages:
 | **NS — Neighbor Solicitation** | **135** | Finds a neighbor or checks address use |
 | **NA — Neighbor Advertisement** | **136** | Responds with neighbor information |
 
----
-
 ## IPv6 Neighbor Resolution
 
-To learn the Layer 2 address of a neighbor, a device sends an **NS** to the neighbor's **solicited-node multicast address**. The neighbor responds with an **NA**.
+To learn the Layer 2 address of a neighbor, a device sends an **NS** to the neighbor's **solicited-node multicast address**.
+
+The neighbor responds with an **NA**.
 
 ```text
 Host A                         Host B
@@ -76,8 +69,6 @@ View the IPv6 neighbor table:
 R1# show ipv6 neighbor
 ```
 
----
-
 ## Router Solicitation and Advertisement
 
 Hosts use RS and RA messages to discover IPv6 routers and network configuration information.
@@ -87,15 +78,15 @@ RS destination: FF02::2   (all routers)
 RA destination: FF02::1   (all nodes)
 ```
 
----
-
 ## SLAAC
 
 **SLAAC** stands for **Stateless Address Auto-configuration**.
 
-A host can use information in Router Advertisements to learn the IPv6 network prefix and create its own address without a stateful address server assigning the address.
+The router advertises a **network prefix** rather than assigning the host a complete address.
 
-The interface identifier can be generated using **EUI-64** or generated randomly.
+The host creates its **interface ID** using EUI-64 or a randomly generated value.
+
+Combining the two gives the host its IPv6 address without a stateful address server.
 
 ```text
 Host sends RS
@@ -107,15 +98,16 @@ Host generates interface ID
 Host creates IPv6 address
 ```
 
----
-
 ## Duplicate Address Detection
 
 **DAD (Duplicate Address Detection)** checks whether another device on the local link is already using the IPv6 address a host intends to use.
 
-DAD uses **NS/NA** messages. The device sends an NS for its own tentative address to its own solicited-node multicast group. An NA response indicates that the address is already in use.
+| Task | Which address is the NS asking about? | What an NA tells us |
+| --- | --- | --- |
+| Neighbour resolution | Another device’s IPv6 address | The neighbour’s Layer 2 address |
+| DAD | The host’s own proposed IPv6 address | Someone else is already using it |
 
----
+For DAD, the host sends the NS to the solicited-node multicast group for its proposed address.
 
 ## IPv6 Static Routes
 
@@ -147,15 +139,15 @@ R1(config)# ipv6 route DESTINATION/PREFIX-LENGTH NEXT-HOP
 R1(config)# ipv6 route DESTINATION/PREFIX-LENGTH EXIT-INTERFACE NEXT-HOP
 ```
 
----
-
 ## Link-Local Next Hops
 
 IPv6 link-local addresses are not added to the routing table as normal reachable prefixes.
 
-If a link-local address is used as the next hop of a static route, the router must also know **which interface** to use because the same link-local address could exist on multiple links.
+The same link-local address can exist on more than one link.
 
-Therefore, use a **fully specified static route**:
+Specify **both** the exit interface and the next hop so the router knows which link to use.
+
+In this example, reach `2001:DB8:2::/64` through **G0/0** using **FE80::2** as the next hop.
 
 ```text
 R1(config)# ipv6 route 2001:DB8:2::/64 g0/0 FE80::2
