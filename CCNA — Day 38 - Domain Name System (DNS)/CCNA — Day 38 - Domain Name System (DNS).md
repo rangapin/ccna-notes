@@ -16,8 +16,6 @@ Connect to server
 
 A host can learn the IP address of its DNS server automatically through **DHCP**.
 
----
-
 ## DNS Records
 
 Two important DNS record types are:
@@ -27,57 +25,28 @@ Two important DNS record types are:
 | **A** | IPv4 address |
 | **AAAA** | IPv6 address |
 
-Standard DNS queries and responses normally use **UDP port 53**. **TCP port 53** is used for DNS messages larger than **512 bytes**.
+Normal queries and replies typically use **UDP port 53**.
 
----
+DNS also uses **TCP port 53** for larger responses.
 
-## Windows DNS Commands
+**Protocol clarification:** 512 bytes is the original DNS UDP limit, not a universal cutoff when extensions are used.
 
-View basic IP configuration:
+## Check DNS on Windows
 
-```text
-> ipconfig
-```
+| Command | What it tells you |
+| --- | --- |
+| `ipconfig` | Basic IP configuration |
+| `ipconfig /all` | Detailed configuration, including DNS servers |
+| `nslookup HOSTNAME` | Which DNS server answered and which address it returned |
+| `ping HOSTNAME -n NUMBER` | Result of sending a specified number of echo requests |
 
-View detailed IP configuration, including configured DNS servers:
+## DNS cache
 
-```text
-> ipconfig /all
-```
+A cache stores recently learned results so the host doesn’t have to repeat every lookup.
 
-Query DNS:
+Use `ipconfig /displaydns` to inspect the cache.
 
-```text
-> nslookup HOSTNAME
-```
-
-The result shows the DNS server used and the IP address returned for the requested name.
-
-Limit a Windows ping to a specific number of echo requests:
-
-```text
-> ping HOSTNAME -n NUMBER
-```
-
----
-
-## DNS Cache
-
-Hosts cache recently learned DNS results to avoid repeating the same lookup every time a name is used.
-
-View the Windows DNS cache:
-
-```text
-> ipconfig /displaydns
-```
-
-Clear the cache:
-
-```text
-> ipconfig /flushdns
-```
-
----
+Use `ipconfig /flushdns` to clear it.
 
 ## Hosts File
 
@@ -88,47 +57,20 @@ IP address      hostname
 192.168.1.10    server1
 ```
 
-<br>
 A locally configured host entry can resolve a name without querying a DNS server.
-
----
 
 ## DNS on Cisco IOS
 
-Configure the router to act as a DNS server:
+**`ip dns server` makes the router a DNS server.**
 
-```text
-R1(config)# ip dns server
-```
+**`ip name-server` tells the router which DNS server to ask.**
 
-Create a static host-table entry:
+| Global configuration command | Purpose |
+| --- | --- |
+| `ip dns server` | Answer DNS queries |
+| `ip host HOSTNAME IP-ADDRESS` | Add a static name-to-address mapping |
+| `ip name-server IP-ADDRESS` | Specify the DNS server to query |
+| `ip domain lookup` | Enable lookups (enabled by default) |
+| `ip domain name DOMAIN-NAME` | Set the router’s domain name |
 
-```text
-R1(config)# ip host HOSTNAME IP-ADDRESS
-```
-
-Configure the DNS server that the router should query:
-
-```text
-R1(config)# ip name-server IP-ADDRESS
-```
-
-Enable DNS lookups:
-
-```text
-R1(config)# ip domain lookup
-```
-
-DNS lookup is enabled by default.
-
-Configure the router's domain name:
-
-```text
-R1(config)# ip domain name DOMAIN-NAME
-```
-
-View the local host table:
-
-```text
-R1# show hosts
-```
+Check the local host table with `R1# show hosts`.
