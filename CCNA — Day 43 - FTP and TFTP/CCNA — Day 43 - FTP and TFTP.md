@@ -2,25 +2,25 @@
 
 ## FTP and TFTP
 
-**FTP** stands for **File Transfer Protocol**. **TFTP** stands for **Trivial File Transfer Protocol**. Both are client-server protocols used to transfer files over a network.
+**FTP** stands for **File Transfer Protocol**.
 
-A client can copy files **from** a server or **to** a server. A common network-administration use is transferring an IOS image to a router or switch before an operating-system upgrade.
+**TFTP** stands for **Trivial File Transfer Protocol**.
 
----
+Both are client-server protocols used to transfer files over a network.
+
+A client can copy files **from** a server or **to** a server.
+
+A common network-administration use is transferring an IOS image to a router or switch before an operating-system upgrade.
 
 ## TFTP
 
-TFTP is designed to be simple and lightweight. It only allows a client to copy a file to or from a server; it cannot browse directories or provide more advanced file-management functions.
+TFTP is a lightweight protocol for copying files in controlled environments.
 
-TFTP:
+It doesn’t support directory browsing, username/password authentication or encryption.
 
-- uses **UDP**
-- listens on **UDP port 69** for the initial request
-- does **not** use username/password authentication
-- does **not** encrypt its data
-- is best suited to controlled environments and simple file transfers
+The server listens on **UDP port 69** for the initial request.
 
-Although UDP itself does not provide reliable delivery, TFTP implements basic reliability using acknowledgments and retransmissions.
+**UDP doesn’t guarantee delivery, so TFTP handles acknowledgements and retransmissions itself.**
 
 ```text
 Client                         TFTP Server
@@ -32,8 +32,11 @@ Client                         TFTP Server
   |----------- ACK --------------->|
 ```
 
-<br>
-Every TFTP data message must be acknowledged. If the expected message is not received before a timer expires, the previous message is retransmitted. This alternating send-and-wait behavior is called **lock-step communication**.
+Every TFTP data message must be acknowledged.
+
+If the expected message is not received before a timer expires, the previous message is retransmitted.
+
+This alternating send-and-wait behavior is called **lock-step communication**.
 
 A TFTP file transfer has three phases:
 
@@ -41,15 +44,18 @@ A TFTP file transfer has three phases:
 2. **Data transfer** — data and ACK messages are exchanged.
 3. **Connection termination** — the final data message is acknowledged.
 
----
-
 ## TFTP Transfer IDs
 
 A **TID (Transfer ID)** is the UDP port used by a TFTP endpoint during a transfer.
 
-The client sends its initial request to server port **69**, using a random source port. The server then selects a random port of its own for the transfer. Subsequent data and acknowledgment messages use these two TIDs rather than continuing to use server port 69.
+| Phase | Client port | Server port |
+| --- | --- | --- |
+| Initial request | Client’s chosen TID | **69** |
+| Data and acknowledgements | Same client TID | Server’s newly chosen TID |
 
----
+**Port 69 starts the transfer.**
+
+The server uses a different port for the data exchange.
 
 ## FTP
 
@@ -62,30 +68,22 @@ FTP uses two kinds of connection:
 | **Control** | **21** | FTP commands and replies |
 | **Data** | **20** in active mode | File/data transfer |
 
-FTP uses username/password authentication, but standard FTP does **not** encrypt the transferred information. **FTPS** adds security features, but is separate from standard FTP.
+FTP uses username/password authentication, but standard FTP does **not** encrypt the transferred information.
 
----
+**FTPS** adds security features, but is separate from standard FTP.
 
 ## Active and Passive FTP
 
 The client always initiates the FTP **control connection**.
 
-For the **data connection**:
+Only the initiator of the **data connection** changes.
 
-```text
-Active FTP
-Client <---------------- Server
-          Server initiates
+| Mode | Who starts the data connection? |
+| --- | --- |
+| Active | Server → Client |
+| Passive | Client → Server |
 
-Passive FTP
-Client ----------------> Server
-          Client initiates
-```
-
-<br>
-In **active mode**, the server initiates the data connection. In **passive mode**, the client initiates it. Passive mode is useful when the client is behind a firewall that would block an inbound connection initiated by the server.
-
----
+Passive mode helps when the client’s firewall blocks incoming connections initiated by the server.
 
 ## FTP vs TFTP
 
@@ -97,8 +95,6 @@ In **active mode**, the server initiates the data connection. In **passive mode*
 | Encryption | No | No |
 | Functionality | File transfer plus additional file-management functions | Copy a file to/from a server only |
 | Complexity | More complex | Lightweight and simple |
-
----
 
 ## IOS File Systems
 
@@ -119,37 +115,34 @@ Important IOS file-system types include:
 | **nvram** | Internal NVRAM; stores the startup configuration |
 | **network** | External file systems such as FTP or TFTP servers |
 
-View the contents of flash memory:
+Use `show flash` to see which files are stored.
 
-```text
-R1# show flash
-```
+Use `show version` to see which IOS version is running.
 
-View the running IOS version:
+## Copy a file to flash
 
-```text
-R1# show version
-```
+Read `copy SOURCE DESTINATION` from left to right.
 
----
-
-## Copying a File with TFTP
-
-The general IOS copy syntax is:
-
-```text
-copy SOURCE DESTINATION
-```
-
-Copy a file from a TFTP server to flash:
+### TFTP
 
 ```text
 R1# copy tftp: flash:
 ```
 
-IOS then prompts for the server address, source filename, and destination filename.
+IOS prompts for the server address, source filename and destination filename.
 
----
+### FTP
+
+Configure the server credentials first, then run the copy command:
+
+```text
+R1(config)# ip ftp username USERNAME
+R1(config)# ip ftp password PASSWORD
+R1(config)# exit
+R1# copy ftp: flash:
+```
+
+The boot and verification steps are the same for both protocols.
 
 ## Upgrading Cisco IOS
 
@@ -178,23 +171,4 @@ An old IOS image can be removed when it is no longer required:
 R1# delete flash:FILENAME
 ```
 
-If no `boot system` command is configured, the router uses the first IOS file it finds in flash.
-
----
-
-## Copying a File with FTP
-
-Configure the credentials the device will use to authenticate to the FTP server:
-
-```text
-R1(config)# ip ftp username USERNAME
-R1(config)# ip ftp password PASSWORD
-```
-
-Copy the file to flash:
-
-```text
-R1# copy ftp: flash:
-```
-
-The remaining IOS-upgrade steps are the same as with TFTP: configure the boot image, save the configuration, reload, verify the new version, and remove an obsolete image if required.
+In the router example, without a `boot system` command the router uses the first IOS image it finds in flash.
