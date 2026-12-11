@@ -2,9 +2,13 @@
 
 ## Why EtherChannel Is Used
 
-**EtherChannel** combines multiple physical interfaces into one logical interface. It is also called a **Port Channel** or **LAG (Link Aggregation Group)**.
+**EtherChannel** combines multiple physical interfaces into one logical interface.
 
-A single uplink can become congested when many access-layer hosts send traffic toward a distribution switch. Simply adding parallel links creates a Layer 2 loop, so STP would normally block the redundant links.
+It is also called a **Port Channel** or **LAG (Link Aggregation Group)**.
+
+A single uplink can become congested when many access-layer hosts send traffic toward a distribution switch.
+
+Simply adding parallel links creates a Layer 2 loop, so STP would normally block the redundant links.
 
 EtherChannel solves both problems by bundling the links together:
 
@@ -14,25 +18,21 @@ ASW1 ==================== DSW1
         1 EtherChannel
 ```
 
-<br>
 STP treats the entire EtherChannel as **one logical interface**, so the physical links can all forward without being individually blocked by STP.
 
-Up to **8 interfaces** can actively forward in one EtherChannel. LACP can place up to another **8 interfaces in standby**.
+Up to **8 interfaces** can actively forward in one EtherChannel.
 
----
+LACP can place up to another **8 interfaces in standby**.
 
 ## EtherChannel Load Balancing
 
-EtherChannel does not normally send individual frames of the same conversation over different physical links. It load balances based on **flows** so frames in one flow remain on the same member interface and do not arrive out of order.
+EtherChannel does not normally send individual frames of the same conversation over different physical links.
 
-Common inputs for the load-balancing calculation include:
+It load balances based on **flows** so frames in one flow remain on the same member interface and do not arrive out of order.
 
-- source MAC address
-- destination MAC address
-- source and destination MAC addresses
-- source IP address
-- destination IP address
-- source and destination IP addresses
+The switch can use MAC addresses or IP addresses to identify flows.
+
+For either address type, it can use the source, the destination or both.
 
 View the current method:
 
@@ -46,76 +46,39 @@ Configure the method:
 SW1(config)# port-channel load-balance METHOD
 ```
 
----
-
 ## EtherChannel Negotiation Methods
 
-Cisco switches support three configuration methods.
-
-| Method | Type | Modes |
+| Method | Forms a channel | Doesn’t form a channel |
 | --- | --- | --- |
-| **PAgP** | Cisco proprietary | `desirable`, `auto` |
-| **LACP** | IEEE **802.3ad** | `active`, `passive` |
-| **Static** | No negotiation protocol | `on` |
+| PAgP | `desirable + desirable` or `desirable + auto` | `auto + auto` |
+| LACP | `active + active` or `active + passive` | `passive + passive` |
+| Static | `on + on` | `on` with PAgP or LACP |
 
-### PAgP
+**PAgP (Port Aggregation Protocol)** is Cisco proprietary.
 
-**PAgP** stands for **Port Aggregation Protocol**.
+**LACP (Link Aggregation Control Protocol)** is the IEEE 802.3ad method.
 
-```text
-desirable + desirable → EtherChannel
-desirable + auto      → EtherChannel
-auto + auto            → No EtherChannel
-```
+With either negotiation protocol, at least one side must initiate: **desirable** for PAgP or **active** for LACP.
 
-### LACP
-
-**LACP** stands for **Link Aggregation Control Protocol**.
-
-```text
-active + active   → EtherChannel
-active + passive  → EtherChannel
-passive + passive → No EtherChannel
-```
-
-### Static EtherChannel
-
-Static EtherChannel uses `on` mode on both ends.
-
-```text
-on + on → EtherChannel
-```
-
-`on` does not negotiate and does not form a channel with PAgP or LACP modes.
-
----
+Static mode uses **on** at both ends and doesn’t negotiate.
 
 ## Layer 2 EtherChannel Configuration
 
-Add interfaces to an EtherChannel:
+Use `channel-group NUMBER mode MODE` on the physical interfaces.
 
-```text
-SW1(config-if)# channel-group NUMBER mode MODE
-```
+Choose **one** method, not all three.
 
-Examples:
+| Method | Interface command |
+| --- | --- |
+| LACP | `channel-group 1 mode active` |
+| PAgP | `channel-group 1 mode desirable` |
+| Static | `channel-group 1 mode on` |
 
-```text
-SW1(config-if)# channel-group 1 mode active
-SW1(config-if)# channel-group 1 mode desirable
-SW1(config-if)# channel-group 1 mode on
-```
+The group number must match across members **on the same switch**.
 
-The **channel-group number must match among member interfaces on the same switch**, but it does **not** have to match the number on the neighboring switch.
+The neighbouring switch can use a different local number.
 
-The negotiation protocol can also be specified manually:
-
-```text
-SW1(config-if)# channel-protocol lacp
-SW1(config-if)# channel-protocol pagp
-```
-
----
+To specify the protocol explicitly, use `channel-protocol lacp` or `channel-protocol pagp`.
 
 ## Member Interface Requirements
 
@@ -130,31 +93,13 @@ An interface with incompatible settings is excluded from the EtherChannel.
 
 Configuration applied to the logical **Port-Channel** interface is applied to the EtherChannel as a whole.
 
----
-
 ## Verification Commands
 
-Display a summary of EtherChannels:
-
-```text
-SW1# show etherchannel summary
-```
-
-Display information about Port-Channel interfaces:
-
-```text
-SW1# show etherchannel port-channel
-```
-
-A physical interface marked with **`P`** in `show etherchannel summary` is bundled in the Port-Channel.
-
-STP also sees the Port-Channel as one interface:
-
-```text
-SW1# show spanning-tree
-```
-
----
+| Command | What to check |
+| --- | --- |
+| `show etherchannel summary` | A **P** beside a physical interface means it is bundled |
+| `show etherchannel port-channel` | Details of the logical Port-Channel interfaces |
+| `show spanning-tree` | STP sees one logical interface rather than individual members |
 
 ## Layer 3 EtherChannel
 
