@@ -9,9 +9,10 @@ SW1 ════════ trunk ════════ SW2
          VLANs 10, 20, 30
 ```
 
-**Trunk ports** normally tag frames so the receiving switch knows which VLAN each frame belongs to.
-
-**Access ports** normally carry untagged frames for one data VLAN.
+| Port | Data VLANs | Frame format |
+| --- | --- | --- |
+| Access | One | Normally untagged |
+| Trunk | Multiple | Normally tagged so the receiver can identify the VLAN |
 
 ## Trunk encapsulation methods
 
@@ -86,32 +87,29 @@ SW1(config-if)# switchport mode trunk
 
 On switches that support only 802.1Q, the encapsulation command is not required.
 
-Confirm trunk interfaces with:
-
-```text
-SW1# show interfaces trunk
-```
-
-`show vlan brief` displays access-port assignments, not the VLANs carried by trunk ports.
+| Verification command | What it shows |
+| --- | --- |
+| `show interfaces trunk` | Operational trunks and their VLANs |
+| `show vlan brief` | VLANs and access-port assignments |
 
 ## Allowed VLANs on a Trunk
 
 A trunk allows all VLANs by default.
 
-**Replace the list** with VLANs 10 and 30:
+**Without `add`, a new list replaces the old one.**
 
 ```text
 SW1(config-if)# switchport trunk allowed vlan 10,30
-```
-
-**Add VLAN 20** without losing 10 and 30:
-
-```text
 SW1(config-if)# switchport trunk allowed vlan add 20
 ```
 
+The first command allows only VLANs 10 and 30.
+
+The second adds VLAN 20, leaving **10, 20 and 30** allowed.
+
 | Command | Result |
 | --- | --- |
+
 | `switchport trunk allowed vlan remove 20` | Remove only VLAN 20 |
 | `switchport trunk allowed vlan all` | Allow all VLANs |
 | `switchport trunk allowed vlan except 1-5` | Allow all except VLANs 1 through 5 |
@@ -144,9 +142,11 @@ R1 G0/0 ─────── 802.1Q trunk ─────── SW1
    └─ G0/0.30   VLAN 30 gateway
 ```
 
-The subinterface number does not technically have to match the VLAN number, but matching them makes the configuration easier to interpret.
+**`encapsulation dot1q 10` associates the subinterface with VLAN 10.**
 
-Example:
+The `.10` in `g0/0.10` is a naming convenience, not the VLAN assignment.
+
+### Configure the three gateways
 
 ```text
 R1(config)# interface g0/0
