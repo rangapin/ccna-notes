@@ -1,194 +1,73 @@
 # CCNA — Day 3: The TCP/IP Model
 
-## Protocols and Standards
+A **protocol** defines how devices communicate. A **standard** documents agreed specifications so different vendors can implement compatible devices and software.
 
-A **protocol** is a set of rules defining how data should be communicated between devices over a network. Protocols are the languages computers use to communicate.
+## The five-layer TCP/IP model
 
-A **standard** is an agreed-upon specification that describes how a protocol or technology should work. Vendor-neutral standards allow devices and software from different vendors to communicate with each other.
+Each layer handles one part of communication and provides a service to the layer above it.
 
----
+| Layer | Main job | Examples |
+| --- | --- | --- |
+| 5 — Application | Define how applications exchange messages | HTTP, HTTPS, FTP, SMTP |
+| 4 — Transport | Deliver data to the right process using ports | TCP, UDP |
+| 3 — Internet / Network | Deliver packets between hosts across networks using IP addresses | IPv4, IPv6, ICMP |
+| 2 — Local Network / Data Link | Deliver frames to the next hop using MAC addresses | Ethernet (802.3), Wi-Fi (802.11) |
+| 1 — Physical | Send bits as electrical, optical or radio signals | Cables, connectors, radios, antennas |
 
-## The Five-Layer TCP/IP Model
+Layer 1 also defines signal levels and link speeds. A **NIC (Network Interface Card)** connects a device to the network.
 
-Networking functions can be divided into layers. Each layer has its own role and provides services to the layer above it.
-
-| Layer | Name | Main function |
-| ----:  | --- | --- |
-| **5** | Application | Provides network services to applications and defines application message formats |
-| **4** | Transport | Provides end-to-end communication between application processes using port numbers |
-| **3** | Internet / Network | Provides end-to-end delivery between hosts across networks using IP addresses |
-| **2** | Local Network / Data Link | Provides hop-to-hop delivery on a local network using MAC addresses |
-| **1** | Physical | Sends bits as electrical, optical, or radio signals |
-
----
-
-## Layer 1 — Physical
-
-The **Physical layer** sends and receives bits as electrical, optical, or radio signals over the physical medium.
-
-It defines physical characteristics such as:
-
-- cables and connectors
-- signal levels
-- link speeds
-- Wi-Fi radios and antennas
-- network interface cards (**NICs**)
-
----
-
-## Layer 2 — Local Network / Data Link
-
-The **Local Network layer** provides **hop-to-hop delivery** on a local network.
-
-A **hop** is one step along the path from one router or host to the next router or host. Switches extend the local network and are not counted as separate hops in this model.
-
-Layer 2 uses **MAC addresses** to identify network interfaces.
-
-Common Layer 2 technologies include:
-
-- **Ethernet — IEEE 802.3**
-- **Wi-Fi — IEEE 802.11**
-
----
-
-## Layer 3 — Internet / Network
-
-The **Internet layer** provides end-to-end delivery between hosts across multiple networks.
-
-It uses **IP addresses** to identify hosts. Routers use the destination IP address to forward traffic toward its final destination.
-
-Protocols at this layer include:
-
-- **IPv4**
-- **IPv6**
-- **ICMP (Internet Control Message Protocol)**
-
----
-
-## Layer 4 — Transport
-
-The **Transport layer** provides end-to-end communication between application processes. This is also called **process-to-process** or **service-to-service** communication.
-
-It uses **port numbers** to identify the correct application or service on a host.
-
-Two major Transport-layer protocols are:
-
-- **TCP (Transmission Control Protocol)** — provides more robust features
-- **UDP (User Datagram Protocol)** — simpler and more efficient
-
----
-
-## Layer 5 — Application
-
-The **Application layer** is where network communications meet applications. It defines how application processes format, send, and interpret data.
-
-Examples include:
-
-- **HTTP / HTTPS** — web browsing
-- **FTP / TFTP** — file transfer
-- **SMTP / POP3 / IMAP** — email
-
-Network infrastructure devices normally forward the data without interpreting the Application-layer content. The communicating end hosts process that data.
-
----
-
-## Encapsulation
-
-When data is sent, it moves **down** the protocol stack. Each layer adds information needed for its own function.
+## Next hop vs final destination
 
 ```text
-Application       Data
-                    ↓
-Transport         L4 Header + Data
-                    ↓
-Internet          L3 Header + L4 Header + Data
-                    ↓
-Local Network     L2 Header + L3 Header + L4 Header + Data + L2 Trailer
-                    ↓
-Physical          Bits transmitted as signals
+PC1 ── SW1 ── R1 ── SW2 ── Server
+└── first hop ─┘└── second hop ──┘
 ```
 
-<br>
-Headers can include information such as **port numbers, IP addresses, and MAC addresses**. Layer 2 also adds a trailer used to check for transmission errors.
+When PC1 sends a web request to the remote server:
 
-The Layer 2 header is transmitted first and the Layer 2 trailer last.
+- **Layer 2:** the first frame uses R1’s MAC address as its destination. The switches don’t count as routed hops.
+- **Layer 3:** the packet’s destination IP identifies the server. R1 uses it to choose where to forward the packet.
+- **Layer 4:** the destination port identifies the service on the server.
 
----
+**TCP (Transmission Control Protocol)** provides reliable delivery. **UDP (User Datagram Protocol)** has less overhead and doesn’t guarantee delivery. **ICMP (Internet Control Message Protocol)** operates at Layer 3, not Layer 4.
 
-## Decapsulation
+At Layer 5, HTTP/HTTPS support web browsing, FTP/TFTP transfer files, and SMTP/POP3/IMAP handle email. End hosts interpret these messages; ordinary forwarding doesn’t require reading their contents.
 
-The receiving device performs the reverse process. It receives bits at Layer 1, then removes the information added by each layer as the message moves upward.
+## Encapsulation and decapsulation
+
+**Encapsulation** adds headers as data moves down the sender’s stack. A **PDU (Protocol Data Unit)** is the unit of data at a given layer. Its **payload** is what it carries.
 
 ```text
-Physical          Receive bits
-                    ↓
-Local Network     Remove L2 header/trailer
-                    ↓
-Internet          Remove L3 header
-                    ↓
-Transport         Remove L4 header
-                    ↓
-Application       Deliver the data to the application
+L5  Application data
+L4  Transport header + data                 = TCP segment / UDP datagram
+L3  IP header + segment or datagram         = Packet
+L2  Ethernet header + packet + trailer      = Frame
+L1  Bits transmitted as signals
 ```
 
----
+The IP packet is the Ethernet frame’s payload. The Ethernet header goes first and the error-checking trailer goes last.
 
-## Protocol Data Units
+**Decapsulation** reverses the process. The receiver reconstructs the frame from bits, checks and removes the Ethernet header and trailer, then processes the IP and transport headers to deliver the data to the application.
 
-A **PDU (Protocol Data Unit)** is the name given to the data at a particular layer.
+## How layers interact
 
-| Layer | PDU |
-| ---: | --- |
-| Layer 4 | **Segment** for TCP / **Datagram** for UDP |
-| Layer 3 | **Packet** |
-| Layer 2 | **Frame** |
-| Layer 1 | Bits/signals |
-
-<br>
-The contents encapsulated by a layer are called its **payload**.
-
-```text
-Application data
-      ↓
-L4 header + data                 = Segment / Datagram
-      ↓
-L3 header + L4 PDU               = Packet
-      ↓
-L2 header + L3 PDU + L2 trailer  = Frame
-```
-
----
-
-## Adjacent-Layer and Same-Layer Interaction
-
-Each layer provides a service to the layer above it and receives a service from the layer below it. This is **adjacent-layer interaction**.
-
-- Layer 4 delivers data to the correct application using **port numbers**.
-- Layer 3 delivers traffic to the correct destination host using **IP addresses**.
-- Layer 2 delivers packets to the next hop using **MAC addresses**.
-- Layer 1 sends and receives frames as physical signals.
-
-The same layer on one host logically communicates with the same layer on another host. This is **same-layer interaction**.
-
-Layering is modular: protocols or technologies at one layer can be changed without redesigning the entire networking stack, as long as each layer continues to provide the expected service to adjacent layers.
-
----
-
-## The OSI Model
-
-The **OSI (Open Systems Interconnection) model** was created by the **ISO (International Organization for Standardization)** as a seven-layer networking model and protocol suite.
-
-TCP/IP became the dominant protocol suite used by real networks, but the OSI model remains a common reference model for describing networking layers.
-
-| Common 5-layer model | OSI 7-layer model |
+| Interaction | Example |
 | --- | --- |
-| Application | 7 — Application |
-| Application | 6 — Presentation |
-| Application | 5 — Session |
-| Transport | 4 — Transport |
-| Network / Internet | 3 — Network |
-| Data Link / Local Network | 2 — Data Link |
-| Physical | 1 — Physical |
+| Adjacent layers on one device | IP passes a packet to Ethernet for delivery over a local link. |
+| Same layer on different devices | The browser and web server interpret messages using the same HTTP rules. |
 
-<br>
-Because the top three OSI layers are commonly combined into one Application layer in the five-layer model, the Application layer is often referred to as **Layer 7**.
+Layering lets one technology change without redesigning the rest. A web application can use the same HTTP messages over Ethernet or Wi-Fi.
+
+## TCP/IP vs OSI
+
+The **ISO (International Organization for Standardization)** developed the **OSI (Open Systems Interconnection)** reference model. TCP/IP is the protocol suite used in practice; OSI layer numbers are common in networking discussions.
+
+| Five-layer TCP/IP model | Seven-layer OSI model |
+| --- | --- |
+| 5 — Application | 7 — Application, 6 — Presentation, 5 — Session |
+| 4 — Transport | 4 — Transport |
+| 3 — Internet | 3 — Network |
+| 2 — Local Network | 2 — Data Link |
+| 1 — Physical | 1 — Physical |
+
+This is why **Layer 7** usually means the application layer, even though it’s Layer 5 in the five-layer model.
