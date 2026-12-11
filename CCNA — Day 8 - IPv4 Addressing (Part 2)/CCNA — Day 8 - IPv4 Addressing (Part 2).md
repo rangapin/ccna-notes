@@ -1,16 +1,12 @@
 # CCNA — Day 8: IPv4 Addressing (Part 2)
 
-## Maximum Hosts per Network
+## Count usable addresses
 
-For a normal IPv4 network, the maximum number of usable host addresses is:
+**Host bits = 32 − prefix length**
 
-```text
-2^n - 2
+**Usable hosts = 2ⁿ − 2**, where n is the number of host bits.
 
-n = number of host bits
-```
-
-The two excluded addresses are the **network address** and **broadcast address**.
+For a normal subnet, subtract one address for the network and one for the broadcast.
 
 | Class | Prefix | Host bits | Total addresses | Maximum usable hosts |
 | --- | ---: | ---: | ---: | ---: |
@@ -18,45 +14,19 @@ The two excluded addresses are the **network address** and **broadcast address**
 | **B** | `/16` | 16 | 65,536 | **65,534** |
 | **C** | `/24` | 8 | 256 | **254** |
 
-<br>
 The classful system provides **128 Class A**, **16,384 Class B**, and **2,097,152 Class C** network values.
 
----
+## Find the first and last usable addresses
 
-## First and Last Usable Addresses
+**First usable** = network address + 1.
 
-The first usable address is **network address + 1**.
+**Last usable** = broadcast address − 1.
 
-The last usable address is **broadcast address - 1**.
-
-### `/24` Example
-
-```text
-Network:        192.168.1.0/24
-First usable:   192.168.1.1
-Last usable:    192.168.1.254
-Broadcast:      192.168.1.255
-```
-
-### `/16` Example
-
-```text
-Network:        172.16.0.0/16
-First usable:   172.16.0.1
-Last usable:    172.16.255.254
-Broadcast:      172.16.255.255
-```
-
-### `/8` Example
-
-```text
-Network:        10.0.0.0/8
-First usable:   10.0.0.1
-Last usable:    10.255.255.254
-Broadcast:      10.255.255.255
-```
-
----
+| Network | First usable | Last usable | Broadcast |
+| --- | --- | --- | --- |
+| `192.168.1.0/24` | 192.168.1.1 | 192.168.1.254 | 192.168.1.255 |
+| `172.16.0.0/16` | 172.16.0.1 | 172.16.255.254 | 172.16.255.255 |
+| `10.0.0.0/8` | 10.0.0.1 | 10.255.255.254 | 10.255.255.255 |
 
 ## Configuring an IPv4 Address on a Router
 
@@ -69,63 +39,37 @@ R1(config-if)# ip address 10.255.255.254 255.0.0.0
 R1(config-if)# no shutdown
 ```
 
-<br>
-Cisco **router interfaces are administratively down by default**, because the `shutdown` command is applied. `no shutdown` enables the interface.
+Cisco **router interfaces are administratively down by default**, because the `shutdown` command is applied.
+
+`no shutdown` enables the interface.
 
 Cisco **switch interfaces are not administratively down by default**.
 
----
-
-## `show ip interface brief`
+## Verify the interface
 
 ```text
 R1# show ip interface brief
 ```
 
-This command provides a compact view of interface addressing and status.
+**IP-Address** shows the configured address.
 
-Important fields:
+**Status** describes Layer 1, while **Protocol** describes Layer 2.
 
-- **IP-Address** — configured IPv4 address
-- **Status** — Layer 1 status
-- **Protocol** — Layer 2 status
+| Status / Protocol | Interpretation |
+| --- | --- |
+| `administratively down/down` | Disabled with `shutdown` |
+| `up/up` | Physical link and line protocol are operational |
+| `up/down` | Physical link is up but the line protocol is down |
+| `down/up` | Not a valid combination here: Layer 2 requires Layer 1 |
 
-```text
-Status: administratively down
-```
-
-means the interface has been disabled with `shutdown`.
-
-A correctly configured and connected interface normally appears as:
-
-```text
-Status      Protocol
-up          up
-```
-
-An interface cannot operate at Layer 2 if Layer 1 is down, so `down/up` is not a valid combination. The reverse, `up/down`, is possible.
-
----
-
-## Interface Information and Descriptions
-
-Display detailed information for an interface with:
-
-```text
-R1# show interfaces gigabitethernet 0/0
-```
-
-This includes Layer 1 and Layer 2 information, the MAC address/BIA, and configured IP information.
-
-An interface description can document what the interface connects to:
+## Document the connection
 
 ```text
 R1(config)# interface g0/0
 R1(config-if)# description ## to SW1 ##
 ```
 
-View interface descriptions with:
-
-```text
-R1# show interfaces description
-```
+| Command | What to check |
+| --- | --- |
+| `show interfaces description` | Interface descriptions and status |
+| `show interfaces gigabitethernet 0/0` | Layer 1 and 2 details, MAC address, burned-in address (BIA) and IP information |
