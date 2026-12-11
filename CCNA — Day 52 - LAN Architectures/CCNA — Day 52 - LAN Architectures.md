@@ -16,16 +16,21 @@ A **full mesh** connects every device directly to every other device.
 
 A **partial mesh** provides some redundant interconnections, but not every device connects directly to every other device.
 
----
-
 ## Two-Tier Campus LAN
 
-A traditional **two-tier campus LAN** contains:
+A **two-tier** campus has access and distribution switches.
 
-1. **Access layer**
-2. **Distribution layer**
+It’s called a **collapsed core** because there’s no separate core layer.
 
-It is also called a **collapsed-core** design because the separate core layer is omitted. The distribution layer may therefore be called the **core-distribution layer**.
+The distribution layer takes on the core role, so it’s also called the **core-distribution layer**.
+
+```text
+       Core-distribution
+          /         \
+       Access      Access
+         |            |
+      End hosts    End hosts
+```
 
 ### Access Layer
 
@@ -48,8 +53,6 @@ The distribution layer:
 
 Connections between distribution switches can be Layer 3 links, with routing protocols such as OSPF exchanging routes.
 
----
-
 ## Three-Tier Campus LAN
 
 Large campus networks can add a dedicated **core layer** above the distribution layer.
@@ -62,7 +65,6 @@ Large campus networks can add a dedicated **core layer** above the distribution 
    Access Access   Access Access
 ```
 
-<br>
 The three layers are:
 
 | Layer | Main role |
@@ -73,32 +75,27 @@ The three layers are:
 
 The core focuses on fast, resilient transport between distribution blocks rather than edge functions such as STP, endpoint security, or PoE.
 
----
-
 ## Spine-Leaf Architecture
 
 **Spine-leaf** is commonly used in data centers, where large amounts of **east-west traffic** flow between servers.
 
-Rules of the architecture:
+Servers connect to **leaves**.
 
-- every **leaf** connects to every **spine**
-- every **spine** connects to every **leaf**
-- leaf switches do **not** connect directly to other leaf switches
-- spine switches do **not** connect directly to other spine switches
-- end hosts and servers connect to **leaf switches**
+Every leaf connects to **every spine**.
+
+There are no direct leaf-to-leaf or spine-to-spine links in this design.
+
+### Trace a path between servers
 
 ```text
-        Spine1     Spine2
-        /  | \     / |  \
-       /   |  \   /  |   \
-    Leaf1 Leaf2 Leaf3 Leaf4
-      |     |     |     |
-   Servers Servers Servers Servers
+                       ┌─ Spine 1 ─┐
+Server A ── Leaf 1 ────┤           ├──── Leaf 2 ── Server B
+                       └─ Spine 2 ─┘
 ```
 
-This design provides predictable paths and scales efficiently for data-center traffic.
+Either path between these leaves crosses **one spine**.
 
----
+This makes paths predictable as the data centre grows.
 
 ## SOHO Networks
 
