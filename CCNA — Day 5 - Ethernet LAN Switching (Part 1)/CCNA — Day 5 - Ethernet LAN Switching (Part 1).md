@@ -1,10 +1,14 @@
 # CCNA — Day 5: Ethernet LAN Switching (Part 1)
 
-Ethernet spans **Layer 1** (signals, cables, connectors and reach) and **Layer 2** (frames, addressing and error detection). A Layer 2 switch **learns from the source MAC** and **forwards using the destination MAC**.
+Ethernet spans **Layer 1** (signals, cables, connectors and reach) and **Layer 2** (frames, addressing and error detection).
+
+A Layer 2 switch **learns from the source MAC** and **forwards using the destination MAC**.
 
 ## Ethernet frame fields
 
-A **frame** is the Layer 2 protocol data unit. On the wire, the preamble and SFD come before the frame itself.
+A **frame** is the Layer 2 protocol data unit.
+
+On the wire, the preamble and SFD come before the frame itself.
 
 ```text
 Preamble | SFD | Destination MAC | Source MAC | Type/Length | Payload | FCS
@@ -27,9 +31,13 @@ Preamble | SFD | Destination MAC | Source MAC | Type/Length | Payload | FCS
 
 ## Read a MAC address
 
-A **MAC (Media Access Control) address** identifies an interface at Layer 2. A factory-assigned address is called a **BIA (Burned-In Address)**.
+A **MAC (Media Access Control) address** identifies an interface at Layer 2.
 
-**48 bits = 6 bytes = 12 hexadecimal digits.** Hexadecimal uses 0–9 and A–F, where A = 10 and F = 15.
+A factory-assigned address is called a **BIA (Burned-In Address)**.
+
+**48 bits = 6 bytes = 12 hexadecimal digits.**
+
+Hexadecimal uses 0–9 and A–F, where A = 10 and F = 15.
 
 ```text
 Cisco notation:  E8BA.7011.2874
@@ -37,11 +45,17 @@ Split in half:   E8BA70 | 112874
                  OUI      Interface-specific portion
 ```
 
-In this manufacturer-assigned format, the first 24 bits are the **OUI (Organizationally Unique Identifier)**. The manufacturer assigns the remaining 24 bits. The dots separate groups of four digits, not the two halves.
+In this manufacturer-assigned format, the first 24 bits are the **OUI (Organizationally Unique Identifier)**.
+
+The manufacturer assigns the remaining 24 bits.
+
+The dots separate groups of four digits, not the two halves.
 
 ## How a switch handles a unicast frame
 
-A **unicast** frame has one intended recipient. The switch first records the **source MAC and incoming port**, then looks up the **destination MAC**.
+A **unicast** frame has one intended recipient.
+
+The switch first records the **source MAC and incoming port**, then looks up the **destination MAC**.
 
 ```text
 PC1 ── F0/1 [ SW1 ] F0/2 ── PC2
@@ -59,8 +73,12 @@ Assume all three ports are forwarding in the same LAN and the MAC address table 
 | PC2 → PC1 | PC2 is on F0/2 | **Known unicast:** forwards only out F0/1 |
 | PC1 → PC2 again | Refreshes PC1 on F0/1 | **Known unicast:** forwards only out F0/2 |
 
-Flooding sends a copy through every other eligible port in the same VLAN (virtual LAN), never back through the incoming port. **SW1 learns PC2’s location when PC2 sends a frame**, not when PC1 sends one to PC2.
+Flooding sends a copy through every other eligible port in the same VLAN (virtual LAN), never back through the incoming port.
+
+**SW1 learns PC2’s location when PC2 sends a frame**, not when PC1 sends one to PC2.
 
 ## MAC address aging
 
-By default, a Cisco switch typically removes a dynamic entry after **300 seconds (5 minutes)** without seeing a frame from that source. If the destination is no longer in the table, the next unicast frame to it is flooded again.
+By default, a Cisco switch typically removes a dynamic entry after **300 seconds (5 minutes)** without seeing a frame from that source.
+
+If the destination is no longer in the table, the next unicast frame to it is flooded again.
