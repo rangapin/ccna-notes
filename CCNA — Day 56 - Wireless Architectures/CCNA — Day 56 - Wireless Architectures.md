@@ -20,25 +20,28 @@ An 802.11 wireless frame can contain the following fields:
 
 The **Frame Control** field identifies the frame type and subtype.
 
-The address fields can represent different combinations of **DA (Destination Address)**, **SA (Source Address)**, **RA (Receiver Address)**, and **TA (Transmitter Address)** depending on how the frame is being forwarded.
+The address fields can represent different roles depending on how the frame is forwarded.
 
-**Sequence Control** helps identify fragments and duplicate frames. **HT Control** was added for high-throughput operation beginning with 802.11n. The **FCS (Frame Check Sequence)** detects transmission errors.
+| Address | Meaning |
+| --- | --- |
+| **SA** — Source Address | Original sender |
+| **DA** — Destination Address | Final destination |
+| **TA** — Transmitter Address | Device transmitting this wireless frame |
+| **RA** — Receiver Address | Device receiving this wireless frame |
 
----
+**Sequence Control** helps identify fragments and duplicate frames.
+
+**HT Control** supports high-throughput operation beginning with 802.11n.
+
+**FCS (Frame Check Sequence)** detects transmission errors.
 
 ## 802.11 Frame Types
 
-Wireless frames are grouped into three main categories:
-
-| Type | Examples |
-| --- | --- |
-| **Management** | Beacon, probe, authentication, association |
-| **Control** | RTS, CTS, ACK |
-| **Data** | Carries user data |
-
-Management frames establish and maintain wireless relationships. Control frames help coordinate access to the wireless medium. Data frames carry application traffic.
-
----
+| Type | Purpose | Examples |
+| --- | --- | --- |
+| **Management** | Establish and maintain wireless relationships | Beacon, probe, authentication, association |
+| **Control** | Coordinate access to the wireless medium | RTS, CTS, ACK |
+| **Data** | Carry user traffic | Application data |
 
 ## Discovering a Wireless Network
 
@@ -61,52 +64,36 @@ Client ---- Probe Request ----> AP
 Client <--- Probe Response ---- AP
 ```
 
----
-
 ## Authentication and Association States
 
-A wireless client progresses through three basic connection states:
+| State | Authenticated? | Associated? |
+| --- | --- | --- |
+| 1 | No | No |
+| 2 | Yes | No |
+| 3 | Yes | Yes |
 
-```text
-State 1
-Not authenticated
-Not associated
-      |
-      v
-State 2
-Authenticated
-Not associated
-      |
-      v
-State 3
-Authenticated
-Associated
-```
+**Authentication** allows the client to proceed.
 
-<br>
-Authentication establishes the client's identity or permission to continue. Association creates the logical connection between the client and AP.
+**Association** establishes the logical connection to the AP.
 
----
+## Wireless deployment architectures
 
-## Wireless Deployment Architectures
-
-Three common wireless AP architectures are:
-
-1. **Autonomous AP**
-2. **Lightweight AP**
-3. **Cloud-based AP**
-
----
+| Architecture | Who manages the AP? |
+| --- | --- |
+| Autonomous | Each AP is configured individually |
+| Lightweight | A Wireless LAN Controller (WLC) |
+| Cloud-based | A central cloud service |
 
 ## Autonomous APs
 
-An autonomous AP is a self-contained device. Each AP is individually configured and performs the wireless control functions itself.
+An autonomous AP is a self-contained device.
+
+Each AP is individually configured and performs the wireless control functions itself.
 
 ```text
 Client ---- Autonomous AP ---- Switch
 ```
 
-<br>
 An autonomous AP has its own management IP address and independently handles functions such as:
 
 - RF management
@@ -118,44 +105,30 @@ The switch link commonly carries the wireless VLANs as a **trunk**.
 
 This design becomes difficult to manage as the number of APs grows because configuration and monitoring are performed AP by AP.
 
----
-
 ## Lightweight APs and WLCs
 
 A **lightweight AP** operates with a **WLC (Wireless LAN Controller)** using a **split-MAC architecture**.
 
-Real-time functions remain on the AP, including:
+### Split-MAC: who does what?
 
-- transmitting and receiving RF frames
-- encryption/decryption
-- sending beacons and probe responses
-
-Centralized functions are handled by the WLC, including:
-
-- RF management
-- security and QoS policies
-- client authentication
-- association and roaming
-- centralized AP configuration
+| AP: real-time functions | WLC: centralised functions |
+| --- | --- |
+| Send and receive radio frames | Manage radio frequencies |
+| Encrypt and decrypt frames | Apply security and QoS policies |
+| Send beacons and probe responses | Manage authentication, association and roaming |
+| | Configure APs centrally |
 
 ```text
-Clients
-   |
-Lightweight AP
-   |
-CAPWAP tunnel
-   |
-  WLC
+Client ── Lightweight AP ══ CAPWAP tunnel ══ WLC
 ```
 
-<br>
 The AP and WLC authenticate each other using **X.509 certificates**.
-
----
 
 ## CAPWAP
 
-**CAPWAP** stands for **Control and Provisioning of Wireless Access Points**. It is based on the older **LWAPP (Lightweight Access Point Protocol)**.
+**CAPWAP** stands for **Control and Provisioning of Wireless Access Points**.
+
+It is based on the older **LWAPP (Lightweight Access Point Protocol)**.
 
 CAPWAP creates two tunnels between each lightweight AP and its WLC.
 
@@ -164,9 +137,9 @@ CAPWAP creates two tunnels between each lightweight AP and its WLC.
 | **Control** | **5246** | Encrypted by default |
 | **Data** | **5247** | Not encrypted by default; DTLS can be enabled |
 
-Because client traffic is tunneled to the WLC, a lightweight AP normally connects to the switch through an **access port**, not a trunk port.
+**Centrally switched traffic:** the lightweight AP tunnels client traffic to the WLC, so its switch connection normally uses an **access port**.
 
----
+**Autonomous AP:** when the AP carries several client VLANs directly to the switch, it typically needs a **trunk**.
 
 ## Lightweight AP Modes
 
@@ -181,8 +154,6 @@ Because client traffic is tunneled to the WLC, a lightweight AP normally connect
 | **Bridge / Mesh** | Creates wireless bridge or mesh links |
 | **Flex+Bridge** | Combines FlexConnect and bridge functions |
 
----
-
 ## Cloud-Based Wireless
 
 In a cloud-based architecture, APs are centrally managed through a cloud service, while client data can be switched directly onto the local wired network instead of being tunneled through a central controller.
@@ -196,11 +167,9 @@ In a cloud-based architecture, APs are centrally managed through a cloud service
 Client ---- AP ---- Local network
 ```
 
----
-
 ## WLC Deployment Options
 
-WLCs can be deployed in several forms with different scales.
+These are approximate capacities for the examples in the notes, not universal controller limits.
 
 | Deployment | Approximate AP capacity |
 | --- | ---: |
