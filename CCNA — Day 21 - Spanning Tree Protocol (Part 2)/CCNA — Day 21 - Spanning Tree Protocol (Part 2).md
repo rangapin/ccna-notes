@@ -28,7 +28,7 @@ Forwarding
 
 A forwarding port can move directly to blocking because blocking cannot create a loop.
 
-A blocking port cannot move directly to forwarding; it must pass through the transitional states first.
+In normal classic STP operation, the reverse transition takes **15 + 15 = 30 seconds**.
 
 ## STP Timers
 
@@ -44,7 +44,7 @@ A switch receiving BPDUs resets the Max Age timer.
 
 If BPDUs stop arriving and the timer reaches zero, STP reevaluates the topology.
 
-A blocked port that must become forwarding can therefore require up to:
+If the switch must also wait for Max Age, the total can reach **50 seconds**:
 
 ```text
 Max Age        20 s
@@ -117,35 +117,13 @@ It is intended for ports connected to **end hosts**, where another switch is not
 
 Enabling PortFast on a link between switches can allow a temporary or permanent Layer 2 loop.
 
-Configure PortFast on one interface:
-
-```text
-SW1(config-if)# spanning-tree portfast
-```
-
-On IOS versions supporting the newer syntax, `edge` may also be accepted:
-
-```text
-SW1(config-if)# spanning-tree portfast edge
-```
-
-Enable PortFast by default on all access ports:
-
-```text
-SW1(config)# spanning-tree portfast default
-```
-
-A trunk can be explicitly configured for PortFast when appropriate:
-
-```text
-SW1(config-if)# spanning-tree portfast trunk
-```
-
-View detailed STP information for an interface:
-
-```text
-SW1# show spanning-tree interface g0/1 detail
-```
+| Command | Scope |
+| --- | --- |
+| `SW1(config-if)# spanning-tree portfast` | One edge interface |
+| `SW1(config-if)# spanning-tree portfast edge` | Alternative syntax on supporting IOS versions |
+| `SW1(config)# spanning-tree portfast default` | All access ports by default |
+| `SW1(config-if)# spanning-tree portfast trunk` | An appropriate edge trunk |
+| `SW1# show spanning-tree interface g0/1 detail` | Verify interface behaviour |
 
 A PortFast-enabled port still sends BPDUs.
 
@@ -155,23 +133,11 @@ If it receives a BPDU and no protective feature prevents it, it stops behaving a
 
 **BPDU Guard** protects edge ports by placing a port into the **err-disabled** state if it receives a BPDU.
 
-Configure it on one interface:
-
-```text
-SW1(config-if)# spanning-tree bpduguard enable
-```
-
-Enable it by default on all PortFast-enabled interfaces:
-
-```text
-SW1(config)# spanning-tree portfast bpduguard default
-```
-
-If it was enabled globally, disable it on a particular interface with:
-
-```text
-SW1(config-if)# spanning-tree bpduguard disable
-```
+| Command | Scope |
+| --- | --- |
+| `SW1(config-if)# spanning-tree bpduguard enable` | Enable on one interface |
+| `SW1(config)# spanning-tree portfast bpduguard default` | Enable on PortFast interfaces by default |
+| `SW1(config-if)# spanning-tree bpduguard disable` | Override the global default on one interface |
 
 Manually recover an err-disabled interface after the cause has been corrected:
 
@@ -184,53 +150,23 @@ SW1(config-if)# no shutdown
 
 **ErrDisable Recovery** can automatically re-enable ports after an err-disable condition.
 
-View its status:
-
-```text
-SW1# show errdisable recovery
-```
-
 The default recovery interval is **300 seconds (5 minutes)**.
 
-Change the interval:
-
-```text
-SW1(config)# errdisable recovery interval 60
-```
-
-Enable automatic recovery for BPDU Guard violations:
-
-```text
-SW1(config)# errdisable recovery cause bpduguard
-```
+| Command | Purpose |
+| --- | --- |
+| `SW1# show errdisable recovery` | Check recovery settings |
+| `SW1(config)# errdisable recovery interval 60` | Set the retry interval to 60 seconds |
+| `SW1(config)# errdisable recovery cause bpduguard` | Enable retries for BPDU Guard violations |
 
 ## BPDU Filter
 
-**BPDU Filter** prevents a port from sending BPDUs, but its behavior differs depending on how it is configured.
+**The configuration mode changes what happens when a BPDU arrives.**
 
-### Interface Configuration
-
-```text
-SW1(config-if)# spanning-tree bpdufilter enable
-```
-
-In interface configuration mode, the port does not send BPDUs and **ignores received BPDUs**.
-
-### Global PortFast Configuration
-
-```text
-SW1(config)# spanning-tree portfast bpdufilter default
-```
-
-This applies BPDU Filter to PortFast-enabled ports.
-
-If one of those ports receives a BPDU, **PortFast and BPDU Filter are disabled on that port**, and it operates as a normal STP port.
-
-Disable the inherited global setting on one interface with:
-
-```text
-SW1(config-if)# spanning-tree bpdufilter disable
-```
+| Configuration | Behaviour |
+| --- | --- |
+| `SW1(config-if)# spanning-tree bpdufilter enable` | Suppress outgoing BPDUs and ignore incoming BPDUs |
+| `SW1(config)# spanning-tree portfast bpdufilter default` | Apply filtering to PortFast ports; an incoming BPDU disables filtering and PortFast on that port, restoring normal STP behaviour |
+| `SW1(config-if)# spanning-tree bpdufilter disable` | Override the inherited global setting on one port |
 
 Suppressing BPDUs removes an important loop-prevention signal, so BPDU Filter must be used only where its behavior is understood.
 
@@ -268,23 +204,11 @@ Without additional protection, the switch may eventually move that port toward f
 
 The physical link stays up/up, but the port becomes **loop-inconsistent**.
 
-Configure Loop Guard on one port:
-
-```text
-SW1(config-if)# spanning-tree guard loop
-```
-
-Enable it by default on all ports:
-
-```text
-SW1(config)# spanning-tree loopguard default
-```
-
-Disable Loop Guard on a specific interface:
-
-```text
-SW1(config-if)# spanning-tree guard none
-```
+| Command | Scope |
+| --- | --- |
+| `SW1(config-if)# spanning-tree guard loop` | Enable on one interface |
+| `SW1(config)# spanning-tree loopguard default` | Enable globally by default |
+| `SW1(config-if)# spanning-tree guard none` | Disable on one interface |
 
 In `show spanning-tree` output:
 
