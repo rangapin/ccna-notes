@@ -40,13 +40,15 @@ A dynamic port connected to a PC or router won’t negotiate a trunk with it.
 
 ## Control DTP negotiation
 
-Disable DTP negotiation with:
+**Port mode and negotiation are different settings.**
+
+`switchport mode access` fixes the port in access mode.
+
+**IOS clarification:** to suppress DTP frames explicitly on a statically configured port, use:
 
 ```text
 SW1(config-if)# switchport nonegotiate
 ```
-
-Configuring an interface with `switchport mode access` also disables DTP negotiation.
 
 Where both ISL and 802.1Q are supported, DTP can negotiate trunk encapsulation.
 
@@ -67,7 +69,7 @@ DTP frames are sent:
 
 A server advertises its VLAN database over trunks so clients in the same VTP domain can synchronise.
 
-**VTP does not assign switch ports to VLANs.**
+**VTP distributes VLAN definitions, not port assignments.**
 
 The default settings in these notes are **server mode** and **VTP version 1**.
 
@@ -101,22 +103,16 @@ If it receives a VTP advertisement with a domain name, it can automatically join
 
 Within the same VTP domain, a VLAN database with a **higher revision number** is treated as newer.
 
-```text
-Existing network
-Revision 5
-VLANs 1,10,20,30
-        |
-        | connect old switch
-        v
-Old switch
-Revision 50
-VLANs 1,99,220
-        |
-        v
-Domain can synchronize to revision 50
-```
+### Why an old switch can change the network
 
-A previously used switch with a high revision number can therefore overwrite the expected VLAN database if its VTP domain matches.
+| Switch | Revision | VLANs |
+| --- | ---: | --- |
+| Existing network | 5 | 1, 10, 20, 30 |
+| Previously used switch | 50 | 1, 99, 220 |
+
+If the domain matches, the old switch’s revision **50** can replace revision **5** in this example.
+
+VTP compares revision numbers, not how recently the switch was used.
 
 Two ways to reset the VTP revision number to **0** are:
 
