@@ -41,17 +41,13 @@ STP first elects one switch as the **root bridge**.
 
 The switch with the **lowest Bridge ID** becomes the root bridge.
 
-All ports on the root bridge are **designated ports** and operate in the forwarding state.
+In the topology below, all active ports on the root bridge are **designated ports** and operate in the forwarding state.
 
-The Bridge ID contains:
-
-```text
-Bridge Priority      4 bits
-Extended System ID  12 bits
-MAC Address         48 bits
-```
-
-The **Extended System ID** is the VLAN ID.
+| Bridge ID field | Size | Meaning |
+| --- | ---: | --- |
+| Bridge priority | 4 bits | Configurable part of the priority |
+| Extended System ID | 12 bits | VLAN ID |
+| MAC address | 48 bits | Breaks a tie when priorities match |
 
 Cisco switches use **PVST — Per-VLAN Spanning Tree**, which runs a separate STP instance for each VLAN.
 
@@ -77,17 +73,17 @@ It gives up that role when it receives a **superior BPDU**, meaning a BPDU adver
 
 ## Select the port roles
 
-After electing the root bridge, assign roles in this order:
+**Root port:** which port gives this switch its best path to the root?
+
+**Designated port:** which switch offers the best path on this segment?
+
+Assign the roles in this order:
 
 | Order | Role | Where it wins | State |
 | --- | --- | --- | --- |
 | 1 | **Root port** | One per non-root switch: its best path towards the root | Forwarding |
 | 2 | **Designated port** | One per segment: the port advertising the best path to the root | Forwarding |
 | 3 | **Non-designated port** | Remaining redundant ports | Blocking |
-
-**Root port:** compare the paths available to one switch.
-
-**Designated port:** compare the switches attached to one segment.
 
 ## STP Root Cost
 
@@ -120,7 +116,7 @@ A non-root switch chooses its root port using these tie-breakers in order:
 2. **Lowest neighbor Bridge ID**
 3. **Lowest neighbor Port ID**
 
-The neighbor's Port ID is used for the final tie-breaker, not the local port's ID.
+For parallel links to the same neighbour, compare the **neighbour’s sending Port IDs**, not the local port numbers.
 
 An STP Port ID consists of:
 
@@ -132,7 +128,7 @@ The default port priority is **128**.
 
 ## Designated port selection
 
-Compare the two switches on the segment.
+Compare the two switches on the segment, not two ports on the same switch.
 
 1. Prefer the switch with the **lower root cost**.
 2. If tied, prefer the switch with the **lower Bridge ID**.
