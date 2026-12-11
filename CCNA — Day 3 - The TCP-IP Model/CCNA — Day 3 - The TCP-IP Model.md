@@ -1,6 +1,8 @@
 # CCNA — Day 3: The TCP/IP Model
 
-A **protocol** defines how devices communicate. A **standard** documents agreed specifications so different vendors can implement compatible devices and software.
+A **protocol** defines how devices communicate.
+
+A **standard** documents agreed specifications so different vendors can implement compatible devices and software.
 
 ## The five-layer TCP/IP model
 
@@ -14,7 +16,9 @@ Each layer handles one part of communication and provides a service to the layer
 | 2 — Local Network / Data Link | Deliver frames to the next hop using MAC addresses | Ethernet (802.3), Wi-Fi (802.11) |
 | 1 — Physical | Send bits as electrical, optical or radio signals | Cables, connectors, radios, antennas |
 
-Layer 1 also defines signal levels and link speeds. A **NIC (Network Interface Card)** connects a device to the network.
+Layer 1 also defines signal levels and link speeds.
+
+A **NIC (Network Interface Card)** connects a device to the network.
 
 ## Next hop vs final destination
 
@@ -29,13 +33,23 @@ When PC1 sends a web request to the remote server:
 - **Layer 3:** the packet’s destination IP identifies the server. R1 uses it to choose where to forward the packet.
 - **Layer 4:** the destination port identifies the service on the server.
 
-**TCP (Transmission Control Protocol)** provides reliable delivery. **UDP (User Datagram Protocol)** has less overhead and doesn’t guarantee delivery. **ICMP (Internet Control Message Protocol)** operates at Layer 3, not Layer 4.
+**TCP (Transmission Control Protocol)** provides reliable delivery.
 
-At Layer 5, HTTP/HTTPS support web browsing, FTP/TFTP transfer files, and SMTP/POP3/IMAP handle email. End hosts interpret these messages; ordinary forwarding doesn’t require reading their contents.
+**UDP (User Datagram Protocol)** has less overhead and doesn’t guarantee delivery.
+
+**ICMP (Internet Control Message Protocol)** operates at Layer 3, not Layer 4.
+
+At Layer 5, HTTP/HTTPS support web browsing, FTP/TFTP transfer files, and SMTP/POP3/IMAP handle email.
+
+End hosts interpret these messages; ordinary forwarding doesn’t require reading their contents.
 
 ## Encapsulation and decapsulation
 
-**Encapsulation** adds headers as data moves down the sender’s stack. A **PDU (Protocol Data Unit)** is the unit of data at a given layer. Its **payload** is what it carries.
+**Encapsulation** adds headers as data moves down the sender’s stack.
+
+A **PDU (Protocol Data Unit)** is the unit of data at a given layer.
+
+Its **payload** is what it carries.
 
 ```text
 L5  Application data
@@ -45,9 +59,13 @@ L2  Ethernet header + packet + trailer      = Frame
 L1  Bits transmitted as signals
 ```
 
-The IP packet is the Ethernet frame’s payload. The Ethernet header goes first and the error-checking trailer goes last.
+The IP packet is the Ethernet frame’s payload.
 
-**Decapsulation** reverses the process. The receiver reconstructs the frame from bits, checks and removes the Ethernet header and trailer, then processes the IP and transport headers to deliver the data to the application.
+The Ethernet header goes first and the error-checking trailer goes last.
+
+**Decapsulation** reverses the process.
+
+The receiver reconstructs the frame from bits, checks and removes the Ethernet header and trailer, then processes the IP and transport headers to deliver the data to the application.
 
 ## How layers interact
 
@@ -56,11 +74,15 @@ The IP packet is the Ethernet frame’s payload. The Ethernet header goes first 
 | Adjacent layers on one device | IP passes a packet to Ethernet for delivery over a local link. |
 | Same layer on different devices | The browser and web server interpret messages using the same HTTP rules. |
 
-Layering lets one technology change without redesigning the rest. A web application can use the same HTTP messages over Ethernet or Wi-Fi.
+Layering lets one technology change without redesigning the rest.
+
+A web application can use the same HTTP messages over Ethernet or Wi-Fi.
 
 ## TCP/IP vs OSI
 
-The **ISO (International Organization for Standardization)** developed the **OSI (Open Systems Interconnection)** reference model. TCP/IP is the protocol suite used in practice; OSI layer numbers are common in networking discussions.
+The **ISO (International Organization for Standardization)** developed the **OSI (Open Systems Interconnection)** reference model.
+
+TCP/IP is the protocol suite used in practice; OSI layer numbers are common in networking discussions.
 
 | Five-layer TCP/IP model | Seven-layer OSI model |
 | --- | --- |
