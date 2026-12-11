@@ -9,68 +9,49 @@ Cisco router and switch interfaces have different default administrative states.
 | **Router** | `administratively down/down` by default | `administratively down/down` by default |
 | **Switch** | normally `up/up` | normally `down/down` |
 
-<br>
-Router interfaces have `shutdown` applied by default. Switch interfaces do not.
+Router interfaces normally start with `shutdown` applied.
 
-Useful commands include:
+Switch access interfaces are normally enabled.
 
-```text
-show ip interface brief
-show interfaces status
-```
+| Command | What to check |
+| --- | --- |
+| `show ip interface brief` | IP address, physical status and line protocol |
+| `show interfaces status` | Switch port status, speed and duplex |
 
----
+## Configure speed and duplex
 
-## Configuring Speed and Duplex
+Multispeed Ethernet ports normally use `speed auto` and `duplex auto`.
 
-Ethernet interfaces that support multiple speeds normally use:
-
-```text
-speed auto
-duplex auto
-```
-
-Configure values manually from interface configuration mode:
+To manually set one port to 100 Mbps, full duplex:
 
 ```text
 SW1(config-if)# speed 100
 SW1(config-if)# duplex full
 ```
 
-Use `interface range` to configure multiple interfaces at once.
+To select multiple ports before applying the same settings, use `interface range`.
 
 ```text
 SW1(config)# interface range g0/1 - 4
 ```
 
----
+## Duplex and collision domains
 
-## Full and Half Duplex
+| | Half duplex | Full duplex |
+| --- | --- | --- |
+| Transmission | One direction at a time | Both directions at once |
+| Typical connection | Shared Ethernet hub | Switched Ethernet link |
+| Collisions | Possible | Not expected |
 
-**Full duplex** allows an interface to send and receive data at the same time.
-
-**Half duplex** allows only one direction at a time. A device must wait before transmitting if another device is already sending.
-
-Ethernet hubs require attached devices to use **half duplex**. Devices attached to switches can use **full duplex**.
-
----
-
-## Ethernet Hubs and Collision Domains
-
-An Ethernet **hub** operates at **Layer 1**. All devices connected to a hub share the same **collision domain**.
+A **Layer 1 hub** puts all attached devices in one collision domain.
 
 ```text
-PC1 ----\
-         Hub ---- PC3
-PC2 ----/
-
-One shared collision domain
+PC1 ──┐
+      Hub ── PC3
+PC2 ──┘
 ```
 
-<br>
-A switch separates collision domains; each switch interface is its own collision domain.
-
----
+A switch separates collision domains at each port.
 
 ## CSMA/CD
 
@@ -86,30 +67,25 @@ It is used on half-duplex Ethernet to detect and recover from collisions.
 
 Full-duplex switched Ethernet does not need CSMA/CD because collisions do not occur under normal operation.
 
----
-
 ## Speed and Duplex Autonegotiation
 
 With autonegotiation, neighboring interfaces advertise their capabilities and choose the best speed and duplex setting supported by both sides.
 
-If autonegotiation is disabled on the neighboring device:
+### When the neighbour doesn’t negotiate
 
-### Speed
+| Setting | Fallback in the lesson examples |
+| --- | --- |
+| Speed | Sense the neighbour’s speed; if detection fails, use the lowest supported speed |
+| Duplex at 10 or 100 Mbps | Half duplex |
+| Duplex at 1000 Mbps or higher | Full duplex |
 
-The switch attempts to sense the neighbor's speed. If it cannot determine the speed, it uses its **slowest supported speed**.
+A 10/100/1000 port’s lowest speed is **10 Mbps**.
 
-Example: a 10/100/1000 interface falls back to **10 Mbps** if speed detection fails.
+**Duplex mismatch:** one side is manually set to 100 Mbps full duplex, while the other detects 100 Mbps but falls back to half duplex.
 
-### Duplex
+The speeds match, but the duplex settings don’t.
 
-If duplex cannot be negotiated:
-
-- at **10 or 100 Mbps** → use **half duplex**
-- at **1000 Mbps or higher** → use **full duplex**
-
-A **duplex mismatch** occurs when one side operates in full duplex and the other in half duplex. This causes collisions and poor performance.
-
----
+This can cause collisions and poor performance.
 
 ## Interface Error Counters
 
@@ -118,7 +94,7 @@ The `show interfaces` command includes useful error counters.
 | Counter | Meaning |
 | --- | --- |
 | **runts** | Frames smaller than the minimum **64-byte** frame size |
-| **giants** | Frames larger than the maximum **1518-byte** frame size |
+| **giants** | Frames larger than the **1518-byte** maximum for a standard untagged frame |
 | **CRC** | Frames that failed the CRC check in the Ethernet FCS |
 | **frame** | Frames with an incorrect or illegal format |
 | **input errors** | Total of various receive-side errors |
