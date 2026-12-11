@@ -26,10 +26,9 @@ Learning    15 seconds
 Forwarding
 ```
 
-<br>
-A forwarding port can move directly to blocking because blocking cannot create a loop. A blocking port cannot move directly to forwarding; it must pass through the transitional states first.
+A forwarding port can move directly to blocking because blocking cannot create a loop.
 
----
+A blocking port cannot move directly to forwarding; it must pass through the transitional states first.
 
 ## STP Timers
 
@@ -41,7 +40,9 @@ A forwarding port can move directly to blocking because blocking cannot create a
 
 The **root bridge's timer values** determine the timers used throughout the STP topology.
 
-A switch receiving BPDUs resets the Max Age timer. If BPDUs stop arriving and the timer reaches zero, STP reevaluates the topology.
+A switch receiving BPDUs resets the Max Age timer.
+
+If BPDUs stop arriving and the timer reaches zero, STP reevaluates the topology.
 
 A blocked port that must become forwarding can therefore require up to:
 
@@ -49,15 +50,15 @@ A blocked port that must become forwarding can therefore require up to:
 Max Age        20 s
 Listening      15 s
 Learning       15 s
-------------------
+---------------
 Maximum        50 s
 ```
 
----
-
 ## BPDU Forwarding and Destination MAC Addresses
 
-After STP converges, the root bridge originates Hello BPDUs. Other switches forward those BPDUs through their **designated ports**.
+After STP converges, the root bridge originates Hello BPDUs.
+
+Other switches forward those BPDUs through their **designated ports**.
 
 BPDU destination MAC addresses differ by STP implementation:
 
@@ -66,60 +67,47 @@ BPDU destination MAC addresses differ by STP implementation:
 | Standard STP | `0180.c200.0000` |
 | Cisco PVST+ | `0100.0ccc.cccd` |
 
-**PVST** supports ISL trunks. **PVST+** supports 802.1Q trunks.
+**PVST** supports ISL trunks.
 
----
+**PVST+** supports 802.1Q trunks.
 
-## Basic STP Configuration
-
-Configure PVST mode:
+## Configure the root bridge
 
 ```text
 SW1(config)# spanning-tree mode pvst
 ```
 
-Configure a switch as the primary root for a VLAN:
+Use different switches for the primary and secondary roles in a VLAN.
 
-```text
-SW1(config)# spanning-tree vlan 10 root primary
-```
+| Global configuration command | Bridge priority |
+| --- | --- |
+| `spanning-tree vlan 10 root primary` | 24576, or 4096 below the current root if needed |
+| `spanning-tree vlan 10 root secondary` | 28672 |
 
-This sets the bridge priority to **24576**, or to **4096 less than the current root's priority** if a lower value is required.
+To distribute traffic across redundant paths, reverse the preferred root for another VLAN.
 
-Configure a secondary root:
+| VLAN | Primary | Secondary |
+| --- | --- | --- |
+| 10 | SW1 | SW2 |
+| 20 | SW2 | SW1 |
 
-```text
-SW1(config)# spanning-tree vlan 10 root secondary
-```
+## Influence port selection
 
-This sets the bridge priority to **28672**.
+| Interface command | Effect |
+| --- | --- |
+| `spanning-tree vlan 10 cost 10` | Set the interface cost to 10 for VLAN 10 |
+| `spanning-tree vlan 10 port-priority 64` | Set the port priority to 64 for VLAN 10 |
 
-Different switches can be made root for different VLANs to distribute traffic across redundant links.
+## Choose the right STP feature
 
-```text
-VLAN10: SW1 primary root, SW2 secondary
-VLAN20: SW2 primary root, SW1 secondary
-```
-
----
-
-## Interface STP Settings
-
-Change the STP cost of an interface for a VLAN:
-
-```text
-SW1(config-if)# spanning-tree vlan 10 cost 10
-```
-
-Change the STP port priority:
-
-```text
-SW1(config-if)# spanning-tree vlan 10 port-priority 64
-```
-
-These settings influence STP path and port-role selection.
-
----
+| Situation | Feature | Result |
+| --- | --- | --- |
+| An end host connects | PortFast | Forward immediately |
+| A protected edge port receives a BPDU | BPDU Guard | Err-disable the port |
+| An err-disabled port needs automatic recovery | ErrDisable Recovery | Retry after the configured interval |
+| BPDU transmission should be suppressed | BPDU Filter | Behaviour depends on configuration mode |
+| A superior BPDU arrives | Root Guard | Block the port as root-inconsistent |
+| Expected BPDUs stop arriving | Loop Guard | Block the port as loop-inconsistent after expiry |
 
 ## PortFast
 
@@ -127,15 +115,6 @@ These settings influence STP path and port-role selection.
 
 It is intended for ports connected to **end hosts**, where another switch is not expected.
 
-```text
-PC ---- SW1
-       G0/1
-       PortFast
-       ↓
-Immediate Forwarding
-```
-
-<br>
 Enabling PortFast on a link between switches can allow a temporary or permanent Layer 2 loop.
 
 Configure PortFast on one interface:
@@ -168,23 +147,13 @@ View detailed STP information for an interface:
 SW1# show spanning-tree interface g0/1 detail
 ```
 
-A PortFast-enabled port still sends BPDUs. If it receives a BPDU and no protective feature prevents it, it stops behaving as an edge PortFast port and operates as a normal STP port.
+A PortFast-enabled port still sends BPDUs.
 
----
+If it receives a BPDU and no protective feature prevents it, it stops behaving as an edge PortFast port and operates as a normal STP port.
 
 ## BPDU Guard
 
 **BPDU Guard** protects edge ports by placing a port into the **err-disabled** state if it receives a BPDU.
-
-```text
-PC expected
-   |
-SW1 G0/1  PortFast + BPDU Guard
-   |
-Unexpected switch sends BPDU
-   ↓
-G0/1 err-disabled
-```
 
 Configure it on one interface:
 
@@ -211,8 +180,6 @@ SW1(config-if)# shutdown
 SW1(config-if)# no shutdown
 ```
 
----
-
 ## ErrDisable Recovery
 
 **ErrDisable Recovery** can automatically re-enable ports after an err-disable condition.
@@ -237,8 +204,6 @@ Enable automatic recovery for BPDU Guard violations:
 SW1(config)# errdisable recovery cause bpduguard
 ```
 
----
-
 ## BPDU Filter
 
 **BPDU Filter** prevents a port from sending BPDUs, but its behavior differs depending on how it is configured.
@@ -257,7 +222,9 @@ In interface configuration mode, the port does not send BPDUs and **ignores rece
 SW1(config)# spanning-tree portfast bpdufilter default
 ```
 
-This applies BPDU Filter to PortFast-enabled ports. If one of those ports receives a BPDU, **PortFast and BPDU Filter are disabled on that port**, and it operates as a normal STP port.
+This applies BPDU Filter to PortFast-enabled ports.
+
+If one of those ports receives a BPDU, **PortFast and BPDU Filter are disabled on that port**, and it operates as a normal STP port.
 
 Disable the inherited global setting on one interface with:
 
@@ -266,8 +233,6 @@ SW1(config-if)# spanning-tree bpdufilter disable
 ```
 
 Suppressing BPDUs removes an important loop-prevention signal, so BPDU Filter must be used only where its behavior is understood.
-
----
 
 ## Root Guard
 
@@ -279,38 +244,29 @@ Enable it on an interface:
 SW1(config-if)# spanning-tree guard root
 ```
 
-If the port receives a **superior BPDU**, it enters the:
+A **superior BPDU** puts the port in the **root-inconsistent** state.
 
-```text
-Broken (Root Inconsistent)
-```
+The physical interface stays up/up, but STP blocks forwarding.
 
-state. The physical interface remains up/up, but STP blocks forwarding.
+In `show spanning-tree`, look for `BKN` (Broken) and `ROOT_Inc` (Root Inconsistent).
 
-In `show spanning-tree` output:
+When superior BPDUs stop arriving, the port automatically recovers.
 
-```text
-BKN       = Broken
-ROOT_Inc  = Root Inconsistent
-```
-
-When superior BPDUs stop arriving, the port automatically recovers. Root Guard does not require a global default command.
-
----
+Root Guard does not require a global default command.
 
 ## Loop Guard
 
-A **unidirectional link** carries traffic successfully in only one direction. It is often caused by a **Layer 1 problem**, particularly on fiber links.
+A **unidirectional link** carries traffic successfully in only one direction.
 
-A unidirectional failure can cause an STP port to stop receiving BPDUs even though the link still appears up. Without additional protection, the switch may eventually move that port toward forwarding and create a loop.
+It is often caused by a **Layer 1 problem**, particularly on fiber links.
 
-**Loop Guard** prevents this. If a protected port stops receiving expected BPDUs and its Max Age expires, it enters:
+A unidirectional failure can cause an STP port to stop receiving BPDUs even though the link still appears up.
 
-```text
-Broken (Loop Inconsistent)
-```
+Without additional protection, the switch may eventually move that port toward forwarding and create a loop.
 
-The interface remains physically up/up, but STP blocks it.
+**Loop Guard** blocks the port when expected BPDUs disappear and Max Age expires.
+
+The physical link stays up/up, but the port becomes **loop-inconsistent**.
 
 Configure Loop Guard on one port:
 
@@ -341,8 +297,6 @@ The port automatically recovers when BPDUs are received again.
 
 Loop Guard is most useful on **root and non-designated ports**, which are expected to receive BPDUs.
 
----
-
 ## Root Guard vs Loop Guard
 
 Root Guard and Loop Guard are **mutually exclusive on the same interface**.
@@ -352,4 +306,6 @@ Root Guard and Loop Guard are **mutually exclusive on the same interface**.
 | **Root Guard** | An unexpected superior BPDU changing the root bridge | Prevents a designated port from becoming a root port |
 | **Loop Guard** | Loss of expected BPDUs, such as from a unidirectional link | Prevents a root/non-designated port from becoming designated and forwarding |
 
-If both are configured sequentially on the same interface, the later `spanning-tree guard ...` command replaces the earlier one. An interface-level Root Guard setting also overrides globally enabled Loop Guard on that interface.
+If both are configured sequentially on the same interface, the later `spanning-tree guard ...` command replaces the earlier one.
+
+An interface-level Root Guard setting also overrides globally enabled Loop Guard on that interface.
