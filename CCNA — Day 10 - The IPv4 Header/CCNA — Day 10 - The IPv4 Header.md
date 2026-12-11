@@ -1,12 +1,8 @@
 # CCNA — Day 10: The IPv4 Header
 
-## IPv4 Packet Structure
+The IPv4 header tells routers where to forward a packet and tells the receiver how to process it.
 
-The IPv4 header contains information routers and hosts use to deliver and process an IPv4 packet.
-
-The minimum IPv4 header is **20 bytes** and the maximum is **60 bytes**.
-
----
+**Header size: 20–60 bytes.**
 
 ## IPv4 Header Fields
 
@@ -27,60 +23,36 @@ The minimum IPv4 header is **20 bytes** and the maximum is **60 bytes**.
 | **Destination IP Address** | 32 bits | Intended receiver's IPv4 address |
 | **Options** | 0–320 bits | Optional additional header information |
 
----
+## Read the version and length fields
 
-## Version
+The Version field is `0100` for IPv4 and `0110` for IPv6.
 
-The **Version** field identifies the version of IP.
+| Field | What it counts | Units | Range |
+| --- | --- | --- | --- |
+| IHL (Internet Header Length) | Header only | 4-byte words | 5–15 words = 20–60 bytes |
+| Total Length | Header + encapsulated data | Bytes | 20–65,535 bytes |
 
-```text
-IPv4 = 4 = 0100
-IPv6 = 6 = 0110
-```
+**IHL = 5** means 5 × 4 = **20 bytes**, not 5 bytes.
 
----
+An IHL above 5 indicates additional header space for **Options**.
 
-## Internet Header Length
-
-**IHL** stands for **Internet Header Length**. It specifies the header length in **4-byte increments**.
-
-```text
-IHL = 5
-5 × 4 bytes = 20-byte header
-```
-
-The minimum IHL is **5**, giving a **20-byte** header.
-
-The maximum IHL is **15**, giving a **60-byte** header.
-
-If IHL is greater than 5, the header contains **Options**.
-
----
+Options are rarely used and occupy up to 320 bits (40 bytes).
 
 ## DSCP and ECN
 
-**DSCP (Differentiated Services Code Point)** is used for **QoS (Quality of Service)**. It can prioritize delay-sensitive traffic such as voice and video.
+**DSCP (Differentiated Services Code Point)** is used for **QoS (Quality of Service)**.
 
-**ECN (Explicit Congestion Notification)** can notify endpoints of network congestion without dropping packets. It requires support from both endpoints and the underlying network infrastructure.
+It can prioritize delay-sensitive traffic such as voice and video.
 
----
+**ECN (Explicit Congestion Notification)** can notify endpoints of network congestion without dropping packets.
 
-## Total Length
-
-The **Total Length** field specifies the complete IPv4 packet size in bytes, including the IPv4 header and encapsulated data.
-
-```text
-Minimum = 20 bytes
-Maximum = 65,535 bytes
-```
-
-Unlike IHL, Total Length is measured directly in bytes rather than 4-byte increments.
-
----
+It requires support from both endpoints and the underlying network infrastructure.
 
 ## Fragmentation
 
-Packets can be fragmented when they are larger than the **MTU (Maximum Transmission Unit)**. The MTU is usually **1500 bytes**.
+Packets can be fragmented when they are larger than the **MTU (Maximum Transmission Unit)**.
+
+The MTU is usually **1500 bytes**.
 
 The receiving host reassembles the fragments.
 
@@ -98,35 +70,26 @@ The 3-bit Flags field contains:
 | 1 | **DF — Don't Fragment** | Indicates the packet should not be fragmented |
 | 2 | **MF — More Fragments** | `1` if more fragments follow; `0` for the final fragment |
 
-<br>
 An unfragmented packet has **MF = 0**.
 
 ### Fragment Offset
 
-The **Fragment Offset** identifies a fragment's position in the original packet. This allows fragments to be reassembled correctly even if they arrive out of order.
+The **Fragment Offset** identifies a fragment's position in the original packet.
 
----
+This allows fragments to be reassembled correctly even if they arrive out of order.
 
 ## Time To Live
 
-**TTL (Time To Live)** prevents packets from looping forever through a network.
+**TTL (Time To Live)** prevents packets from circulating forever in a routing loop.
 
-The recommended default TTL is **64**.
+Originally expressed in seconds, TTL works in practice as a hop limit.
+
+A starting value of **64** is common.
 
 ```text
-Packet reaches a router
-        ↓
-Router decreases TTL by 1
-        ↓
-TTL reaches 0
-        ↓
-Router drops the packet
+TTL 2 → router decrements to 1 → forward
+TTL 1 → router decrements to 0 → drop
 ```
-
-<br>
-Although TTL was originally intended to represent lifetime in seconds, in practice it functions as a **hop count**.
-
----
 
 ## Protocol
 
@@ -139,29 +102,10 @@ The **Protocol** field identifies the encapsulated upper-layer protocol.
 | **17** | UDP |
 | **89** | OSPF |
 
----
+## Header checksum
 
-## Header Checksum
+A router checks the **IPv4 header** for errors and drops the packet if the checksum fails.
 
-The **Header Checksum** detects errors in the IPv4 header.
+The IPv4 checksum does **not** cover the encapsulated data.
 
-A router calculates the checksum when it receives the packet and compares it to the value in the header. If the values do not match, the packet is dropped.
-
-The IPv4 Header Checksum protects **only the IPv4 header**, not the encapsulated data. TCP and UDP provide their own checksum fields for their data.
-
----
-
-## Source and Destination Addresses
-
-Both fields are **32 bits** long.
-
-- **Source IP Address** — IPv4 address of the sender
-- **Destination IP Address** — IPv4 address of the intended receiver
-
----
-
-## Options
-
-The **Options** field is rarely used and can be **0–320 bits / 0–40 bytes** long.
-
-Its variable length is the reason the IHL field is required.
+TCP and UDP have their own checksum fields.
