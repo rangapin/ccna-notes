@@ -1,10 +1,16 @@
 # CCNA — Day 4: Intro to the CLI
 
-**Cisco IOS (Internetwork Operating System)** runs on many Cisco routers and switches. The **CLI (Command-Line Interface)** uses text commands rather than the graphical controls of a **GUI (Graphical User Interface)**.
+**Cisco IOS (Internetwork Operating System)** runs on many Cisco routers and switches.
+
+The **CLI (Command-Line Interface)** uses text commands rather than the graphical controls of a **GUI (Graphical User Interface)**.
 
 ## Connect to the console
 
-Use a terminal emulator such as PuTTY. Common Cisco console ports include **RJ-45** and **USB Mini-B**. An RJ-45 console connection uses a **rollover cable**, not an Ethernet patch cable.
+Use a terminal emulator such as PuTTY.
+
+Common Cisco console ports include **RJ-45** and **USB Mini-B**.
+
+An RJ-45 console connection uses a **rollover cable**, not an Ethernet patch cable.
 
 | Speed | Data bits | Parity | Stop bits | Flow control |
 | --- | --- | --- | --- | --- |
@@ -12,7 +18,9 @@ Use a terminal emulator such as PuTTY. Common Cisco console ports include **RJ-4
 
 ## Read the prompt
 
-The prompt shows which commands are available. Type only the command after the prompt.
+The prompt shows which commands are available.
+
+Type only the command after the prompt.
 
 | Prompt | Mode | What you can do |
 | --- | --- | --- |
@@ -27,7 +35,11 @@ Router(config)# exit
 Router#
 ```
 
-**`enable`** changes your access level. **`configure terminal`** lets you change the running configuration. **`exit`** goes back one mode; it doesn’t save changes.
+**`enable`** changes your access level.
+
+**`configure terminal`** lets you change the running configuration.
+
+**`exit`** goes back one mode; it doesn’t save changes.
 
 ## Find a command
 
@@ -38,11 +50,17 @@ Router#
 | `show ?` | Show available options after show |
 | Tab | Complete a uniquely identifiable command |
 
-IOS accepts unique abbreviations such as `conf t` for `configure terminal`. An **ambiguous command** means more than one command matches. Type more letters.
+IOS accepts unique abbreviations such as `conf t` for `configure terminal`.
+
+An **ambiguous command** means more than one command matches.
+
+Type more letters.
 
 ## Protect privileged EXEC mode
 
-Prefer **`enable secret`**. If both an enable password and an enable secret exist, IOS uses the secret.
+Prefer **`enable secret`**.
+
+If both an enable password and an enable secret exist, IOS uses the secret.
 
 | Global configuration command | Effect |
 | --- | --- |
@@ -50,9 +68,15 @@ Prefer **`enable secret`**. If both an enable password and an enable secret exis
 | `service password-encryption` | Applies weak, reversible Type 7 protection to eligible current and future plaintext passwords |
 | `enable secret PASSWORD` | Stores a one-way hash rather than a reversible password |
 
-Replace `PASSWORD` with your own value. Passwords are case-sensitive and aren’t echoed at the login prompt.
+Replace `PASSWORD` with your own value.
 
-Older IOS examples use **Type 5 (MD5)** for the secret. This is a hash, not encryption. The hash type depends on the IOS version and configuration.
+Passwords are case-sensitive and aren’t echoed at the login prompt.
+
+Older IOS examples use **Type 5 (MD5)** for the secret.
+
+This is a hash, not encryption.
+
+The hash type depends on the IOS version and configuration.
 
 ## Check and save changes
 
@@ -69,7 +93,11 @@ Router# copy running-config startup-config
 Router# show startup-config
 ```
 
-**`do`** runs an EXEC command without leaving configuration mode. **`copy running-config startup-config`** saves the active settings for the next restart. Other save commands are `write memory` and `write`.
+**`do`** runs an EXEC command without leaving configuration mode.
+
+**`copy running-config startup-config`** saves the active settings for the next restart.
+
+Other save commands are `write memory` and `write`.
 
 ## Remove a setting
 
@@ -79,4 +107,6 @@ Use **`no`** before a configuration command to remove or disable that setting.
 Router(config)# no service password-encryption
 ```
 
-This stops automatic Type 7 protection for future passwords. It does **not** decrypt passwords already stored in Type 7 form.
+This stops automatic Type 7 protection for future passwords.
+
+It does **not** decrypt passwords already stored in Type 7 form.
