@@ -10,24 +10,23 @@
 | **Rapid PVST+** | Cisco | RSTP mechanics with a separate instance per VLAN |
 | **MSTP** | IEEE **802.1s** | Multiple VLANs can be mapped to the same STP instance |
 
-<br>
 **Rapid PVST+** combines the faster convergence of RSTP with per-VLAN spanning-tree instances, allowing different VLANs to use different blocked links for load balancing.
-
----
 
 ## How RSTP Differs from Classic STP
 
-RSTP has the same basic purpose as classic STP: **prevent Layer 2 loops by placing redundant ports into a non-forwarding state**.
+**Same goal:** prevent Layer 2 loops by keeping redundant paths from forwarding.
 
-The root bridge, root ports, and designated ports are elected using the same rules as classic STP. The main improvement is convergence speed. RSTP uses a **bridge-to-bridge handshake mechanism** instead of relying mainly on long timers before a port can begin forwarding.
+**Same elections:** the root bridge, root ports and designated ports follow the classic STP selection rules.
 
-Classic STP can require up to **50 seconds** to react to some topology changes. RSTP normally converges within a few seconds.
+**Faster convergence:** switches can use a bridge-to-bridge handshake instead of waiting through the classic timer sequence.
 
----
+Classic STP can take up to **50 seconds** in some failure scenarios.
+
+RSTP normally converges in a few seconds.
 
 ## RSTP Port Costs
 
-RSTP uses expanded path-cost values to support higher interface speeds.
+The expanded path-cost scale below supports higher interface speeds.
 
 | Speed | RSTP cost |
 | ---: | ---: |
@@ -39,8 +38,6 @@ RSTP uses expanded path-cost values to support higher interface speeds.
 | **1 Tbps** | **20** |
 | **10 Tbps** | **2** |
 
----
-
 ## RSTP Port States
 
 RSTP reduces the five classic STP states to three.
@@ -51,8 +48,9 @@ RSTP reduces the five classic STP states to three.
 | **Learning** | Yes / Yes | No | Yes |
 | **Forwarding** | Yes / Yes | Yes | Yes |
 
-<br>
-The classic **Blocking** and **Disabled** states are represented by **Discarding**. The classic **Listening** state is removed.
+The classic **Blocking** and **Disabled** states are represented by **Discarding**.
+
+The classic **Listening** state is removed.
 
 ```text
 Discarding
@@ -62,22 +60,30 @@ Discarding
 Forwarding
 ```
 
----
-
 ## RSTP Port Roles
 
-RSTP uses four port roles:
+**Role** describes a port’s job.
 
-- **Root** — the switch's best path toward the root bridge.
-- **Designated** — the port that sends the best BPDU on a segment.
-- **Alternate** — a discarding port that receives a superior BPDU from **another switch**.
-- **Backup** — a discarding port that receives a superior BPDU from **another interface on the same switch**.
+**State** describes what the port is allowed to do.
 
-An **alternate port** is a backup for the root port. If the root port fails, the best alternate port can immediately become the new root port and forward traffic.
+| Role | How to recognise it |
+| --- | --- |
+| Root | The switch’s best path towards the root bridge |
+| Designated | Sends the best BPDU on its segment |
+| Alternate | Receives a superior BPDU from **another switch** |
+| Backup | Receives a superior BPDU from **another port on the same switch** |
 
-A **backup port** is a backup for a designated port. It occurs when two interfaces on the same switch connect to the same collision domain, typically through a hub.
+Both alternate and backup ports normally stay in **Discarding**.
 
----
+### Alternate vs backup
+
+An **alternate** provides another path to the root bridge.
+
+If the root port fails, the best alternate can take over immediately.
+
+A **backup** protects a designated port on the same shared segment.
+
+This can happen when two ports on one switch connect to the same hub.
 
 ## UplinkFast, BackboneFast, and PortFast
 
@@ -89,24 +95,24 @@ Three optional classic-STP behaviors are built into RSTP:
 
 These behaviors help RSTP converge without waiting through the classic STP timer sequence.
 
----
-
 ## RSTP BPDUs
 
 In classic STP, the root bridge originates BPDUs and other switches forward them.
 
 In RSTP, **every switch originates its own BPDUs** from designated ports every **2 seconds**.
 
-A switch considers a neighbor lost after missing **3 BPDUs**, which is normally **6 seconds**. MAC addresses learned on that interface are then flushed.
+A switch considers a neighbor lost after missing **3 BPDUs**, which is normally **6 seconds**.
+
+MAC addresses learned on that interface are then flushed.
 
 | BPDU version | Protocol version identifier |
 | --- | ---: |
 | Classic STP | **0** |
 | RSTP | **2** |
 
-RSTP is compatible with classic STP. An RSTP switch interface connected to a classic-STP neighbor operates using classic STP behavior on that link.
+RSTP is compatible with classic STP.
 
----
+An RSTP switch interface connected to a classic-STP neighbor operates using classic STP behavior on that link.
 
 ## RSTP Link Types
 
@@ -118,27 +124,13 @@ RSTP identifies three link types.
 | **Point-to-point** | Direct switch-to-switch link | Full duplex | Supports rapid negotiation |
 | **Shared** | Connection through a hub | Half duplex | Cannot use rapid point-to-point negotiation |
 
-Configure an edge port:
+Point-to-point and shared links are normally detected from duplex settings.
 
-```text
-SW1(config-if)# spanning-tree portfast
-```
-
-Manually specify a point-to-point link:
-
-```text
-SW1(config-if)# spanning-tree link-type point-to-point
-```
-
-Manually specify a shared link:
-
-```text
-SW1(config-if)# spanning-tree link-type shared
-```
-
-Point-to-point and shared types are normally detected from duplex settings.
-
----
+| Interface configuration command | Purpose |
+| --- | --- |
+| `spanning-tree portfast` | Configure an edge port |
+| `spanning-tree link-type point-to-point` | Specify a point-to-point link manually |
+| `spanning-tree link-type shared` | Specify a shared link manually |
 
 ## Rapid PVST+ Configuration
 
