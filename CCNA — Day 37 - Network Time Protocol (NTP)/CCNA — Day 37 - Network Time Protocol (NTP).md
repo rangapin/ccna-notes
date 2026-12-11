@@ -2,66 +2,35 @@
 
 ## Why Accurate Time Matters
 
-Network devices use time when recording events in logs. If device clocks disagree, reconstructing the order of events during troubleshooting becomes difficult.
+Network devices use time when recording events in logs.
 
-Cisco devices contain:
+If device clocks disagree, reconstructing the order of events during troubleshooting becomes difficult.
 
-- a **software clock** used by IOS
-- a **hardware clock**, also called the **calendar**
+## Software clock vs hardware calendar
+
+| Clock | Purpose | View | Set manually |
+| --- | --- | --- | --- |
+| Software clock | Time used by IOS | `show clock` | `clock set HH:MM:SS DAY MONTH YEAR` |
+| Hardware clock (calendar) | Default source for the software clock | `show calendar` | `calendar set HH:MM:SS DAY MONTH YEAR` |
+
+The hardware clock can drift, so it isn’t ideal as a long-term time source.
+
+Use `show clock detail` to see the software clock and its time source.
+
+An asterisk `*` beside the time means IOS doesn’t consider it authoritative.
+
+## Copy time between clocks
+
+| Privileged EXEC command | Direction |
+| --- | --- |
+| `clock read-calendar` | Hardware → Software |
+| `clock update-calendar` | Software → Hardware |
+
+**Read** takes the time from the calendar.
+
+**Update** writes the time to the calendar.
 
 The default time zone is **UTC (Coordinated Universal Time)**.
-
-View the software clock:
-
-```text
-R1# show clock
-```
-
-View the software clock and its time source:
-
-```text
-R1# show clock detail
-```
-
-An asterisk `*` next to the displayed time means the time is **not considered authoritative**.
-
-View the hardware calendar:
-
-```text
-R1# show calendar
-```
-
-The hardware calendar is the default source for the software clock, but hardware clocks drift over time and are not ideal as the long-term time source.
-
----
-
-## Manual Clock Configuration
-
-Set the software clock:
-
-```text
-R1# clock set HH:MM:SS DAY MONTH YEAR
-```
-
-Set the hardware calendar:
-
-```text
-R1# calendar set HH:MM:SS DAY MONTH YEAR
-```
-
-Copy the hardware-calendar time to the software clock:
-
-```text
-R1# clock read-calendar
-```
-
-Copy the software-clock time to the hardware calendar:
-
-```text
-R1# clock update-calendar
-```
-
----
 
 ## Time Zones and Daylight Saving Time
 
@@ -71,7 +40,9 @@ Configure the local time zone:
 R1(config)# clock timezone NAME HOURS-OFFSET [MINUTES-OFFSET]
 ```
 
-The configured time zone changes how the local clock is displayed. **NTP itself uses UTC**.
+The configured time zone changes how the local clock is displayed.
+
+**NTP itself uses UTC**.
 
 Configure recurring daylight saving / summer time:
 
@@ -81,17 +52,15 @@ R1(config)# clock summer-time NAME recurring START END [OFFSET]
 
 The start and end parameters identify the week, weekday, month, and time at which the adjustment occurs.
 
----
-
 ## Network Time Protocol
 
-**NTP** stands for **Network Time Protocol**. It allows devices to synchronize their clocks to reliable time sources across the network.
+**NTP** stands for **Network Time Protocol**.
+
+It allows devices to synchronize their clocks to reliable time sources across the network.
 
 NTP uses **UDP port 123**.
 
 A device can be both an NTP client and an NTP server.
-
----
 
 ## NTP Stratum
 
@@ -107,52 +76,26 @@ Secondary NTP server          Stratum 2
 Another NTP server/client     Stratum 3
 ```
 
-<br>
-Reference clocks such as atomic clocks and GPS sources are **stratum 0**. Servers directly synchronized to them are **stratum 1**.
+Reference clocks such as atomic clocks and GPS sources are **stratum 0**.
 
-Lower stratum values are preferred. Values above **15** are considered unreliable for synchronization.
+Servers directly synchronized to them are **stratum 1**.
 
----
+Lower stratum values are preferred.
+
+Values above **15** are considered unreliable for synchronization.
 
 ## Configuring an NTP Client
 
-Configure an NTP server:
+| Global configuration command | Purpose |
+| --- | --- |
+| `ntp server IP-ADDRESS` | Synchronise with this server |
+| `ntp server IP-ADDRESS prefer` | Prefer this server |
+| `ntp source INTERFACE` | Choose the source interface for NTP packets |
+| `ntp update-calendar` | Update the hardware clock using NTP |
 
-```text
-R1(config)# ntp server IP-ADDRESS
-```
+Use `show ntp associations` to see which time sources are associated with the router.
 
-Mark one server as preferred:
-
-```text
-R1(config)# ntp server IP-ADDRESS prefer
-```
-
-View configured NTP associations:
-
-```text
-R1# show ntp associations
-```
-
-View NTP synchronization status:
-
-```text
-R1# show ntp status
-```
-
-Choose the source interface for NTP packets:
-
-```text
-R1(config)# ntp source INTERFACE
-```
-
-Update the hardware calendar from NTP:
-
-```text
-R1(config)# ntp update-calendar
-```
-
----
+Use `show ntp status` to check whether the router is synchronised.
 
 ## Configuring an NTP Server
 
@@ -164,8 +107,6 @@ R1(config)# ntp master [STRATUM]
 
 The default stratum configured by `ntp master` is **8**.
 
----
-
 ## NTP Symmetric Active Mode
 
 Two NTP servers can peer with each other so that either device can synchronize to the other when appropriate.
@@ -176,30 +117,15 @@ R1(config)# ntp peer IP-ADDRESS
 
 This is called **symmetric active mode**.
 
----
-
 ## NTP Authentication
 
-Enable NTP authentication:
+Enable authentication, define a key, trust it and associate it with the server.
 
 ```text
 R1(config)# ntp authenticate
-```
-
-Create an authentication key:
-
-```text
 R1(config)# ntp authentication-key KEY-NUMBER md5 KEY
-```
-
-Mark the key as trusted:
-
-```text
 R1(config)# ntp trusted-key KEY-NUMBER
-```
-
-Specify the key when configuring the server:
-
-```text
 R1(config)# ntp server IP-ADDRESS key KEY-NUMBER
 ```
+
+The same **key number** links the last three commands.
