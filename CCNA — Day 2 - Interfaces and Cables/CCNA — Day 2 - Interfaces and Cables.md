@@ -1,10 +1,16 @@
 # CCNA — Day 2: Interfaces and Cables
 
-**Ethernet** is a family of networking standards. The **IEEE (Institute of Electrical and Electronics Engineers)** first standardised Ethernet as **802.3** in 1983. Shared specifications let equipment from different vendors work together.
+**Ethernet** is a family of networking standards.
+
+The **IEEE (Institute of Electrical and Electronics Engineers)** first standardised Ethernet as **802.3** in 1983.
+
+Shared specifications let equipment from different vendors work together.
 
 ## Link speeds
 
-A **bit** is a 0 or 1. **8 bits = 1 byte**. Link speeds use bits per second (bps), not bytes per second.
+A **bit** is a 0 or 1. **8 bits = 1 byte**.
+
+Link speeds use bits per second (bps), not bytes per second.
 
 | Unit | Bits per second |
 | --- | ---: |
@@ -15,7 +21,9 @@ A **bit** is a 0 or 1. **8 bits = 1 byte**. Link speeds use bits per second (bps
 
 ## Copper Ethernet
 
-**UTP (Unshielded Twisted Pair)** uses twisted wire pairs to reduce **EMI (electromagnetic interference)**. The RJ-45 connector has eight pins.
+**UTP (Unshielded Twisted Pair)** uses twisted wire pairs to reduce **EMI (electromagnetic interference)**.
+
+The RJ-45 connector has eight pins.
 
 | Ethernet standard | IEEE | Speed | Maximum reach* |
 | --- | --- | ---: | ---: |
@@ -28,7 +36,9 @@ A **bit** is a 0 or 1. **8 bits = 1 byte**. Link speeds use bits per second (bps
 
 ### Which pairs carry traffic?
 
-At **10/100 Mbps**, two pairs carry traffic. Without automatic pair detection, the usual assignments are:
+At **10/100 Mbps**, two pairs carry traffic.
+
+Without automatic pair detection, the usual assignments are:
 
 | Device | Transmit pins | Receive pins |
 | --- | --- | --- |
@@ -52,9 +62,13 @@ The sender’s transmit pair must reach the other device’s receive pair.
 
 ## Fiber-optic Ethernet
 
-Fiber carries light instead of electrical signals. It avoids EMI and supports longer links than UTP, but optical transceivers typically cost more than copper ports.
+Fiber carries light instead of electrical signals.
 
-An **SFP (Small Form-Factor Pluggable)** transceiver fits into a switch or router port. In the cable, the **core** carries light, the **cladding** keeps it in the core, and the **buffer** and **jacket** protect it.
+It avoids EMI and supports longer links than UTP, but optical transceivers typically cost more than copper ports.
+
+An **SFP (Small Form-Factor Pluggable)** transceiver fits into a switch or router port.
+
+In the cable, the **core** carries light, the **cladding** keeps it in the core, and the **buffer** and **jacket** protect it.
 
 | | Multimode fiber | Single-mode fiber |
 | --- | --- | --- |
