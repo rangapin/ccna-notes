@@ -6,29 +6,31 @@
 
 If an unauthorized source MAC address is received, the configured violation action is taken.
 
-With default settings:
+## Defaults once port security is enabled
 
-- maximum secure MAC addresses: **1**
-- violation mode: **shutdown**
-- aging time: **0 minutes**
-- aging type: **absolute**
-- aging of statically configured secure addresses: **disabled**
+| Setting | Default |
+| --- | --- |
+| Maximum secure MAC addresses | **1** |
+| Violation mode | **Shutdown** |
+| Aging time | **0 minutes** (disabled) |
+| Aging type | Absolute |
+| Aging of static secure addresses | Disabled |
 
 A port can use a combination of statically configured and dynamically learned secure MAC addresses.
-
----
 
 ## Why Use Port Security?
 
 Port security can limit which devices access a port, but MAC addresses can be spoofed easily.
 
-A particularly useful function is limiting the **number of MAC addresses** that can appear on an interface. This can reduce the impact of attacks that generate many spoofed source MAC addresses, such as DHCP starvation or attempts to fill the switch MAC address table.
+A particularly useful function is limiting the **number of MAC addresses** that can appear on an interface.
 
----
+This can reduce the impact of attacks that generate many spoofed source MAC addresses, such as DHCP starvation or attempts to fill the switch MAC address table.
 
 ## Enabling Port Security
 
-Port security can be enabled on **statically configured access or trunk ports**. It cannot be enabled while the port is using dynamic auto or dynamic desirable mode.
+Port security can be enabled on **statically configured access or trunk ports**.
+
+It cannot be enabled while the port is using dynamic auto or dynamic desirable mode.
 
 ```text
 SW1(config)# interface g0/1
@@ -36,25 +38,25 @@ SW1(config-if)# switchport mode access
 SW1(config-if)# switchport port-security
 ```
 
----
-
 ## Secure MAC Addresses
 
-Manually configure a secure MAC address:
+| Method | Where does the secure address come from? |
+| --- | --- |
+| Static | The administrator enters the MAC address |
+| Dynamic | The switch learns the MAC address |
+| Sticky | The switch learns the address and adds it to the running configuration |
+
+### Enter an address manually
 
 ```text
 SW1(config-if)# switchport port-security mac-address MAC-ADDRESS
 ```
 
-Enable **sticky** learning:
+### Enable sticky learning
 
 ```text
 SW1(config-if)# switchport port-security mac-address sticky
 ```
-
-Sticky learning dynamically learns secure MAC addresses and adds them to the running configuration.
-
----
 
 ## Violation Modes
 
@@ -70,12 +72,11 @@ SW1(config-if)# switchport port-security violation {shutdown | restrict | protec
 | **restrict** | Dropped | No | Incremented | Generated |
 | **protect** | Dropped | No | Not incremented | Not generated |
 
-<br>
-**Shutdown** is the default mode.
+**All three modes drop unauthorised frames.**
 
-When shutdown mode triggers, the switchport enters an **err-disabled** state.
+Only **shutdown**, the default, err-disables the port.
 
----
+If the port stays up, check the violation counter: **restrict** increments it, **protect** doesn’t.
 
 ## Recovering an Err-Disabled Port
 
@@ -102,8 +103,6 @@ Display recovery settings:
 SW1# show errdisable recovery
 ```
 
----
-
 ## Secure MAC Address Aging
 
 Configure the aging time:
@@ -127,24 +126,10 @@ Allow statically configured secure MAC addresses to age:
 SW1(config-if)# switchport port-security aging static
 ```
 
----
+## Verify
 
-## Verification
-
-Show all secure MAC addresses:
-
-```text
-SW1# show mac address-table secure
-```
-
-Show a summary of port-security interfaces:
-
-```text
-SW1# show port-security
-```
-
-Show detailed information for one interface:
-
-```text
-SW1# show port-security interface INTERFACE
-```
+| Privileged EXEC command | What to check |
+| --- | --- |
+| `show mac address-table secure` | Secure MAC addresses |
+| `show port-security` | Summary of ports using port security |
+| `show port-security interface g0/1` | Detailed port settings and violation counter |
