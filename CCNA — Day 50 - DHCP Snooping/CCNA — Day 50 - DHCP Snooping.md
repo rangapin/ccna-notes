@@ -6,7 +6,9 @@
 
 It affects DHCP traffic only; non-DHCP traffic is not filtered by DHCP snooping.
 
-All switchports are **untrusted by default**. Typically:
+All switchports are **untrusted by default**.
+
+Typically:
 
 - downlink ports toward clients remain **untrusted**
 - uplinks toward a legitimate DHCP server or DHCP relay are configured as **trusted**
@@ -15,13 +17,13 @@ All switchports are **untrusted by default**. Typically:
 DHCP Server/Relay ---- trusted ---- SW ---- untrusted ---- Client
 ```
 
----
-
 ## DHCP Attacks
 
 ### DHCP Starvation
 
-A **DHCP starvation** attack sends many DHCP Discover messages using spoofed MAC addresses. The server leases addresses to the fake clients until the DHCP pool is exhausted, denying service to legitimate clients.
+A **DHCP starvation** attack sends many DHCP Discover messages using spoofed MAC addresses.
+
+The server leases addresses to the fake clients until the DHCP pool is exhausted, denying service to legitimate clients.
 
 ### DHCP Poisoning
 
@@ -29,47 +31,27 @@ A rogue DHCP server can respond to clients before the legitimate server and assi
 
 This can create a **man-in-the-middle** position where the attacker can inspect or modify traffic before forwarding it toward the legitimate gateway.
 
----
+## Decide whether to forward a DHCP message
 
-## DHCP Server and Client Messages
+First check **which port received the message**.
 
-| Sent by server | Sent by client |
-| --- | --- |
-| **OFFER** | **DISCOVER** |
-| **ACK** | **REQUEST** |
-| **NAK** | **RELEASE** |
-|  | **DECLINE** |
+A trusted port forwards DHCP traffic without the snooping checks below.
 
----
+On an **untrusted port**, the decision depends on the message type.
 
-## DHCP Snooping Processing
+| Sender | Message | Check on an untrusted port |
+| --- | --- | --- |
+| Server | OFFER, ACK, NAK | Drop it |
+| Client | DISCOVER, REQUEST | Compare the Ethernet source MAC with DHCP CHADDR |
+| Client | RELEASE, DECLINE | Check the binding against the receiving interface |
 
-A DHCP message received on a **trusted port** is forwarded normally without DHCP snooping inspection.
+**CHADDR (Client Hardware Address)** is a field in the DHCP message, separate from the Ethernet header.
 
-A DHCP message received on an **untrusted port** is inspected:
+For DISCOVER and REQUEST, matching MAC addresses pass this check.
 
-### Server messages
+A mismatch causes a drop.
 
-Any DHCP server message received on an untrusted port is discarded.
-
-```text
-OFFER / ACK / NAK on untrusted port -> DROP
-```
-
-### Client DISCOVER / REQUEST
-
-The switch compares:
-
-- the Ethernet frame's **source MAC address**
-- the DHCP message's **CHADDR (Client Hardware Address)**
-
-If they match, the message is forwarded. If they do not match, it is discarded.
-
-### Client RELEASE / DECLINE
-
-The switch checks the packet's source IP and receiving interface against the **DHCP snooping binding table**. A mismatch causes the message to be discarded.
-
----
+For RELEASE and DECLINE, the notes describe a check against the source IP and receiving interface in the binding table.
 
 ## DHCP Snooping Binding Table
 
@@ -89,29 +71,22 @@ SW1# show ip dhcp snooping binding
 
 The table can also be used by other security features such as Dynamic ARP Inspection.
 
----
-
 ## Configuring DHCP Snooping
 
-Enable DHCP snooping globally:
+Enable snooping **globally and for the VLAN**.
 
 ```text
 SW1(config)# ip dhcp snooping
-```
-
-Enable it for the required VLAN:
-
-```text
 SW1(config)# ip dhcp snooping vlan VLAN-NUMBER
 ```
 
-Configure an interface as trusted:
+On the interface where legitimate server replies arrive, configure trust:
 
 ```text
 SW1(config-if)# ip dhcp snooping trust
 ```
 
----
+Leave client-facing ports untrusted.
 
 ## DHCP Snooping Rate Limiting
 
@@ -131,11 +106,11 @@ SW1(config)# errdisable recovery cause dhcp-rate-limit
 
 Rate limiting can help protect against DHCP starvation attacks.
 
----
-
 ## DHCP Option 82
 
-**DHCP Option 82** is the **DHCP Relay Agent Information Option**. It can carry information about the relay, interface, VLAN, and other details related to where the client's request entered the network.
+**DHCP Option 82** is the **DHCP Relay Agent Information Option**.
+
+It can carry information about the relay, interface, VLAN, and other details related to where the client's request entered the network.
 
 With DHCP snooping enabled, Cisco switches add Option 82 to client DHCP messages by default, even if the switch is not acting as a DHCP relay.
 
