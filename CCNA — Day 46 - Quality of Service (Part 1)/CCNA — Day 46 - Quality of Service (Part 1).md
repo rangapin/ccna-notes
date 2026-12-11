@@ -51,21 +51,19 @@ PoE allows devices such as IP phones, wireless access points, and cameras to rec
 
 ## PoE Standards
 
-The following power figures are the lesson’s comparison values.
+**Standards clarification:** the table uses maximum power at the switch (PSE), not the lower power available at the device (PD).
 
-| Type | Name | IEEE standard | Maximum power | Powered pairs |
+| Type | Name | IEEE standard | Maximum at PSE | Pairs at maximum |
 | --- | --- | --- | ---: | ---: |
 | Cisco pre-standard | Cisco ILP | — | **7 W** | 2 |
-| Type 1 | PoE | **802.3af** | **15 W** | 2 |
+| Type 1 | PoE | **802.3af** | **15.4 W** | 2 |
 | Type 2 | PoE+ | **802.3at** | **30 W** | 2 |
 | Type 3 | UPoE | **802.3bt** | **60 W** | 4 |
-| Type 4 | UPoE+ | **802.3bt** | **100 W** | 4 |
+| Type 4 | UPoE+ | **802.3bt** | **90 W** | 4 |
 
 **Cisco ILP** stands for **Cisco Inline Power**.
 
-**Standards clarification:** for IEEE power budgets, distinguish power supplied by the switch from power received by the device.
-
-Type 1 supplies up to 15.4 W and Type 4 up to 90 W at the source, rather than the lesson table’s 15 W and 100 W.
+The original notes listed 15 W for Type 1 and 100 W for Type 4.
 
 ## PoE Power Policing
 
