@@ -14,9 +14,9 @@ A DHCP server can provide settings such as:
 - domain name
 - lease duration
 
-DHCP uses UDP. The server listens on **UDP port 67** and the client uses **UDP port 68**.
+DHCP uses UDP.
 
----
+The server listens on **UDP port 67** and the client uses **UDP port 68**.
 
 ## Releasing and Renewing an Address
 
@@ -26,7 +26,9 @@ On Windows, release the current DHCP-learned address:
 > ipconfig /release
 ```
 
-This sends a **DHCP Release** message from the client to the server. The Release is **unicast**.
+This sends a **DHCP Release** message from the client to the server.
+
+The Release is **unicast**.
 
 Request DHCP configuration again:
 
@@ -34,46 +36,26 @@ Request DHCP configuration again:
 > ipconfig /renew
 ```
 
----
-
 ## DHCP DORA
 
-A client obtains an address using four main messages, remembered as **DORA**:
+**DORA** describes how a client obtains its initial lease.
 
-```text
-Client                                 DHCP Server
-  |                                         |
-  |---- DHCP Discover --------------------->|  Broadcast
-  |<--- DHCP Offer -------------------------|  Broadcast or unicast
-  |---- DHCP Request ---------------------->|  Broadcast
-  |<--- DHCP Ack ---------------------------|  Broadcast or unicast
-  |                                         |
-             Address configuration complete
-```
+| Message | Sender | Delivery | Purpose |
+| --- | --- | --- | --- |
+| **D**iscover | Client | Broadcast | Find a DHCP server |
+| **O**ffer | Server | Broadcast or unicast | Offer an address and settings |
+| **R**equest | Client | Broadcast | Identify the chosen offer |
+| **A**ck | Server | Broadcast or unicast | Confirm the lease |
 
-### Discover
+In this initial exchange, both **client** messages are broadcasts.
 
-The client does not yet know the DHCP server, so it sends a **broadcast** Discover message.
-
-### Offer
-
-A DHCP server offers configuration to the client. The Offer can be broadcast or unicast.
-
-### Request
-
-The client broadcasts a Request identifying the offer it wants to accept.
-
-### Ack
-
-The selected server confirms the lease with a DHCP Acknowledgement. The Ack can be broadcast or unicast.
-
-The two messages that are **always broadcast** in DORA are **Discover** and **Request**.
-
----
+The **unicast Release** is a separate operation, not part of DORA.
 
 ## DHCP Relay
 
-Routers do not normally forward Layer 2 broadcasts between subnets. A DHCP server located in another subnet therefore cannot directly receive a client's local broadcast Discover.
+Routers do not normally forward Layer 2 broadcasts between subnets.
+
+A DHCP server located in another subnet therefore cannot directly receive a client's local broadcast Discover.
 
 A **DHCP relay agent** receives the client's broadcast and forwards it to the configured DHCP server using **unicast**.
 
@@ -90,71 +72,35 @@ Configure DHCP relay on the interface receiving client broadcasts:
 R1(config-if)# ip helper-address IP-ADDRESS
 ```
 
----
-
 ## Cisco IOS DHCP Server Configuration
 
-Exclude addresses that should not be leased:
+First reserve any addresses that shouldn’t be leased, then create the pool.
 
 ```text
 R1(config)# ip dhcp excluded-address LOW-ADDRESS HIGH-ADDRESS
-```
-
-Create a DHCP pool:
-
-```text
 R1(config)# ip dhcp pool POOL-NAME
 ```
 
-Configure the client subnet:
+The prompt changes to `(dhcp-config)#` because the following settings belong to that pool.
 
 ```text
 R1(dhcp-config)# network IP-ADDRESS SUBNET-MASK
-```
-
-or:
-
-```text
-R1(dhcp-config)# network IP-ADDRESS /PREFIX-LENGTH
-```
-
-Configure the DNS server:
-
-```text
 R1(dhcp-config)# dns-server IP-ADDRESS
-```
-
-Configure the domain name:
-
-```text
 R1(dhcp-config)# domain-name DOMAIN-NAME
-```
-
-Configure the default gateway:
-
-```text
 R1(dhcp-config)# default-router IP-ADDRESS
-```
-
-Configure the lease:
-
-```text
 R1(dhcp-config)# lease DAYS HOURS MINUTES
 ```
 
-or:
+**`network`** defines the client subnet.
 
-```text
-R1(dhcp-config)# lease infinite
-```
+**`default-router`** tells clients which gateway to use.
 
-View current DHCP bindings:
+| Alternative pool command | Purpose |
+| --- | --- |
+| `network IP-ADDRESS /PREFIX-LENGTH` | Specify a prefix length instead of a subnet mask |
+| `lease infinite` | Configure a lease without an expiry time |
 
-```text
-R1# show ip dhcp binding
-```
-
----
+Check current address bindings with `R1# show ip dhcp binding`.
 
 ## Cisco IOS DHCP Client
 
