@@ -4,35 +4,23 @@
 
 By default, Cisco IOS does **not** require a password for console access.
 
-Enter console-line configuration mode:
+To require a console password:
 
 ```text
 R1(config)# line console 0
-```
-
-Configure a line password:
-
-```text
 R1(config-line)# password PASSWORD
-```
-
-Require authentication using the line password:
-
-```text
 R1(config-line)# login
 ```
 
-`login local` instead authenticates against locally configured usernames and passwords:
+**`login`** checks the password configured on the line.
 
-```text
-R1(config-line)# login local
-```
-
----
+**`login local`** checks a username and password against the device’s local accounts instead.
 
 ## Layer 2 Switch Management IP
 
-A Layer 2 switch does not assign IP addresses directly to its physical switchports for normal management. A management IP can be configured on an **SVI (Switch Virtual Interface)**.
+A Layer 2 switch does not assign IP addresses directly to its physical switchports for normal management.
+
+A management IP can be configured on an **SVI (Switch Virtual Interface)**.
 
 ```text
 SW1(config)# interface vlan 1
@@ -46,51 +34,35 @@ To reach management stations outside the local subnet, configure the switch's de
 SW1(config)# ip default-gateway IP-ADDRESS
 ```
 
----
+## Telnet vs SSH
 
-## Telnet
+Both provide remote access to the command-line interface (CLI).
 
-**Telnet** stands for **Teletype Network**. It provides remote CLI access over **TCP port 23**.
+| Protocol | TCP port | Protection |
+| --- | ---: | --- |
+| Telnet (Teletype Network) | **23** | Credentials, commands and output travel in plaintext |
+| SSH (Secure Shell) | **22** | Authentication and encryption |
 
-Telnet does **not encrypt** the traffic, including usernames, passwords, and command output. It should therefore be replaced by SSH when secure remote administration is required.
+Prefer **SSHv2** for remote administration.
 
----
+## VTY lines
 
-## VTY Lines
-
-Remote Telnet and SSH connections use **VTY (Virtual Teletype)** lines.
-
-Enter all VTY lines:
+Telnet and SSH sessions use **VTY (Virtual Teletype)** lines.
 
 ```text
 R1(config)# line vty 0 15
 ```
 
-Configure the allowed remote-access protocols:
+Lines 0 through 15 allow up to **16 sessions** on a device with those lines.
 
-```text
-R1(config-line)# transport input [PROTOCOLS | all | none]
-```
+| Line configuration command | Question it answers |
+| --- | --- |
+| `transport input PROTOCOLS` | Which protocols are allowed? |
+| `login local` | Where are credentials checked? |
+| `exec-timeout MINUTES SECONDS` | How long can the session stay idle? |
+| `access-class ACL in` | Which sources can connect? |
 
-Example — Telnet only:
-
-```text
-R1(config-line)# transport input telnet
-```
-
-Configure an inactivity timeout:
-
-```text
-R1(config-line)# exec-timeout MINUTES SECONDS
-```
-
-Restrict incoming VTY connections with an ACL:
-
-```text
-R1(config-line)# access-class ACL in
-```
-
----
+`transport input` also accepts `all` or `none`.
 
 ## Telnet Configuration
 
@@ -107,153 +79,72 @@ SW1(config-line)# transport input telnet
 SW1(config-line)# access-class 1 in
 ```
 
-`access-class` applies an ACL to the VTY lines. `ip access-group` applies an ACL to a network interface.
+`access-class` applies an ACL to the VTY lines.
 
-Up to **16 VTY sessions** can be available when lines `0 15` are configured.
+`ip access-group` applies an ACL to a network interface.
 
----
-
-## SSH
-
-**SSH** stands for **Secure Shell**. It provides encrypted remote CLI access over **TCP port 22**.
-
-SSH provides features such as **encryption and authentication**. SSHv2 is the preferred version.
-
-A device supporting both SSHv1 and SSHv2 can report SSH version **1.99**.
-
----
+In this lab example, only **192.168.2.1** can connect and the idle timeout is **5 minutes**.
 
 ## Checking SSH Support
 
-View the IOS image:
+| Command | What to check |
+| --- | --- |
+| `show version` | IOS image name, including the K9 cryptography indicator |
+| `show ip ssh` | SSH status and supported version |
 
-```text
-R1# show version
-```
+A version of **1.99** indicates support for both SSHv1 and SSHv2.
 
-IOS images supporting cryptographic features such as SSH include **K9** in the image name.
+**IOS clarification:** NPE means No Payload Encryption.
 
-**NPE (No Payload Encryption)** images do not support cryptographic features such as SSH.
+That label alone doesn’t rule out SSH management support.
 
-View current SSH status and settings:
+## RSA keys and the FQDN
 
-```text
-R1# show ip ssh
-```
+The **FQDN (Fully Qualified Domain Name)** combines the hostname and domain name.
 
----
+In the example below, `R1` and `example.com` form **R1.example.com**.
 
-## RSA Keys and the FQDN
+IOS uses this name for the RSA public/private key pair, so set both values before generating the keys.
 
-SSH requires an RSA public/private key pair.
+`crypto key generate rsa modulus LENGTH` specifies the key size directly.
 
-The device's **FQDN (Fully Qualified Domain Name)** is built from:
+The **768-bit** minimum in the older IOS example is device-specific, not a current security recommendation.
 
-```text
-hostname + domain name
-```
+## Configure SSH access
 
-and is used to name the RSA keys.
-
-Configure a hostname and domain name:
+Create the keys and local account, then select SSHv2:
 
 ```text
 Router(config)# hostname R1
 R1(config)# ip domain name example.com
-```
-
-Generate RSA keys:
-
-```text
 R1(config)# crypto key generate rsa
-```
-
-An alternate form can specify the modulus size directly:
-
-```text
-R1(config)# crypto key generate rsa modulus LENGTH
-```
-
-For SSHv2, the RSA modulus must be at least **768 bits** in the IOS example used here.
-
----
-
-## Local User Authentication
-
-Create a local user account:
-
-```text
-R1(config)# username USERNAME secret PASSWORD
-```
-
-SSH VTY access requires local authentication rather than a simple VTY line password:
-
-```text
-R1(config)# line vty 0 15
-R1(config-line)# login local
-```
-
----
-
-## Restricting VTY Access to SSH
-
-Enable SSHv2 only:
-
-```text
+R1(config)# enable secret ENABLE-SECRET
+R1(config)# username admin secret USER-SECRET
 R1(config)# ip ssh version 2
 ```
 
-Allow only SSH on VTY lines:
+Replace the secret placeholders with separate passwords.
 
-```text
-R1(config-line)# transport input ssh
-```
-
-An ACL can further restrict which source addresses are allowed to connect:
+Restrict VTY connections to SSH from the permitted host:
 
 ```text
 R1(config)# access-list 1 permit host 192.168.2.1
 R1(config)# line vty 0 15
-R1(config-line)# access-class 1 in
-```
-
----
-
-## SSH Configuration Sequence
-
-A practical SSH setup follows this order:
-
-```text
-1. Configure hostname
-2. Configure DNS domain name
-3. Generate RSA key pair
-4. Configure enable password/secret and local username/password
-5. Enable SSHv2
-6. Configure VTY lines for login local and SSH
-```
-
-Example:
-
-```text
-R1(config)# hostname R1
-R1(config)# ip domain name example.com
-R1(config)# crypto key generate rsa
-R1(config)# username admin secret ccna
-R1(config)# ip ssh version 2
-R1(config)# line vty 0 15
 R1(config-line)# login local
 R1(config-line)# transport input ssh
 R1(config-line)# exec-timeout 5 0
+R1(config-line)# access-class 1 in
 ```
 
-Connect from a client:
+**`ip ssh version 2`** selects the SSH version.
+
+**`transport input ssh`** prevents Telnet access on these lines.
+
+## Connect from a client
+
+Use either syntax:
 
 ```text
 > ssh -l USERNAME IP-ADDRESS
-```
-
-or:
-
-```text
 > ssh USERNAME@IP-ADDRESS
 ```
