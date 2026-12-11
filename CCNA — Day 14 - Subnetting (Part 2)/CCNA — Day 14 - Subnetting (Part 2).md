@@ -1,28 +1,25 @@
 # CCNA — Day 14: Subnetting (Part 2)
 
-## Dividing a `/24` into `/26` Subnets
+## Divide a /24 into four /26 subnets
 
-`192.168.1.0/24` must be divided into four subnets that support 45 hosts each. A `/26` provides **62 usable hosts**, so it is the correct size.
+Each subnet needs **45 hosts**.
 
-The first subnet begins at `192.168.1.0/26`. To find its broadcast address, set all host bits to `1`.
+A /26 has **64 total addresses** and **62 usable addresses**.
 
-```text
-Subnet 1
-Network:   192.168.1.0/26
-Broadcast: 192.168.1.63
-Range:     192.168.1.0 - 192.168.1.63
-```
+For `192.168.1.0/24`, only the final octet changes:
 
-The address immediately after a subnet's broadcast address is the network address of the next subnet.
+| Network | Usable range | Broadcast |
+| --- | --- | --- |
+| `192.168.1.0/26` | .1–.62 | .63 |
+| `192.168.1.64/26` | .65–.126 | .127 |
+| `192.168.1.128/26` | .129–.190 | .191 |
+| `192.168.1.192/26` | .193–.254 | .255 |
 
-| Subnet | Network address | Broadcast address | Full range |
-| ---: | --- | --- | --- |
-| 1 | `192.168.1.0/26` | `192.168.1.63` | `.0–.63` |
-| 2 | `192.168.1.64/26` | `192.168.1.127` | `.64–.127` |
-| 3 | `192.168.1.128/26` | `192.168.1.191` | `.128–.191` |
-| 4 | `192.168.1.192/26` | `192.168.1.255` | `.192–.255` |
+**Network:** set all host bits to 0.
 
----
+**Broadcast:** set all host bits to 1.
+
+**Next network:** add 1 to the previous broadcast address.
 
 ## Step Size
 
@@ -38,16 +35,7 @@ Last network bit = 64
 Step size = 64
 ```
 
-So the network addresses are:
-
-```text
-0
-64
-128
-192
-```
-
----
+Count by 64 in the fourth octet: **0, 64, 128, 192**.
 
 ## Borrowing Bits
 
@@ -72,117 +60,48 @@ For a `/24`:
 | 3 | `/27` | 8 |
 | 4 | `/28` | 16 |
 
----
+## Create at least five equal subnets
 
-## Example — Create 5 Equal Subnets
+Start with `192.168.255.0/24`.
 
-Given:
+Borrowing two bits creates only four subnets.
 
-```text
-192.168.255.0/24
-```
+Borrowing **three bits** gives 2³ = **8 subnets**, so the new prefix is **/27**.
 
-Create at least **5 equal-sized subnets**.
+With a step of 32, the possible network addresses end in:
 
 ```text
-Borrow 1 bit -> 2 subnets   not enough
-Borrow 2 bits -> 4 subnets  not enough
-Borrow 3 bits -> 8 subnets  enough
+.0   .32   .64   .96   .128   .160   .192   .224
 ```
 
-Therefore use `/27`.
+Only five of the eight are required.
 
-A `/27` has a step size of **32**:
+## Find the subnet containing a host
 
-```text
-192.168.255.0/27
-192.168.255.32/27
-192.168.255.64/27
-192.168.255.96/27
-192.168.255.128/27
-192.168.255.160/27
-192.168.255.192/27
-192.168.255.224/27
-```
+Find the last subnet boundary that doesn’t exceed the host’s value.
 
-Only five are required, but borrowing 3 bits creates eight possible subnets.
+The broadcast is **one address before the next network**.
 
----
+| Host | Step | Network | Broadcast |
+| --- | ---: | --- | --- |
+| `192.168.5.57/27` | 32 | `192.168.5.32/27` | `192.168.5.63` |
+| `192.168.29.219/29` | 8 | `192.168.29.216/29` | `192.168.29.223` |
 
-## Finding Which Subnet Contains a Host
+For the /29, 219 falls between the boundaries **216** and **224**.
 
-To find the network address of a host's subnet, set all **host bits to `0`**.
+The block ends at 223, not 224.
 
-### Example — `192.168.5.57/27`
+## Borrow bits from a /16
 
-A `/27` has a step size of **32**:
+The method stays the same when the prefix ends in the third octet.
 
-```text
-0
-32
-64
-96
-128
-160
-192
-224
-```
+### At least 80 subnets from 172.16.0.0/16
 
-`57` falls in the `32–63` range.
+Six borrowed bits give 64 subnets, which isn’t enough.
 
-```text
-Host:    192.168.5.57/27
-Network: 192.168.5.32/27
-```
+Seven give **128 subnets** → /16 + 7 = **/23**.
 
-### Example — `192.168.29.219/29`
-
-A `/29` has a step size of **8**:
-
-```text
-200
-208
-216  <- network
-224  <- next network
-```
-
-```text
-Host:      192.168.29.219/29
-Network:   192.168.29.216/29
-Broadcast: 192.168.29.223
-```
-
----
-
-## Subnetting Class B Networks
-
-The subnetting process is the same for Class A, B, and C networks. Class B networks simply provide more host bits to borrow.
-
-Given:
-
-```text
-172.16.0.0/16
-```
-
-Create at least **80 subnets**.
-
-```text
-Borrow 1 bit ->   2 subnets -> /17
-Borrow 2 bits ->   4        -> /18
-Borrow 3 bits ->   8        -> /19
-Borrow 4 bits ->  16        -> /20
-Borrow 5 bits ->  32        -> /21
-Borrow 6 bits ->  64        -> /22
-Borrow 7 bits -> 128        -> /23
-```
-
-`/22` is too small because it creates only 64 subnets. `/23` creates 128, so use:
-
-```text
-/23 = 255.255.254.0
-```
-
-The step size is **2 in the third octet**:
+The mask is `255.255.254.0`, so the step is **2 in the third octet**.
 
 ```text
 172.16.0.0/23
@@ -190,83 +109,38 @@ The step size is **2 in the third octet**:
 172.16.4.0/23
 172.16.6.0/23
 172.16.8.0/23
-...
 ```
 
----
+### At least 500 subnets from 172.22.0.0/16
 
-## Borrowing into the Fourth Octet
+Borrowing eight bits gives only 256 subnets.
 
-A Class B `/16` can borrow more than 8 bits.
+Borrowing **nine bits** extends into the fourth octet: /16 + 9 = **/25**, giving 512 subnets.
 
-To create **500 subnets** from `172.22.0.0/16`:
+### 250 subnets with 250 hosts each from 172.18.0.0/16
+
+Check **both** requirements before accepting a prefix.
+
+| Check for /24 | Calculation | Result |
+| --- | --- | --- |
+| Subnets | 8 borrowed bits → 2⁸ | 256 subnets |
+| Usable hosts per subnet | 8 remaining bits → 2⁸ − 2 | 254 hosts |
+
+A /24 meets both requirements.
+
+## Find the subnet of 172.25.217.192/21
+
+The mask is `255.255.248.0`, so the step is **8 in the third octet**.
+
+217 falls between the boundaries 216 and 224.
 
 ```text
-2^8 = 256   not enough
-2^9 = 512   enough
+Network:      172.25.216.0/21
+Broadcast:    172.25.223.255
+Next network: 172.25.224.0/21
 ```
 
-Borrowing 9 bits gives:
-
-```text
-/16 + 9 = /25
-```
-
-Therefore `/25` provides enough subnets.
-
----
-
-## Balancing Subnet and Host Requirements
-
-If both the number of required subnets and hosts per subnet are specified, **both conditions must be satisfied**.
-
-Given `172.18.0.0/16`:
-
-```text
-Required subnets: 250
-Required hosts:   250 per subnet
-```
-
-Borrow 8 bits:
-
-```text
-2^8 = 256 subnets
-```
-
-This produces `/24`, leaving 8 host bits:
-
-```text
-2^8 - 2 = 254 usable hosts
-```
-
-So `/24` satisfies both requirements.
-
----
-
-## Finding a Class B Host's Subnet
-
-Example:
-
-```text
-Host: 172.25.217.192/21
-```
-
-`/21` equals `255.255.248.0`, so the third-octet step size is **8**.
-
-```text
-200
-208
-216  <- network
-224  <- next network
-```
-
-Therefore:
-
-```text
-Network: 172.25.216.0/21
-```
-
----
+The entire fourth octet belongs to the host portion, so it resets to **0** at each network boundary.
 
 ## Useful Class B Masks
 
