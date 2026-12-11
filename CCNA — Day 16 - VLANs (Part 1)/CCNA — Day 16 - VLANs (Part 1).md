@@ -1,91 +1,57 @@
 # CCNA — Day 16: VLANs (Part 1)
 
-## LANs and Broadcast Domains
+## LANs and broadcast domains
 
-A **LAN** is a single **broadcast domain**, including all devices in that broadcast domain.
+A **broadcast domain** is the set of devices that can receive the same Layer 2 broadcast.
 
-A **broadcast domain** is the group of devices that will receive a broadcast frame sent by any member of the group. Ethernet broadcast frames use the destination MAC address **FFFF.FFFF.FFFF**.
-
-```text
-PC1 ----\
-         \
-PC2 ----- SW1 ----- R1
-         /
-PC3 ----/
-
-Broadcast from PC1
-        ↓
-SW1 floods it to the other devices
-in the same broadcast domain.
-```
-
-<br>
-Large broadcast domains can create two problems:
-
-- **Performance:** unnecessary broadcast traffic consumes network resources.
-- **Security:** devices in the same Layer 2 broadcast domain can communicate directly without their traffic passing through a router or firewall where security policies could be applied.
-
-Simply assigning devices to different **Layer 3 subnets** does not separate the **Layer 2 broadcast domain** if they remain connected through the same Layer 2 network.
-
----
-
-## VLANs
-
-A **VLAN** is a **Virtual Local Area Network**. VLANs logically divide a switch into separate Layer 2 broadcast domains.
+In this example, one LAN forms one broadcast domain.
 
 ```text
-                 SW1
-          ________|________
-         |        |        |
-      VLAN10   VLAN20   VLAN30
-      Eng.       HR      Sales
+PC1 ──┐
+PC2 ──SW1 ── R1
+PC3 ──┘
 ```
 
-<br>
-Hosts in different VLANs are logically separated even when they connect to the same physical switch.
+PC1 sends a broadcast to `FFFF.FFFF.FFFF`.
 
-A Layer 2 switch **does not forward traffic directly between VLANs**, including broadcast and unknown unicast traffic. Communication between VLANs requires a device capable of **inter-VLAN routing**, such as a router or multilayer switch.
+SW1 floods it to the other ports in the same broadcast domain.
+
+| Problem | Why it matters |
+| --- | --- |
+| Performance | Unnecessary broadcasts consume network resources. |
+| Security | Hosts can communicate directly at Layer 2 without crossing a router or firewall. |
+
+**Different IP subnets alone do not create separate Layer 2 broadcast domains.**
+
+## How VLANs separate traffic
+
+A **VLAN (Virtual Local Area Network)** creates a separate Layer 2 broadcast domain on a switch.
 
 ```text
-VLAN10 ----\
-            SW1 ---- R1 ---- Inter-VLAN routing
-VLAN20 ----/
+                  SW1
+          ┌────────┼────────┐
+       VLAN 10  VLAN 20  VLAN 30
+      Engineering  HR      Sales
 ```
 
-VLANs are configured on switch interfaces. Each access interface is assigned to the VLAN of the connected end host.
+A broadcast from Engineering stays in VLAN 10.
 
----
+A Layer 2 switch doesn’t forward frames directly between VLANs, even when it floods an unknown unicast.
+
+**Inter-VLAN routing** requires a router or multilayer switch.
 
 ## Default VLANs
 
-Cisco switches contain these VLANs by default:
+Cisco switches have five default VLANs that cannot be deleted: **1, 1002, 1003, 1004 and 1005**.
 
-```text
-VLAN 1
-VLAN 1002
-VLAN 1003
-VLAN 1004
-VLAN 1005
-```
+The default access VLAN is **VLAN 1**.
 
-These default VLANs cannot be deleted.
+## Access vs trunk ports
 
-Switch interfaces belong to **VLAN 1 by default**.
-
----
-
-## Access and Trunk Ports
-
-An **access port** is a switchport that belongs to a single VLAN and usually connects to an end host such as a PC.
-
-A **trunk port** carries traffic from multiple VLANs.
-
-| Port type | Purpose |
+| Port type | Traffic carried |
 | --- | --- |
-| **Access** | Carries traffic for one VLAN, typically to an end host |
-| **Trunk** | Carries traffic for multiple VLANs |
-
----
+| Access | One data VLAN, usually for an end host |
+| Trunk | Multiple VLANs on one link |
 
 ## Configuring Access Ports
 
@@ -99,7 +65,9 @@ SW1(config-if)# switchport access vlan 10
 
 `switchport mode access` explicitly configures the interface as an access port.
 
-`switchport access vlan 10` assigns the access port to **VLAN 10**. If the VLAN does not already exist, the switch can automatically create it when the interface is assigned.
+`switchport access vlan 10` assigns the access port to **VLAN 10**.
+
+If the VLAN does not already exist, the switch can automatically create it when the interface is assigned.
 
 Multiple interfaces can be configured together with `interface range`:
 
@@ -109,23 +77,25 @@ SW1(config-if-range)# switchport mode access
 SW1(config-if-range)# switchport access vlan 10
 ```
 
----
-
-## Creating and Naming VLANs
-
-A VLAN can also be created directly from global configuration mode:
+## Create and name a VLAN
 
 ```text
 SW1(config)# vlan 10
 SW1(config-vlan)# name ENGINEERING
 ```
 
-The `vlan 10` command creates VLAN 10 and enters VLAN configuration mode. The `name` command assigns a descriptive name.
+`vlan 10` creates or selects VLAN 10 and enters VLAN configuration mode.
 
-Use `show vlan brief` to display VLANs and their assigned **access ports**:
+`name ENGINEERING` gives it a descriptive name.
+
+**Creating a VLAN and assigning ports to it are separate operations.**
+
+## Verify access port membership
 
 ```text
 SW1# show vlan brief
 ```
 
-Trunk ports are not listed as access-port members in this output.
+Check that VLAN 10 is named ENGINEERING and lists the intended access ports.
+
+Trunks aren’t listed as access-port members in this output.
