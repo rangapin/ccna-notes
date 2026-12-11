@@ -1,21 +1,33 @@
 # CCNA — Day 1: Network Devices
 
-A **network** connects devices so they can communicate and share resources. Each participating device is a **node**. Even two PCs connected by a single cable form a network.
+A **network** connects devices so they can communicate and share resources.
+
+Each participating device is a **node**.
+
+Even two PCs connected by a single cable form a network.
 
 ## Clients and servers
 
-A **client** requests a service. A **server** provides it. Both are **end hosts**, also called **endpoints**.
+A **client** requests a service.
+
+A **server** provides it.
+
+Both are **end hosts**, also called **endpoints**.
 
 ```text
 PC1 (client)  ── request a file ──→  PC2 (server)
               ←──── send file ─────
 ```
 
-The role depends on the exchange. If PC2 requests a file from PC1, their roles reverse.
+The role depends on the exchange.
+
+If PC2 requests a file from PC1, their roles reverse.
 
 ## Switches and routers
 
-A **LAN (Local Area Network)** connects devices in a local area. A switch connects hosts within a LAN so each host doesn’t need a direct cable to every other host.
+A **LAN (Local Area Network)** connects devices in a local area.
+
+A switch connects hosts within a LAN so each host doesn’t need a direct cable to every other host.
 
 ```text
 New York LAN                                  Tokyo LAN
@@ -30,7 +42,9 @@ Printer ─┘
 | Interfaces (ports) | Often 24 or more | Usually fewer |
 | Cisco examples | Catalyst 9200, 3650 | ISR 900, 1000, 4000 |
 
-**PC1 → printer:** SW1 can deliver the traffic locally. **PC1 → Tokyo server:** R1 forwards traffic beyond the local network.
+**PC1 → printer:** SW1 can deliver the traffic locally.
+
+**PC1 → Tokyo server:** R1 forwards traffic beyond the local network.
 
 A cloud in a diagram often represents the Internet or a network whose internal details aren’t shown.
 
