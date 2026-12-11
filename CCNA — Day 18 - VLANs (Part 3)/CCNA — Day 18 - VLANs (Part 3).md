@@ -4,7 +4,12 @@
 
 For **Router on a Stick (ROAS)**, native VLAN traffic crosses the trunk untagged.
 
-Choose **one** of the following methods for VLAN 10.
+Choose **one** place for VLAN 10’s gateway address, `192.168.1.62/26`.
+
+| Interface | How it handles untagged frames |
+| --- | --- |
+| `g0/0.10` | Mark VLAN 10 as native on the subinterface |
+| `g0/0` | Assign the address directly to the physical interface |
 
 ### Method 1 — Native VLAN on a Subinterface
 
@@ -57,13 +62,13 @@ SW2(config-if)# ip address 192.168.1.62 255.255.255.192
 SW2(config-if)# no shutdown
 ```
 
-SVIs are **shutdown by default**, so `no shutdown` is required.
+Use `no shutdown` to enable the SVI.
 
-Creating an SVI does **not** automatically create the corresponding VLAN.
+**`interface vlan 10` creates the SVI, not VLAN 10 itself.**
 
 ## Troubleshoot an SVI that isn’t up/up
 
-Check all four conditions:
+Check the VLAN, the SVI and the physical connection:
 
 1. The VLAN exists on the switch.
 2. The VLAN itself is active, not shut down.
@@ -72,13 +77,13 @@ Check all four conditions:
 
 ## Enabling Layer 3 Routing
 
-A multilayer switch must have Layer 3 routing enabled:
+An active SVI alone doesn’t enable routing between VLANs.
 
 ```text
 SW2(config)# ip routing
 ```
 
-Without `ip routing`, the switch does not perform normal Layer 3 routing between its routed interfaces and SVIs.
+`ip routing` enables forwarding between SVIs and routed ports.
 
 ## Routed Ports
 
@@ -102,7 +107,7 @@ VLANs ---- SW2 ---- 192.168.1.192/30 ---- R1
 
 ## Default Route from a Multilayer Switch
 
-If the multilayer switch needs a route to destinations beyond its directly connected networks, a static default route can be configured:
+Send traffic with no more specific route to R1 at `192.168.1.193`:
 
 ```text
 SW2(config)# ip route 0.0.0.0 0.0.0.0 192.168.1.193
