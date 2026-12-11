@@ -109,7 +109,6 @@ The second adds VLAN 20, leaving **10, 20 and 30** allowed.
 
 | Command | Result |
 | --- | --- |
-
 | `switchport trunk allowed vlan remove 20` | Remove only VLAN 20 |
 | `switchport trunk allowed vlan all` | Allow all VLANs |
 | `switchport trunk allowed vlan except 1-5` | Allow all except VLANs 1 through 5 |
