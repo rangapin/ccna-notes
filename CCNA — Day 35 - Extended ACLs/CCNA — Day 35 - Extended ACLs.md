@@ -18,17 +18,25 @@ deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 443
 | `host 10.0.1.100` | To this server only |
 | `eq 443` | Destination port 443 (HTTPS over TCP) |
 
-If any condition fails, check the next entry. **First match wins**, just as with standard ACLs.
+If any condition fails, check the next entry.
+
+**First match wins**, just as with standard ACLs.
 
 ## Matching protocols and ports
 
-Use `ip` to match all IPv4 protocols. For a specific protocol, use its name or IP protocol number.
+Use `ip` to match all IPv4 protocols.
+
+For a specific protocol, use its name or IP protocol number.
 
 | Protocol | ICMP | TCP | UDP | EIGRP | OSPF |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IP protocol number | 1 | 6 | 17 | 88 | 89 |
 
-**Protocol numbers are not port numbers.** TCP is IP protocol 6. HTTPS can use TCP port 443.
+**Protocol numbers are not port numbers.**
+
+TCP is IP protocol 6.
+
+HTTPS can use TCP port 443.
 
 For TCP and UDP, a port condition belongs to the address **immediately before it**.
 
@@ -50,7 +58,11 @@ deny tcp host 10.0.1.100 eq 443 any
 
 ## Configure an extended ACL
 
-**Goal:** block TCP port 443 from `192.168.1.0/24` to `10.0.1.100`. Permit all other IPv4 traffic. Choose either method.
+**Goal:** block TCP port 443 from `192.168.1.0/24` to `10.0.1.100`.
+
+Permit all other IPv4 traffic.
+
+Choose either method.
 
 ### Numbered — global configuration mode
 
@@ -70,11 +82,15 @@ R1(config-ext-nacl)# exit
 
 Use `ip access-list extended 101` to open the numbered ACL in the same mode.
 
-**Why two `any` keywords?** The first means any source, the second any destination. Without `permit ip any any`, the implicit deny would drop all remaining IPv4 traffic.
+**Why two `any` keywords?** The first means any source, the second any destination.
+
+Without `permit ip any any`, the implicit deny would drop all remaining IPv4 traffic.
 
 ## Apply the ACL
 
-Place an extended ACL **near the source**. It can identify the unwanted traffic precisely and drop it before it crosses the network.
+Place an extended ACL **near the source**.
+
+It can identify the unwanted traffic precisely and drop it before it crosses the network.
 
 ```text
 192.168.1.0/24 → G0/0 [ R1 ] G0/1 → 10.0.1.100
@@ -92,7 +108,9 @@ For the numbered version, use `ip access-group 101 in` instead.
 
 Sequence numbers let you insert or remove one **ACE (Access Control Entry)** in a named or numbered ACL.
 
-To also block TCP port 80 to the same server, insert rule 15 **between 10 and 20**. After rule 20, it would never match because rule 20 permits everything.
+To also block TCP port 80 to the same server, insert rule 15 **between 10 and 20**.
+
+After rule 20, it would never match because rule 20 permits everything.
 
 ```text
 R1(config)# ip access-list extended WEB_FILTER
@@ -106,7 +124,9 @@ R1(config-ext-nacl)# no 15
 R1(config-ext-nacl)# exit
 ```
 
-**Watch the mode:** `no 15` inside ACL mode deletes entry 15. `no access-list 101` in global configuration deletes the entire numbered ACL 101.
+**Watch the mode:** `no 15` inside ACL mode deletes entry 15.
+
+`no access-list 101` in global configuration deletes the entire numbered ACL 101.
 
 If there’s no gap between entries, renumber them without changing their order:
 
@@ -114,7 +134,9 @@ If there’s no gap between entries, renumber them without changing their order:
 R1(config)# ip access-list resequence WEB_FILTER 10 10
 ```
 
-The first `10` is the starting number. The second is the increment: 10, 20, 30, …
+The first `10` is the starting number.
+
+The second is the increment: 10, 20, 30, …
 
 ## Verify
 
