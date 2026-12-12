@@ -98,3 +98,14 @@ The network address identifies the subnet itself.
 The broadcast address targets all hosts on that subnet.
 
 Neither address can be assigned to a host in this /24.
+
+## Quick self-check
+
+Convert 248 to binary. Why is it easy to check using 255?
+
+<details>
+<summary>Show answer</summary>
+
+`11111000`. The three zero bits remove 4 + 2 + 1 from 255, leaving 248.
+
+</details>
