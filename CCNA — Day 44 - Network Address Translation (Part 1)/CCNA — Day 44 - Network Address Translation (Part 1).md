@@ -57,7 +57,9 @@ Here, the outside address is the same in both columns because only the inside ho
 | Outbound | Source IP | 192.168.0.167 | 100.0.0.1 |
 | Return | Destination IP | 100.0.0.1 | 192.168.0.167 |
 
-An outside host can also initiate traffic to the inside host using its inside global address.
+**Reading a reply:** `8.8.8.8` sends to `100.0.0.1`. R1 looks up that destination and rewrites it to `192.168.0.167`. The source stays `8.8.8.8`.
+
+Because the mapping is permanent, the outside host can also initiate a connection when routing and filtering allow it.
 
 **Limitation:** every mapped host needs its own public address.
 
@@ -81,6 +83,14 @@ R1(config)# ip nat inside source static 192.168.0.167 100.0.0.1
 ```
 
 ## Verify NAT
+
+```text
+R1# show ip nat translations
+Pro  Inside global  Inside local   Outside local  Outside global
+---  100.0.0.1      192.168.0.167  ---            ---
+```
+
+The command takes **local first**, but the output displays **global first**. This static row exists before any traffic flows. The dashes mean the mapping isn’t tied to a particular outside host or protocol.
 
 | Privileged EXEC command | Purpose |
 | --- | --- |
