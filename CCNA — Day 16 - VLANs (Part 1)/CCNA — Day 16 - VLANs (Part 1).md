@@ -34,11 +34,9 @@ A **VLAN (Virtual Local Area Network)** creates a separate Layer 2 broadcast dom
       Engineering  HR      Sales
 ```
 
-A broadcast from Engineering stays in VLAN 10.
+When an Engineering PC sends an ARP Request, SW1 floods it within VLAN 10. HR and Sales never receive it, even on the same switch. The same boundary applies to unknown unicasts.
 
-A Layer 2 switch doesn’t forward frames directly between VLANs, even when it floods an unknown unicast.
-
-**Inter-VLAN routing** requires a router or multilayer switch.
+To reach HR’s subnet, the PC sends a frame to its **default gateway** in VLAN 10. A router or multilayer switch routes the packet into VLAN 20.
 
 ## Default VLANs
 
@@ -53,49 +51,29 @@ The default access VLAN is **VLAN 1**.
 | Access | One data VLAN, usually for an end host |
 | Trunk | Multiple VLANs on one link |
 
-## Configuring Access Ports
+## Configure Engineering access ports
 
-Configure an interface as an access port and assign it to a VLAN:
-
-```text
-SW1(config)# interface g0/1
-SW1(config-if)# switchport mode access
-SW1(config-if)# switchport access vlan 10
-```
-
-`switchport mode access` explicitly configures the interface as an access port.
-
-`switchport access vlan 10` assigns the access port to **VLAN 10**.
-
-If the VLAN does not already exist, the switch can automatically create it when the interface is assigned.
-
-Multiple interfaces can be configured together with `interface range`:
+Create the VLAN, then assign the ports. Naming a VLAN alone doesn’t move any devices into it.
 
 ```text
+SW1# configure terminal
+SW1(config)# vlan 10
+SW1(config-vlan)# name ENGINEERING
+SW1(config-vlan)# exit
 SW1(config)# interface range g0/1 - 3
 SW1(config-if-range)# switchport mode access
 SW1(config-if-range)# switchport access vlan 10
-```
-
-## Create and name a VLAN
-
-```text
-SW1(config)# vlan 10
-SW1(config-vlan)# name ENGINEERING
-```
-
-`vlan 10` creates or selects VLAN 10 and enters VLAN configuration mode.
-
-`name ENGINEERING` gives it a descriptive name.
-
-**Creating a VLAN and assigning ports to it are separate operations.**
-
-## Verify access port membership
-
-```text
+SW1(config-if-range)# end
 SW1# show vlan brief
 ```
 
-Check that VLAN 10 is named ENGINEERING and lists the intended access ports.
+For one port, use `interface g0/1` instead of the range. On switches that support automatic VLAN creation, assigning a missing VLAN can create it.
 
-Trunks aren’t listed as access-port members in this output.
+## Read the result
+
+```text
+VLAN Name                             Status    Ports
+10   ENGINEERING                      active    Gi0/1, Gi0/2, Gi0/3
+```
+
+`active` describes the VLAN. The **Ports** column confirms access membership. If Gi0/3 still appears under VLAN 1, check its assignment. Trunks don’t appear as access ports here.
