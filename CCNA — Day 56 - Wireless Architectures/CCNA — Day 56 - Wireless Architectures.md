@@ -137,16 +137,22 @@ CAPWAP creates two tunnels between each lightweight AP and its WLC.
 | **Control** | **5246** | Encrypted by default |
 | **Data** | **5247** | Not encrypted by default; DTLS can be enabled |
 
-**Centrally switched traffic:** the lightweight AP tunnels client traffic to the WLC, so its switch connection normally uses an **access port**.
+### Which switch link needs a trunk?
 
-**Autonomous AP:** when the AP carries several client VLANs directly to the switch, it typically needs a **trunk**.
+Follow a guest frame until it enters its wired VLAN.
+
+| Deployment | Where client traffic enters the wired VLAN |
+| --- | --- |
+| Central switching | The AP tunnels the frame to the WLC. The AP can use an access port. The WLC’s switch link carries the client VLANs. |
+| FlexConnect local switching | The AP forwards locally. Its switch link typically needs a trunk for multiple VLANs. |
+| Autonomous AP | The AP handles forwarding itself and typically trunks multiple VLANs to the switch. |
 
 ## Lightweight AP Modes
 
 | Mode | Purpose |
 | --- | --- |
 | **Local** | Default mode; serves clients through the WLC |
-| **FlexConnect** | Can locally switch traffic if the WLC connection is unavailable |
+| **FlexConnect** | Can switch traffic locally even while connected to the WLC |
 | **Sniffer** | Captures wireless traffic for analysis |
 | **Monitor** | Monitors RF activity without serving clients |
 | **Rogue Detector** | Helps detect unauthorized APs |
