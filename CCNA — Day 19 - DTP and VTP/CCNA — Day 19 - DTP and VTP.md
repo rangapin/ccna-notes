@@ -15,20 +15,16 @@ DTP is a Cisco proprietary protocol enabled by default on the switch interfaces 
 | `switchport mode dynamic desirable` | Actively try to form a trunk |
 | `switchport mode dynamic auto` | Wait for the neighbour to initiate trunking |
 
-## DTP Mode Negotiation
+## Predict the link mode
 
-| Local mode | Remote mode | Result |
-| --- | --- | --- |
-| Trunk | Trunk | Trunk |
-| Trunk | Dynamic desirable | Trunk |
-| Trunk | Dynamic auto | Trunk |
-| Trunk | Access | Mismatch — no negotiated trunk |
-| Dynamic desirable | Dynamic desirable | Trunk |
-| Dynamic desirable | Dynamic auto | Trunk |
-| Dynamic desirable | Access | Access |
-| Dynamic auto | Dynamic auto | Access |
-| Dynamic auto | Access | Access |
-| Access | Access | Access |
+Assume both switches support DTP and negotiation is enabled.
+
+| Local / remote | Access | Auto | Desirable | Trunk |
+| --- | --- | --- | --- | --- |
+| **Access** | Access | Access | Access | Mismatch |
+| **Auto** | Access | Access | Trunk | Trunk |
+| **Desirable** | Access | Trunk | Trunk | Trunk |
+| **Trunk** | Mismatch | Trunk | Trunk | Trunk |
 
 Older Cisco switches commonly default to **dynamic desirable**.
 
@@ -36,17 +32,15 @@ Newer switches commonly default to **dynamic auto**.
 
 **Auto + auto stays access** because neither end initiates trunking.
 
-A dynamic port connected to a PC or router won’t negotiate a trunk with it.
-
 ## Control DTP negotiation
 
 **Port mode and negotiation are different settings.**
 
-`switchport mode access` fixes the port in access mode.
-
-**IOS clarification:** to suppress DTP frames explicitly on a statically configured port, use:
+For a router-on-a-stick link, configure a permanent trunk on the switch. The router won’t negotiate one. This example assumes an 802.1Q-only switch.
 
 ```text
+SW1(config)# interface g0/1
+SW1(config-if)# switchport mode trunk
 SW1(config-if)# switchport nonegotiate
 ```
 
@@ -69,7 +63,7 @@ DTP frames are sent:
 
 A server advertises its VLAN database over trunks so clients in the same VTP domain can synchronise.
 
-**VTP distributes VLAN definitions, not port assignments.**
+**Example:** if the server creates VLAN 20 (HR), a synchronised client learns its ID and name. Gi0/3 stays in its current VLAN until you assign it locally.
 
 The default settings in these notes are **server mode** and **VTP version 1**.
 
@@ -101,7 +95,7 @@ A switch with no VTP domain configured has a **NULL domain**.
 
 If it receives a VTP advertisement with a domain name, it can automatically join that domain.
 
-Within the same VTP domain, a VLAN database with a **higher revision number** is treated as newer.
+For **VTPv1/v2**, check `show vtp status` for the domain, operating mode and configuration revision. In the same domain, participating switches treat a higher revision as newer.
 
 ### Why an old switch can change the network
 

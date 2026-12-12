@@ -13,7 +13,7 @@ PC1 ───────── R1 ───── R2 ───── R4 ──�
 
 In this example, the source IP stays `192.168.1.1` and the destination IP stays `192.168.4.1` throughout the trip.
 
-Each router replaces the Ethernet frame before forwarding the packet.
+Each router rebuilds the Ethernet frame. The **IP addresses** stay the same here, but the IPv4 header changes because each router reduces TTL and updates the header checksum.
 
 ## PC1 finds its default gateway’s MAC address
 
@@ -36,7 +36,7 @@ PC1 can now send a frame addressed to **R1** carrying a packet addressed to **PC
 
 1. Receive the frame and remove its Layer 2 header and trailer.
 2. Look up the destination IP, `192.168.4.1`, in the routing table.
-3. Select the route towards `192.168.4.0/24`.
+3. Use the longest matching route to select the outgoing interface and next hop.
 4. Use ARP on the outgoing link if the next-hop MAC address is unknown.
 5. Build a new Ethernet frame and forward the packet.
 
@@ -57,6 +57,8 @@ There’s no further router to reach, so R4 resolves **PC4’s own MAC address**
 
 PC4 removes the Ethernet header and trailer, then processes the IP packet addressed to it.
 
-A reply requires a working return path.
+## Follow the reply through a switch
 
-Each router makes its own routing decision and uses ARP independently on that path.
+Suppose SW1 sits between R1 and PC1. On the way back, R1 sends the final frame to PC1 through SW1. **The source MAC at PC1 is R1’s LAN MAC.** SW1 forwards the frame without replacing either MAC address.
+
+The source IP is still PC4’s `192.168.4.1`. The reply needs its own working route back to PC1.

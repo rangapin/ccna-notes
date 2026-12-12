@@ -71,9 +71,7 @@ SW1 (native 10) ── untagged frame ──→ SW2 (native 10)
 VLAN 10 out                           VLAN 10 in
 ```
 
-**Both ends must agree.**
-
-If the native VLANs differ, the receiving switch can place an untagged frame in the wrong VLAN.
+**Mismatch example:** change only SW2’s native VLAN to 20. The same untagged frame now enters VLAN 20 because it carries no VLAN ID to tell SW2 it came from VLAN 10.
 
 ## Configuring a Trunk
 
@@ -113,6 +111,16 @@ The second adds VLAN 20, leaving **10, 20 and 30** allowed.
 | `switchport trunk allowed vlan all` | Allow all VLANs |
 | `switchport trunk allowed vlan except 1-5` | Allow all except VLANs 1 through 5 |
 | `switchport trunk allowed vlan none` | Allow no VLANs |
+
+### When only VLAN 20 fails
+
+Read `show interfaces trunk` on both switches from top to bottom.
+
+| VLAN 20 disappears from… | Check |
+| --- | --- |
+| Allowed VLANs | The configured list, especially a missing `add` |
+| Allowed and active VLANs | Whether VLAN 20 exists and is active locally |
+| Forwarding and not pruned | STP state and pruning for VLAN 20 |
 
 ## Changing the Native VLAN
 
@@ -169,4 +177,4 @@ R1(config-subif)# ip address 192.168.1.190 255.255.255.192
 
 The physical interface itself does not need an IP address.
 
-Incoming tagged frames are associated with the matching subinterface, and frames leaving a subinterface are tagged with its configured VLAN ID.
+**VLAN 10 → VLAN 20:** the switch sends a frame tagged 10 to R1. R1 receives it on G0/0.10, routes the packet, then sends a new frame tagged 20 back over the same cable via G0/0.20.

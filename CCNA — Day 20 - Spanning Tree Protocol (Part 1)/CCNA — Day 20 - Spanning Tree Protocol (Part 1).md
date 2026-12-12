@@ -25,15 +25,7 @@ The blocked ports remain available as backups and can transition toward forwardi
 
 STP messages are called **BPDUs — Bridge Protocol Data Units**.
 
-```text
-       SW1
-      /   \
-     /     \
-   SW2-----SW3
-       X
-
-X = STP blocks one redundant path
-```
+**The root bridge is the reference point for path costs.** A frame between two other switches can travel directly over a forwarding link without passing through the root.
 
 ## Root Bridge Election
 
@@ -87,7 +79,7 @@ Assign the roles in this order:
 
 ## STP Root Cost
 
-Each interface speed has an STP cost.
+The root advertises a cost of **0**. Each receiving switch adds the cost of its own incoming port to the cost advertised by its neighbour. These are the classic short path costs.
 
 | Interface speed | 802.1D STP cost |
 | ---: | ---: |
@@ -116,15 +108,14 @@ A non-root switch chooses its root port using these tie-breakers in order:
 2. **Lowest neighbor Bridge ID**
 3. **Lowest neighbor Port ID**
 
-For parallel links to the same neighbour, compare the **neighbour’s sending Port IDs**, not the local port numbers.
+A Port ID combines **port priority** (default 128) and **port number**. For equal-cost parallel links to one neighbour, compare the neighbour’s sending ports.
 
-An STP Port ID consists of:
+| Local port | Neighbour’s Port ID | Result |
+| --- | --- | --- |
+| Gi0/1 | 128.2 | Loses |
+| Gi0/2 | 128.1 | Root port |
 
-```text
-Port priority + port number
-```
-
-The default port priority is **128**.
+Gi0/2 wins because it receives the better BPDU, even though its own port number is higher.
 
 ## Designated port selection
 
@@ -144,8 +135,6 @@ In this example, both links to the root are 1 Gbps and SW2 has the lower Bridge 
            DP    blocked
 ```
 
-SW2 and SW3 each have a root cost of 4.
-
-SW2 wins the designated port on their shared link because its Bridge ID is lower.
-
-SW3 blocks its end of that link.
+1. **Root ports:** SW2 and SW3 each reach the root directly at cost 4. With a 1 Gbps link between them, the indirect path costs 8.
+2. **Designated port:** on the bottom link, both advertise cost 4. SW2’s lower Bridge ID breaks the tie.
+3. **Blocked port:** SW3’s bottom port wins neither role. Blocking that end alone breaks the loop.

@@ -41,15 +41,9 @@ Count by 64 in the fourth octet: **0, 64, 128, 192**.
 
 Subnetting borrows bits from the host portion and adds them to the network portion.
 
-The number of subnets created is:
+**Borrowed bits** determine how many subnets you get. **Remaining host bits** determine how many addresses each contains.
 
-```text
-2^x = number of subnets
-
-x = number of borrowed bits
-```
-
-Do **not** subtract 2 when calculating the number of subnets.
+For example, /24 → /27 borrows 3 bits and leaves 5. That gives **2³ = 8 subnets**, each with **2⁵ − 2 = 30 usable hosts**. Subtract two only from the address count for an ordinary LAN.
 
 For a `/24`:
 
@@ -130,9 +124,11 @@ A /24 meets both requirements.
 
 ## Find the subnet of 172.25.217.192/21
 
-The mask is `255.255.248.0`, so the step is **8 in the third octet**.
+The mask is `255.255.248.0`. Work in the **third octet** because that’s where the prefix ends.
 
-217 falls between the boundaries 216 and 224.
+1. Step = 256 − 248 = **8**.
+2. Round 217 down to a multiple of 8. That gives **216**.
+3. The next block starts at 216 + 8 = **224**. Go back one address for the broadcast.
 
 ```text
 Network:      172.25.216.0/21
@@ -140,7 +136,7 @@ Broadcast:    172.25.223.255
 Next network: 172.25.224.0/21
 ```
 
-The entire fourth octet belongs to the host portion, so it resets to **0** at each network boundary.
+**Usable range:** `172.25.216.1` to `172.25.223.254`. The fourth octet is entirely host bits, so it runs from 0 to 255 within each third-octet value.
 
 ## Useful Class B Masks
 
