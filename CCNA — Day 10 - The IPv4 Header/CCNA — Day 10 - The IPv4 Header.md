@@ -109,3 +109,14 @@ A router checks the **IPv4 header** for errors and drops the packet if the check
 The IPv4 checksum does **not** cover the encapsulated data.
 
 TCP and UDP have their own checksum fields.
+
+## Quick self-check
+
+MF is 0. How can you tell whether this is the last fragment or an unfragmented packet?
+
+<details>
+<summary>Show answer</summary>
+
+Check **Fragment Offset**. With MF = 0, a nonzero offset means the final fragment. An offset of zero means the packet is unfragmented.
+
+</details>
