@@ -99,3 +99,14 @@ The `show interfaces` command includes useful error counters.
 | **frame** | Frames with an incorrect or illegal format |
 | **input errors** | Total of various receive-side errors |
 | **output errors** | Frames the switch attempted to send but failed due to an error |
+
+## Quick self-check
+
+A 100 Mbps link is up but slow. One end is fixed at full duplex and the other uses auto. What would you check?
+
+<details>
+<summary>Show answer</summary>
+
+Run `show interfaces` on both ends. The auto side may detect 100 Mbps but fall back to half duplex. The link can stay up despite the mismatch.
+
+</details>
