@@ -74,3 +74,14 @@ Dynamic switch MAC entries normally age out after **5 minutes of inactivity**.
 | `clear mac address-table dynamic` | All dynamic entries |
 | `clear mac address-table dynamic address MAC-ADDRESS` | One MAC address |
 | `clear mac address-table dynamic interface INTERFACE-ID` | Entries learned on one interface |
+
+## Quick self-check
+
+PC1 still has PC2’s MAC in its ARP cache, but SW1 has forgotten PC2’s port. Does PC1 send another ARP request?
+
+<details>
+<summary>Show answer</summary>
+
+No. PC1 already knows the destination MAC. SW1 floods the unknown unicast within the VLAN because its own MAC table lacks the outgoing port.
+
+</details>
