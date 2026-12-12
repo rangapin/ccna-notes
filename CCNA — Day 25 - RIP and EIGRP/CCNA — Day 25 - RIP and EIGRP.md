@@ -60,16 +60,16 @@ Default K-values: **K1 = 1, K2 = 0, K3 = 1, K4 = 0, K5 = 0**.
 ## EIGRP configuration
 
 ```text
-R1(config)# router eigrp AS-NUMBER
+R1(config)# router eigrp 100
 R1(config-router)# no auto-summary
-R1(config-router)# network IP-ADDRESS [WILDCARD-MASK]
+R1(config-router)# network 10.0.12.0 0.0.0.3
+R1(config-router)# network 1.1.1.1 0.0.0.0
+R1(config-router)# passive-interface loopback 1
 ```
 
-`no auto-summary` disables automatic summarisation.
+The first `network` matches local interfaces in `10.0.12.0/30`. The second matches only `1.1.1.1`, assigned here to Loopback1. Its network is advertised while neighbour discovery stays off on the loopback.
 
-The `network` command enables EIGRP on matching interfaces.
-
-The brackets mean the wildcard mask is **optional**.
+The wildcard is optional. `no auto-summary` disables automatic summarisation.
 
 | Router configuration command | Purpose |
 | --- | --- |
@@ -115,12 +115,13 @@ To match a subnet, subtract each subnet mask octet from **255**.
 
 **Neighbour’s RD < successor’s FD**
 
-Compare the neighbour’s reported metric with the feasible distance, not with another neighbour’s reported metric.
+Suppose the current FD is **100**.
 
-The inequality is strict: **equal is not enough**.
+| Alternate via | Neighbour’s RD | Total metric via neighbour | Eligible backup? |
+| --- | ---: | ---: | --- |
+| R2 | 80 | 140 | Yes, 80 < 100 |
+| R3 | 100 | 120 | No, equality fails |
 
-Only routes that meet this condition can be feasible successors.
-
-EIGRP can perform **unequal-cost load balancing**, but only over routes that qualify as feasible successors.
+R3 offers the cheaper alternate, but only R2 passes the loop-free test. EIGRP can use unequal-cost paths with `variance` when they meet the feasibility and metric requirements.
 
 RIP and OSPF do not perform unequal-cost load balancing.
