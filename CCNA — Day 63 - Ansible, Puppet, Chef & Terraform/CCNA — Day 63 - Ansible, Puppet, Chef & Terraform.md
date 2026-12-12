@@ -125,19 +125,6 @@ Chef files use a **DSL (Domain-Specific Language)** based on Ruby.
 
 ---
 
-## Ansible vs Puppet vs Chef
-
-| Characteristic | Ansible | Puppet | Chef |
-| --- | --- | --- | --- |
-| Primary language | Python | Ruby | Ruby |
-| Main action file | Playbook | Manifest | Recipe / Run-list |
-| Communication | SSH | HTTPS / REST API | HTTPS / REST API |
-| Key port | **22** | **8140** | **10002** |
-| Architecture | Agentless | Usually agent-based | Agent-based |
-| Model | **Push** | **Pull** | **Pull** |
-
----
-
 ## Infrastructure as Code
 
 **IaC** stands for **Infrastructure as Code**.
@@ -232,3 +219,27 @@ Apply
 1. **Write** — define the desired infrastructure in configuration files.
 2. **Plan** — review the changes Terraform intends to make.
 3. **Apply** — execute the plan and create or modify the infrastructure.
+
+## Ansible vs Puppet vs Chef vs Terraform
+
+**Example:** Terraform creates a VM. Ansible, Puppet or Chef can then install software and manage its settings.
+
+These are the typical roles and approaches used in this lesson, not strict limits on what each tool can do.
+
+**Port clarification:** the lesson highlights TCP 10002 for Chef. The Chef Infra Server API normally uses HTTPS on TCP 443. Terraform’s port depends on the provider API.
+
+| Characteristic | Ansible | Puppet | Chef | Terraform |
+| --- | --- | --- | --- | --- |
+| **Infrastructure as Code (IaC)?** | Yes | Yes | Yes | Yes |
+| **Primary role** | Configuration | Configuration | Configuration | Provisioning |
+| **Approach** | Procedural | Declarative | Procedural | Declarative |
+| **What you specify** | Ordered tasks | Desired state | Ordered recipes | Desired state |
+| **Typical infrastructure** | Mutable | Mutable | Mutable | Immutable |
+| **How changes are made** | Update in place | Update in place | Update in place | Replace resources in an immutable deployment |
+| **Model** | Push | Pull | Pull | Push |
+| **Architecture** | Agentless | Usually agent-based | Agent-based | Agentless |
+| **Communication** | SSH | HTTPS / REST API | HTTPS / REST API | Provider APIs |
+| **TCP port** | 22 | 8140 | 443 (API) | Provider-dependent |
+| **Implementation language** | Python | Ruby | Ruby | Go |
+| **Configuration language** | YAML | Puppet DSL | Ruby-based DSL | HCL |
+| **Main files or components** | Playbook, inventory, Jinja2 template | Manifest, template | Recipe, cookbook, run-list | Configuration files, state file, providers |
