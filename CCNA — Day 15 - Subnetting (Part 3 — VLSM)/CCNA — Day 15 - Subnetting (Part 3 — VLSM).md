@@ -34,7 +34,7 @@ Given:
 
 A `/11` borrows 3 bits beyond the original `/8` network portion.
 
-The host belongs to:
+The mask is `255.224.0.0`. The step is 256 − 224 = **32** in the second octet. Since 217 falls between 192 and 224, the block runs from 192 through 223.
 
 ```text
 Network:        10.192.0.0/11
@@ -64,7 +64,7 @@ A `/11` leaves **21 host bits**:
 4. Find its broadcast address, then start the next block one address later.
 5. Repeat for the remaining requirements.
 
-Starting with the largest block avoids splitting space that a larger subnet will need later.
+**Why start large?** A /26 must begin on a multiple of 64. If a /28 takes .0–.15 first, the next /26 can only start at .64. That leaves a gap at .16–.63. Starting with the /26 lets the /28 follow immediately at .64.
 
 ## Worked example: 192.168.1.0/24
 
@@ -103,6 +103,4 @@ All addresses below begin with `192.168.1`.
 
 **Why /28 for eight hosts?** A /29 contains eight addresses in total but only six usable addresses.
 
-The point-to-point link uses a /30 for two usable addresses.
-
-The remaining space starts at **192.168.1.244**.
+**Check the allocation:** 128 + 64 + 32 + 16 + 4 = 244 addresses used. That leaves 12 addresses, `.244–.255`. They fit one more /30 at `.244` and a /29 at `.248`.
