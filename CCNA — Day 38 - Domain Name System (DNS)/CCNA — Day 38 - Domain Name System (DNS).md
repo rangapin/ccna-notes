@@ -19,6 +19,8 @@ Two important DNS record types are:
 | **A** | IPv4 address |
 | **AAAA** | IPv6 address |
 
+> **Memory aid:** One **A** gives IPv4. Four As (**AAAA**) give IPv6, whose 128-bit address is four times as long.
+
 Normal queries and replies typically use **UDP port 53**.
 
 If a UDP reply is truncated, the client can retry over **TCP port 53**. DNS extensions allow UDP replies larger than the original 512-byte limit.

@@ -174,6 +174,8 @@ Examples of **Layer 3 security** mechanisms include:
 | **Silver** | Best effort — default |
 | **Bronze** | Background |
 
+> **Memory aid:** Read the medals from the top. **Platinum speaks, Gold streams video, Silver is standard, Bronze is background.**
+
 ---
 
 ## CPU ACLs

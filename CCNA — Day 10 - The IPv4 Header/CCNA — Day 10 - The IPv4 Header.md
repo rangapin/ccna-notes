@@ -23,6 +23,20 @@ The IPv4 header tells routers where to forward a packet and tells the receiver h
 | **Destination IP Address** | 32 bits | Intended receiver's IPv4 address |
 | **Options** | 0–320 bits | Optional additional header information |
 
+> **Memory aid:** Picture the minimum IPv4 header as **five 32-bit rows = 20 bytes**. Read each row left to right.
+>
+> 1. **Size and service** — Version + IHL (4 + 4), DSCP + ECN (6 + 2), Total Length (16).
+>
+> 2. **Fragments** — Identification (16), Flags (3), Offset (13).
+>
+> 3. **Forwarding and checks** — TTL (8), Protocol (8), Checksum (16).
+>
+> 4. **Source IP** (32).
+>
+> 5. **Destination IP** (32).
+>
+> Options and padding can add **40 bytes**, giving a maximum of **60 bytes**.
+
 ## Read the version and length fields
 
 The Version field is `0100` for IPv4 and `0110` for IPv6.
@@ -98,6 +112,8 @@ The **Protocol** field identifies the encapsulated upper-layer protocol.
 | **6** | TCP |
 | **17** | UDP |
 | **89** | OSPF |
+
+> **Memory aid:** **1, 6, 17, 89** — ICMP, TCP, UDP, OSPF. Protocol numbers identify what IP carries. TCP and UDP ports identify the service inside.
 
 ## Header checksum
 

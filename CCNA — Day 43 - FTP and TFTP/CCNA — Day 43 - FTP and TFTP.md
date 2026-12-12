@@ -79,6 +79,8 @@ The client opens the control connection to **TCP 21** in both modes. Follow the 
 | Active | Client | Server, traditionally from TCP 20, to the client’s port |
 | Passive | Server | Client to the server’s advertised port |
 
+> **Memory aid:** The client always opens FTP control on **21**. For data, the **active server calls out** and the **passive server waits**.
+
 **Login works but the directory listing stalls:** login uses the control connection. Listings and files use the data connection. If the client’s firewall blocks incoming connections, passive mode lets the client initiate both.
 
 ## FTP vs TFTP

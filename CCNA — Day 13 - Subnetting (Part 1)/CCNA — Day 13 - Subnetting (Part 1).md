@@ -58,6 +58,8 @@ Subtract the network and broadcast addresses.
 | /31 | `255.255.255.254` | `11111110` | 1 | 2 on a point-to-point link |
 | /32 | `255.255.255.255` | `11111111` | 0 | 1 exact address |
 
+> **Memory aid:** Start at **/24 = 256 addresses**. Each extra prefix bit halves the block. For /25 through /30, halve first and subtract two last.
+
 ## `/30` Point-to-Point Example
 
 A `/30` contains four total addresses and two usable host addresses.

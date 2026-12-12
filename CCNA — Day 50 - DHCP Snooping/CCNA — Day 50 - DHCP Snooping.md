@@ -45,6 +45,8 @@ On an **untrusted port**, the decision depends on the message type.
 | Client | DISCOVER, REQUEST | Compare the Ethernet source MAC with DHCP CHADDR |
 | Client | RELEASE, DECLINE | Check the binding against the receiving interface |
 
+> **Memory aid:** In **DORA**, the server sends **O**ffer and **A**CK. Those replies need to arrive on a trusted port. The same applies to a server NAK.
+
 **CHADDR (Client Hardware Address)** is a field in the DHCP message, separate from the Ethernet header.
 
 For DISCOVER and REQUEST, matching MAC addresses pass this check.

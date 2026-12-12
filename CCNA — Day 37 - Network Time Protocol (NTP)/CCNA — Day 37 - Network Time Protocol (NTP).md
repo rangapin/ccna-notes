@@ -26,6 +26,8 @@ An asterisk `*` beside the time means IOS doesn’t consider it authoritative.
 | `clock read-calendar` | Hardware → Software |
 | `clock update-calendar` | Software → Hardware |
 
+> **Memory aid:** Treat the hardware calendar like a file. **Read** pulls time from it. **Update** writes time back to it.
+
 **Read** takes the time from the calendar.
 
 **Update** writes the time to the calendar.

@@ -118,6 +118,8 @@ Three technologies provide key functions in the SD-Access overlay:
 | **Data plane** | **VXLAN** |
 | **Policy control** | **Cisco TrustSec** |
 
+> **Memory aid:** **LISP locates, VXLAN carries, TrustSec controls access.**
+
 **LISP** stands for **Locator ID Separation Protocol**. It maps endpoint identifiers to routing locators so the fabric can determine where an endpoint is reachable.
 
 **VXLAN** carries traffic between fabric nodes. **CTS (Cisco TrustSec)** applies group-based access policy.

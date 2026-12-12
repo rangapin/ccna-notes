@@ -60,6 +60,8 @@ Lower metrics are preferred.
 | OSPF | **Cost**, based on interface bandwidth |
 | IS-IS | Links use a default cost of **10** |
 
+> **Memory aid:** **RIP counts hops. OSPF adds costs. EIGRP uses the slowest bandwidth and cumulative delay** with default settings.
+
 A routing-table entry can display both administrative distance and metric:
 
 ```text
@@ -96,6 +98,10 @@ A lower AD is preferred.
 | External EIGRP | **170** |
 | iBGP | **200** |
 | Unusable | **255** |
+
+> **Memory aid:** **0–1–20** for connected, static, eBGP. Then count by tens — **90** internal EIGRP, **100** IGRP, **110** OSPF, **120** RIP. IS-IS sits halfway between OSPF and RIP at **115**.
+>
+> Finish with **170** external EIGRP, **200** iBGP and **255** unusable.
 
 A route with AD **255** is never installed in the routing table.
 

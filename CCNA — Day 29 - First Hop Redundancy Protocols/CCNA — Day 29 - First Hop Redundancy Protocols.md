@@ -67,6 +67,8 @@ HSRP has preemption disabled by default.
 | **VRRP** | Master / Backup | `224.0.0.18` | `0000.5e00.01XX` | No |
 | **GLBP** | AVG / AVFs | `224.0.0.102` | `0007.b400.XXYY` | Yes |
 
+> **Memory aid:** For `224.0.0.x`, HSRP goes from **2** in v1 to **102** in v2. GLBP shares **102**. VRRP stands alone at **18**.
+
 `XX` or `XXX` identifies the FHRP group.
 
 For GLBP, `XX` is the GLBP group and `YY` identifies the AVF.

@@ -62,4 +62,6 @@ GigabitEthernet0/0     10.255.255.254  YES manual up      up
 | `up/up` | Physical link and line protocol are operational |
 | `up/down` | Physical link is up but the line protocol is down |
 
+> **Memory aid:** Read **up/down** left to right — Layer **1** has a link, Layer **2** has a problem. **Administratively down** points to configuration first.
+
 `no shutdown` enables the interface. An **up/up** result also requires a working link.

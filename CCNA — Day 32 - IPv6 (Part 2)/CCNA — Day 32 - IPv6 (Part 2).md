@@ -112,7 +112,7 @@ IPv6 multicast addresses use **FF00::/8**.
 | RIP routers | `224.0.0.9` | `FF02::9` |
 | EIGRP routers | `224.0.0.10` | `FF02::A` |
 
-The IPv6 group for EIGRP ends in **A** because hexadecimal A equals decimal 10.
+> **Memory aid:** Keep the **group number** and swap `224.0.0.` for `FF02::` in this table. Learn three pairs — **1/2** nodes/routers, **5/6** OSPF/DR+BDR, **9/A** RIP/EIGRP. Decimal **10** becomes hex **A**.
 
 ### Multicast Scope
 
@@ -123,6 +123,8 @@ The IPv6 group for EIGRP ends in **A** because hexadecimal A equals decimal 10.
 | `FF05` | Site-local |
 | `FF08` | Organization-local |
 | `FF0E` | Global |
+
+> **Memory aid:** Read the last hex digit here as the scope. **1** interface → **2** link → **5** site → **8** organisation → **E** global.
 
 ## Anycast
 

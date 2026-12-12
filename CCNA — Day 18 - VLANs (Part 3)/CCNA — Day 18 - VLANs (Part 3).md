@@ -75,6 +75,8 @@ SW2(config-if)# no shutdown
 | `show interfaces status` | Look for a connected access port in VLAN 10. |
 | `show interfaces trunk` | A trunk forwarding VLAN 10 can also keep the SVI up. |
 
+> **Memory aid:** An SVI needs **three things up** — the VLAN, the SVI itself and at least one forwarding Layer 2 port in that VLAN.
+
 At least one live Layer 2 port must be forwarding for VLAN 10. If the last such port goes down, the SVI’s line protocol normally goes down too.
 
 ## Enabling Layer 3 Routing

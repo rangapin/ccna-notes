@@ -49,6 +49,8 @@ PC1 can now send a frame addressed to **R1** carrying a packet addressed to **PC
 | R2 → R4 | R2’s outgoing interface | R4’s receiving interface |
 | R4 → PC4 | R4’s LAN interface | PC4 |
 
+> **Memory aid:** **IP follows the journey. MAC follows the hop.** For the frame you’re looking at, find the last sender and the next receiver on that LAN.
+
 ## Final delivery
 
 R4 has a directly connected route to `192.168.4.0/24`.

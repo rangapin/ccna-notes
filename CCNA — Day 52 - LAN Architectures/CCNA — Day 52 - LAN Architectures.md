@@ -69,6 +69,8 @@ The three layers are:
 | **Distribution** | Aggregate access switches and provide the L2/L3 boundary |
 | **Core** | Connect distribution blocks together using a high-speed Layer 3 backbone |
 
+> **Memory aid:** **Access connects hosts. Distribution connects access switches. Core connects distribution blocks.** In two tiers, the last two jobs combine.
+
 The core focuses on fast, resilient transport between distribution blocks rather than edge functions such as STP, endpoint security, or PoE.
 
 ## Spine-Leaf Architecture

@@ -47,6 +47,8 @@ Request DHCP configuration again:
 | **R**equest | Client | Broadcast | Identify the chosen offer |
 | **A**ck | Server | Broadcast or unicast | Confirm the lease |
 
+> **Memory aid:** **DORA alternates speakers** — client Discovers, server Offers, client Requests, server Acknowledges. Server **67**, client **68**.
+
 In this initial exchange, both **client** messages are broadcasts.
 
 The **unicast Release** is a separate operation, not part of DORA.

@@ -151,4 +151,6 @@ Next network: 172.25.224.0/21
 | `/23` | `255.255.254.0` |
 | `/24` | `255.255.255.0` |
 
+> **Memory aid:** Reuse the /25–/32 mask sequence one octet to the left. **/21 = /29 − 8**, so 248 moves from the fourth octet to the third.
+
 Cisco IOS commonly requires the **dotted-decimal subnet mask** in commands, so prefix lengths and subnet masks should be convertible in both directions.

@@ -47,6 +47,8 @@ A second connection to the same server can use 53001. The client uses the return
 | HTTPS | TCP | **443** |
 | Syslog | UDP | **514** |
 
+> **Memory aid:** Learn the neighbouring ports in groups. **20–21** FTP data/control, **22–23** SSH/Telnet, **67–68** DHCP server/client, **69** TFTP, **161–162** SNMP agent/notifications.
+
 ## TCP
 
 TCP is **connection-oriented** and provides reliable delivery.

@@ -21,6 +21,8 @@ On an untrusted port, the switch checks the ARP sender’s IP and MAC addresses 
 | DHCP snooping binding table | The client obtained its address through DHCP |
 | ARP access control list (ACL) | A static host has no DHCP binding |
 
+> **Memory aid:** **Lease → binding. Static → ARP ACL.** DHCP snooping learns the first mapping. You supply the second.
+
 For Day 50’s PC, an ARP message claiming `192.168.10.21` with MAC `0011.2233.4455` matches the binding. The same IP with a different sender MAC fails the check unless another trusted mapping permits it.
 
 ## Enabling DAI

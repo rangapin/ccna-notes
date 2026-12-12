@@ -24,6 +24,8 @@ Preamble | SFD | Destination MAC | Source MAC | Type/Length | Payload | FCS
 | Payload | Variable | Carries the encapsulated data, such as an IP packet |
 | FCS (Frame Check Sequence) | 4 bytes | Detects corruption using a CRC (Cyclic Redundancy Check) |
 
+> **Memory aid:** **7 + 1** gets the receiver ready. **6 + 6 + 2** gives the 14-byte Ethernet header. The **4-byte FCS** comes last.
+
 ### Type or length?
 
 - **1500 or less:** payload length in bytes.

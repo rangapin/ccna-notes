@@ -42,6 +42,8 @@ IPv6 uses **hexadecimal (base 16)** notation.
 | 14 | `E` | `1110` |
 | 15 | `F` | `1111` |
 
+> **Memory aid:** **A = 10, F = 15.** Each hex digit replaces four bits, so four digits make a 16-bit quartet and four quartets make a /64.
+
 Each hexadecimal digit represents **4 bits**.
 
 ```text

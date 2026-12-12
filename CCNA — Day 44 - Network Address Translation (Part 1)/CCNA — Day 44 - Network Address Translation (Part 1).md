@@ -14,6 +14,8 @@ Private IPv4 addresses are defined in **RFC 1918**:
 | Private Class B range | `172.16.0.0/12` | `172.16.0.0 - 172.31.255.255` |
 | Private Class C range | `192.168.0.0/16` | `192.168.0.0 - 192.168.255.255` |
 
+> **Memory aid:** **10, 172.16–31, 192.168** pair with **/8, /12, /16**. Prefix lengths climb by four. Only the middle block needs a second-octet range.
+
 Private addresses can be reused in different private networks because they do not need to be globally unique.
 
 They **cannot be routed over the public Internet**.
@@ -39,14 +41,12 @@ The example below maps `192.168.0.167` to `100.0.0.1`.
 
 ## Read the four NAT terms
 
-**Inside or outside** identifies which host the address belongs to.
-
-**Local or global** identifies where that address is seen.
-
 | Host | Local: seen from inside | Global: seen from outside |
 | --- | --- | --- |
 | Inside host | **Inside local**: 192.168.0.167 | **Inside global**: 100.0.0.1 |
 | Outside host | **Outside local**: 8.8.8.8 | **Outside global**: 8.8.8.8 |
+
+> **Memory aid:** Read NAT terms in two steps. **Inside/outside** tells you whose address. **Local/global** tells you which side sees it.
 
 Here, the outside address is the same in both columns because only the inside host’s address is translated.
 

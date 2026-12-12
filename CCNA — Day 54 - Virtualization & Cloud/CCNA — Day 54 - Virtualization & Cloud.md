@@ -122,6 +122,8 @@ They also offer rapid deployment, global scaling and high availability options.
 | **PaaS** — Platform as a Service | A platform for developing and running applications | AWS Lambda, Google App Engine |
 | **IaaS** — Infrastructure as a Service | VMs, storage and networking | Amazon EC2, Google Compute Engine |
 
+> **Memory aid:** Count what you manage. **IaaS** starts at the OS, **PaaS** at your application, **SaaS** at using and configuring the finished software.
+
 With IaaS, the customer manages more of the software stack.
 
 ## Cloud Deployment Models

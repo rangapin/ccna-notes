@@ -177,6 +177,8 @@ The direction is named relative to the controller. A response travelling back to
 | **Reinforcement learning** | Learns through rewards and penalties while interacting with an environment |
 | **Deep learning** | Uses artificial neural networks to learn from large and complex datasets |
 
+> **Memory aid:** **Labels, patterns, rewards** — supervised, unsupervised, reinforcement. Deep learning describes the neural network approach and can overlap with these.
+
 ---
 
 ## Predictive and Generative AI

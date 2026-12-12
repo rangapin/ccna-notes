@@ -239,6 +239,8 @@ All four tools support **Infrastructure as Code (IaC)**. Terraform typically pro
 | **Chef** | Ruby | Ruby-based DSL | HTTPS · TCP 443 (API) |
 | **Terraform** | Go | HCL | Provider APIs · port varies |
 
+> **Memory aid:** **Puppet and Chef share Ruby.** Pair Ansible with **Python/YAML** and Terraform with **Go/HCL**.
+
 The lecture also mentions **TCP 10002** for Chef. The table shows the usual HTTPS port for the Chef Infra Server API.
 
 ### Recognising each tool

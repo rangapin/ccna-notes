@@ -51,6 +51,8 @@ In a multi-area design, other areas connect to the backbone.
 | **ABR** | Area Border Router; has interfaces in multiple OSPF areas |
 | **ASBR** | Autonomous System Boundary Router; connects the OSPF domain to an external network |
 
+> **Memory aid:** **ABR** crosses an area border. **ASBR** introduces routes from outside the OSPF domain.
+
 The lesson recommends connecting an ABR to **two areas**.
 
 This is a design recommendation, not a protocol limit.

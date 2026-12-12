@@ -52,6 +52,8 @@ deny tcp host 10.0.1.100 eq 443 any
 | `lt 1024` | Ports below 1024 |
 | `range 20 21` | Ports 20 through 21, inclusive |
 
+> **Memory aid:** **lt** and **gt** exclude the boundary. **range** includes both ends. The port belongs to the address just before it.
+
 ## Configure an extended ACL
 
 **Goal:** block TCP port 443 from `192.168.1.0/24` to `10.0.1.100`.

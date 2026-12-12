@@ -98,3 +98,5 @@ The `show interfaces` command includes useful error counters.
 | **frame** | Frames with an incorrect or illegal format |
 | **input errors** | Total of various receive-side errors |
 | **output errors** | Frames the switch attempted to send but failed due to an error |
+
+> **Memory aid:** **Runts and giants** describe size. **CRC** checks integrity. Input errors is an umbrella counter, so don’t add it to the individual errors.

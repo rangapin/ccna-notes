@@ -51,6 +51,8 @@ The default access VLAN is **VLAN 1**.
 | Access | One data VLAN, usually for an end host |
 | Trunk | Multiple VLANs on one link |
 
+> **Memory aid:** **Access assigns, trunk carries, routing crosses.** An access port assigns untagged traffic to a VLAN. A trunk carries multiple VLANs. Routing moves packets between them.
+
 ## Configure Engineering access ports
 
 Create the VLAN, then assign the ports. Naming a VLAN alone doesn’t move any devices into it.

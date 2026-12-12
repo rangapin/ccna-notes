@@ -52,6 +52,8 @@ The leading bits of the first octet identify the historical address class. **Whe
 | **D** | `1110xxxx` | 224–239 | — |
 | **E** | `1111xxxx` | 240–255 | — |
 
+> **Memory aid:** Count the leading ones. Classes A through E start with **0, 10, 110, 1110, 1111**.
+
 **Class D** addresses are used for **multicast**.
 
 **Class E** is reserved for experimental purposes.

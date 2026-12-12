@@ -80,6 +80,8 @@ Channel 1        Channel 6        Channel 11
 | **802.11ac** | 5 GHz | 6.93 Gbps | Wi-Fi 5 |
 | **802.11ax** | 2.4 / 5 GHz; 6 GHz with 6E | 9.6 Gbps | Wi-Fi 6 / 6E |
 
+> **Memory aid:** **a and g share 54 Mbps** but use 5 and 2.4 GHz respectively. Then **n → ac → ax** maps to **Wi-Fi 4 → 5 → 6**. Both **a** and **ac** use 5 GHz.
+
 **Standards clarification:** the original “about 4×” comparison refers to throughput gains in dense deployments, not four times the theoretical peak rate of 802.11ac.
 
 Wi-Fi 6E extends 802.11ax into the 6 GHz band where supported.
@@ -125,6 +127,8 @@ In a BSS, stations communicate through the AP rather than directly with each oth
 | **BSSID** — Basic Service Set Identifier | One BSS, based on the AP radio’s MAC address |
 | **BSA** — Basic Service Area | The physical area covered by a BSS |
 | **DS** — Distribution System | The upstream network connecting the AP to the rest of the network |
+
+> **Memory aid:** **SSID** names the network, **BSSID** identifies the particular BSS, **BSA** is the area it covers. Roaming keeps the name but changes the BSSID.
 
 ## ESS — Multiple APs
 

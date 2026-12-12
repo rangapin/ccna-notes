@@ -75,6 +75,8 @@ A **modem (modulator-demodulator)** converts data into a form suitable for the a
 | **Multihomed** | 1 connection to each of 2 ISPs |
 | **Dual multihomed** | 2 connections to each of 2 ISPs |
 
+> **Memory aid:** In this table, **multi** counts providers and **dual** doubles links per provider. Dual multihomed means **2 × 2 = 4** links.
+
 ## Internet VPNs
 
 Private WAN services provide traffic separation through dedicated links or provider mechanisms.

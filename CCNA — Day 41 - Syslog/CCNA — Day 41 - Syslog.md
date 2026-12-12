@@ -50,12 +50,7 @@ Lower numbers represent more severe events.
 | **6** | Informational |
 | **7** | Debugging |
 
-A useful mnemonic is:
-
-```text
-Every Awesome Cisco Engineer Will Need Ice cream Daily
-0     1       2     3        4    5    6         7
-```
+> **Memory aid:** **Every Awesome Cisco Engineer Will Need Ice Cream Daily** — count from **0** (Emergency) to **7** (Debugging), treating “Ice Cream” as one item.
 
 A threshold includes its level **and all lower numbers**. The earlier `%LINK-3-UPDOWN` event passes a level 4 threshold because 3 ≤ 4. A level 5 notification does not.
 

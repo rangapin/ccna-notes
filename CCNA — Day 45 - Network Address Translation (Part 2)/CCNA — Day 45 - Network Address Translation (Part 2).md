@@ -122,3 +122,5 @@ This is a common design because many inside hosts can share the single public IP
 | **Static NAT** | Manually configured one-to-one | Low |
 | **Dynamic NAT** | Dynamically assigned one-to-one | Better, but pool can be exhausted |
 | **PAT / NAT overload** | Many inside addresses can share one inside global address using ports | Highest |
+
+> **Memory aid:** **Static reserves, dynamic lends, PAT shares.** Static fixes a mapping, dynamic borrows from a pool, PAT separates simultaneous flows by port.

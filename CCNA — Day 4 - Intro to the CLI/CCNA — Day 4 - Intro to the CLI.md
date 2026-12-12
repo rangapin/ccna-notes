@@ -26,6 +26,8 @@ Type only the command after the prompt.
 | `Router#` | Privileged EXEC | Inspect and save configurations, enter configuration mode |
 | `Router(config)#` | Global configuration | Change device settings |
 
+> **Memory aid:** **Read the end of the prompt.** `>` for basic checks, `#` for privileged commands, `(config)#` for changes.
+
 **`enable`** moves from `>` to `#`. **`configure terminal`** enters `(config)#`. **`exit`** returns one level without saving.
 
 ## Find a command

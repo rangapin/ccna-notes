@@ -64,6 +64,8 @@ Lines 0 through 15 allow up to **16 sessions** on a device with those lines.
 | `exec-timeout MINUTES SECONDS` | How long can the session stay idle? |
 | `access-class ACL in` | Which sources can connect? |
 
+> **Memory aid:** **Transport** chooses the protocol, **login** chooses the credential check, **access-class** chooses the allowed sources.
+
 `transport input` also accepts `all` or `none`.
 
 ## Telnet Configuration

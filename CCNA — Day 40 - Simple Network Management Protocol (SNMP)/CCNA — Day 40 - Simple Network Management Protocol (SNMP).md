@@ -57,6 +57,8 @@ A periodic poll can miss a brief outage between readings. An agent configured fo
 | Trap | Agent | Manager, UDP 162 | No acknowledgement |
 | Inform | Agent | Manager, UDP 162 | Response confirming receipt |
 
+> **Memory aid:** **161** is where the agent listens for questions. **162** is where the manager listens for news. An Inform expects confirmation, a Trap doesn’t.
+
 ## Basic SNMPv2c Configuration
 
 Set the device’s contact and location:

@@ -107,6 +107,8 @@ For **AF33**, calculate (8 × 3) + (2 × 3) = **30**.
 | **AF2x** | AF21 = 18 | AF22 = 20 | AF23 = 22 |
 | **AF1x** | AF11 = 10 | AF12 = 12 | AF13 = 14 |
 
+> **Memory aid:** **Increase the class by one, add 8. Increase drop precedence by one, add 2.** Start at AF11 = 10. AF33 = 10 + 16 + 4 = **30**.
+
 ## Class Selector
 
 **CS (Class Selector)** provides backward compatibility with IP Precedence.
@@ -135,6 +137,8 @@ The additional DSCP bits are set to 0, preserving the original three IPP bits.
 | Streaming video | **AF3x** |
 | High-priority data | **AF2x** |
 | Best effort | **DF** |
+
+> **Memory aid:** **Voice gets EF. Video gets 4 or 3** — interactive AF4x, streaming AF3x. High-priority data gets AF2x. Best effort gets DF.
 
 ## Trust Boundaries
 

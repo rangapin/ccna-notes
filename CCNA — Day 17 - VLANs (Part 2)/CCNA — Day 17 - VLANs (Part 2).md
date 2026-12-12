@@ -46,6 +46,8 @@ The 802.1Q tag is **4 bytes (32 bits)** long.
 | **DEI** — Drop Eligible Indicator | 1 bit | Marks traffic that may be dropped during congestion |
 | **VID** — VLAN ID | 12 bits | Identifies the VLAN |
 
+> **Memory aid:** The 4-byte tag splits **16 + 16**. TPID takes the first half. The second half is **3–1–12** for priority, drop eligibility and VLAN ID.
+
 A 12-bit VLAN ID provides **4096 values**, from 0 to 4095.
 
 VLAN IDs **0 and 4095 are reserved**, leaving usable VLAN IDs **1–4094**.

@@ -50,13 +50,11 @@ SW1(config)# port-channel load-balance METHOD
 | LACP | `active + active` or `active + passive` | `passive + passive` |
 | Static | `on + on` | `on` with PAgP or LACP |
 
+> **Memory aid:** **Active and desirable start. Passive and auto wait.** Pair modes within the same protocol. Static uses `on` at both ends.
+
 **PAgP (Port Aggregation Protocol)** is Cisco proprietary.
 
 **LACP (Link Aggregation Control Protocol)** is the IEEE 802.3ad method.
-
-With either negotiation protocol, at least one side must initiate: **desirable** for PAgP or **active** for LACP.
-
-Static mode uses **on** at both ends and doesn’t negotiate.
 
 ## Layer 2 EtherChannel Configuration
 

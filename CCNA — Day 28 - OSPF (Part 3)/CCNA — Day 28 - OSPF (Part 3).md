@@ -49,6 +49,8 @@ Default priority is **1**. Priority **0** makes that interface ineligible for ei
 | R3 joins with priority 100 | R1 | R2 | Elections are **non-preemptive** |
 | R1 fails | R2 | R3 | The BDR takes over first. The remaining eligible routers elect a new BDR. |
 
+> **Memory aid:** **Priority first, router ID second, zero ineligible.** A better newcomer waits. If the DR fails, the BDR takes over first.
+
 ## OSPF Point-to-Point Networks
 
 Point-to-point links dynamically discover their neighbor but do **not** elect a DR or BDR.
@@ -127,3 +129,5 @@ R1(config-router)# shutdown
 | 1 | Router | Each OSPF router | Its links in the area |
 | 2 | Network | DR | A transit network and the routers attached to it |
 | 5 | AS-External | ASBR | An external route introduced into OSPF |
+
+> **Memory aid:** **1 router, 2 network, 5 external.** Their originators are each router, the DR and the ASBR, respectively.

@@ -12,6 +12,8 @@ Classic 802.1D STP uses five port states:
 | **Forwarding** | Sends and receives | Yes | Yes | Stable |
 | **Disabled** | No | No | No | Stable |
 
+> **Memory aid:** **Listen → learn → forward.** Learning fills the MAC table before the port forwards user frames.
+
 A non-designated port stays **blocking**. A port selected to forward first listens for BPDUs, then learns source MACs before forwarding user traffic. Learning in advance reduces unknown-unicast flooding when the port opens.
 
 A forwarding port can block immediately to break a loop.
@@ -87,6 +89,8 @@ To distribute traffic across redundant paths, reverse the preferred root for ano
 | BPDU transmission should be suppressed | BPDU Filter | Behaviour depends on configuration mode |
 | A superior BPDU arrives | Root Guard | Block the port as root-inconsistent |
 | Expected BPDUs stop arriving | Loop Guard | Block the port as loop-inconsistent after expiry |
+
+> **Memory aid:** Watch the BPDU. **Any** on a protected edge port → BPDU Guard. **Superior** → Root Guard. **Missing** where expected → Loop Guard.
 
 ## PortFast
 

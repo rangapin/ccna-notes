@@ -29,6 +29,8 @@ The address fields can represent different roles depending on how the frame is f
 | **TA** — Transmitter Address | Device transmitting this wireless frame |
 | **RA** — Receiver Address | Device receiving this wireless frame |
 
+> **Memory aid:** **SA/DA** follow the original sender and final destination. **TA/RA** follow the radios transmitting and receiving this wireless hop.
+
 **Sequence Control** helps identify fragments and duplicate frames.
 
 **HT Control** supports high-throughput operation beginning with 802.11n.
@@ -136,6 +138,8 @@ CAPWAP creates two tunnels between each lightweight AP and its WLC.
 | --- | ---: | --- |
 | **Control** | **5246** | Encrypted by default |
 | **Data** | **5247** | Not encrypted by default; DTLS can be enabled |
+
+> **Memory aid:** **Control comes first** — UDP **5246** for control, **5247** for data. Control is encrypted by default.
 
 ### Which switch link needs a trunk?
 

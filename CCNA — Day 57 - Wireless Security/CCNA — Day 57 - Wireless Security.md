@@ -49,6 +49,8 @@ Three main roles are involved:
 | **Authenticator** | Device providing access, such as an AP or switch |
 | **Authentication server** | Validates credentials, commonly using RADIUS |
 
+> **Memory aid:** **Supplicant asks. Authenticator controls access. Authentication server decides.** Think laptop → AP or controller → RADIUS server.
+
 **Example:** a laptop requests access to the staff SSID. The AP or controller relays the laptop’s EAP exchange to the RADIUS server. The server returns its decision. The authenticator controls whether the laptop can send normal traffic.
 
 ---

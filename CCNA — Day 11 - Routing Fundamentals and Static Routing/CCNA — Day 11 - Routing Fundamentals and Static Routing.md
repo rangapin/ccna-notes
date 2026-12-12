@@ -26,6 +26,8 @@ R1# show ip route
 | **O** | OSPF |
 | `*` | Candidate default route |
 
+> **Memory aid:** **C** covers the connected subnet. **L** picks out the router’s own /32. **D** comes from EIGRP’s **DUAL** algorithm.
+
 ## Connected vs local routes
 
 When G0/2 is up/up with `192.168.1.1/24`, IOS adds two routes:

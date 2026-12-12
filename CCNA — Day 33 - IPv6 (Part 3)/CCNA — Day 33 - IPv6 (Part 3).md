@@ -15,6 +15,8 @@ The IPv6 base header is a fixed **40 bytes** long.
 | **Source Address** | 128-bit source IPv6 address |
 | **Destination Address** | 128-bit destination IPv6 address |
 
+> **Memory aid:** **8 + 16 + 16 = 40 bytes.** The first eight bytes hold the control fields. Each IPv6 address takes another 16 bytes.
+
 Compared with IPv4, the base IPv6 header is simplified and has a fixed size.
 
 ## Solicited-Node Multicast Addresses
@@ -47,6 +49,8 @@ For Day 32’s address ending in `FE78:9ABC`, keep `78:9ABC`. The group is **`FF
 | **RA — Router Advertisement** | **134** | Router advertises network information |
 | **NS — Neighbor Solicitation** | **135** | Finds a neighbor or checks address use |
 | **NA — Neighbor Advertisement** | **136** | Responds with neighbor information |
+
+> **Memory aid:** **R** for routers, **N** for neighbours. **S** solicits, **A** advertises. Count in pairs — **133/134** RS/RA, **135/136** NS/NA.
 
 ## IPv6 Neighbor Resolution
 

@@ -101,6 +101,8 @@ Common examples:
 | **404** | Not Found |
 | **500** | Internal Server Error |
 
+> **Memory aid:** **200 OK, 201 created, 204 empty success.** For errors, check **401** credentials, **403** permission, **404** resource, **500** server.
+
 ---
 
 ## Basic Authentication

@@ -102,6 +102,8 @@ To match a subnet, subtract each subnet mask octet from **255**.
 | `/19` | `255.255.224.0` | `0.0.31.255` |
 | `/21` | `255.255.248.0` | `0.0.7.255` |
 
+> **Memory aid:** Each mask octet and its wildcard add up to **255**. For /21, **248 + 7 = 255**, so the wildcard is `0.0.7.255`.
+
 ## EIGRP Route Terms
 
 | Term | Meaning |

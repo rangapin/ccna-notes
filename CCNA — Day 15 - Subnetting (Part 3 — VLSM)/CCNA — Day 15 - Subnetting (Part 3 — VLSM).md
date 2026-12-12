@@ -101,6 +101,8 @@ All addresses below begin with `192.168.1`.
 | Tokyo LAN B | 8 | `192.168.1.224/28` | .225–.238 | 14 | .239 |
 | Router link | 2 | `192.168.1.240/30` | .241–.242 | 2 | .243 |
 
+> **Memory aid:** Add **block sizes** to find the next start. Here, 128 + 64 + 32 = **224**. Count usable hosts only when checking capacity.
+
 **Why /28 for eight hosts?** A /29 contains eight addresses in total but only six usable addresses.
 
 **Check the allocation:** 128 + 64 + 32 + 16 + 4 = 244 addresses used. That leaves 12 addresses, `.244–.255`. They fit one more /30 at `.244` and a /29 at `.248`.

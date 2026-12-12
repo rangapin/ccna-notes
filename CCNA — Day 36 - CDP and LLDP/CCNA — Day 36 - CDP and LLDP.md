@@ -28,6 +28,8 @@ These details can expose network information on links where discovery isn’t ne
 | Advertisement interval | **60 seconds** | **30 seconds** |
 | Holdtime | **180 seconds** | **120 seconds** |
 
+> **Memory aid:** **CDP 60 × 3 = 180. LLDP 30 × 4 = 120.** Multiply the default announcement interval by three or four to recall the holdtime.
+
 **Advertisement interval:** how often a device announces itself.
 
 **Holdtime:** how long a neighbour entry is kept without a fresh advertisement.

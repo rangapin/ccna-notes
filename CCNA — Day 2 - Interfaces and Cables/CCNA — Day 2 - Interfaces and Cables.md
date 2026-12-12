@@ -32,6 +32,8 @@ The RJ-45 connector has eight pins.
 | 1000BASE-T (Gigabit Ethernet) | 802.3ab | 1 Gbps | 100 m |
 | 10GBASE-T | 802.3an | 10 Gbps | 100 m |
 
+> **Memory aid:** Copper speeds climb **10 → 100 → 1,000 → 10,000 Mbps**. The distance stays **100 m** with suitable cable. The IEEE suffixes follow **i → u → ab → an**.
+
 *Assumes suitable cabling for the speed.*
 
 ### Which pairs carry traffic?
@@ -85,5 +87,9 @@ In the cable, the **core** carries light, the **cladding** keeps it in the core,
 | 10GBASE-SR | 802.3ae | 10 Gbps | Multimode | 400 m |
 | 10GBASE-LR | 802.3ae | 10 Gbps | Single-mode | 10 km |
 | 10GBASE-ER | 802.3ae | 10 Gbps | Single-mode | 40 km |
+
+> **Memory aid:** **1G LX has two reaches** — multimode **550 m**, single-mode **5 km**.
+>
+> **10G SR → LR → ER** goes short **400 m**, long **10 km**, extended **40 km**. In this trio only SR uses multimode.
 
 **Example:** For a 2 km link at 1 Gbps, 1000BASE-LX works over single-mode fiber. Its 550 m multimode limit falls short. Check both the optics and fiber grade when comparing distances.

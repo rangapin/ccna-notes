@@ -38,6 +38,8 @@ The expanded path-cost scale below supports higher interface speeds.
 | **1 Tbps** | **20** |
 | **10 Tbps** | **2** |
 
+> **Memory aid:** Anchor the long cost at **1 Gbps = 20,000**. Ten times the speed means one fewer zero.
+
 ## RSTP Port States
 
 RSTP reduces the five classic STP states to three.
@@ -62,6 +64,8 @@ A discarding port can still process BPDUs. This is how an alternate port keeps t
 | Designated | Sends the best BPDU on its segment |
 | Alternate | Receives a superior BPDU from **another switch** |
 | Backup | Receives a superior BPDU from **another port on the same switch** |
+
+> **Memory aid:** **Alternate** hears another switch. **Backup** hears the same switch through another port on a shared segment.
 
 Both alternate and backup ports normally stay in **Discarding**.
 

@@ -12,6 +12,8 @@ The preamble and Start Frame Delimiter (SFD) aren’t included.
 | Minimum payload including padding | 64 − 14 − 4 = **46 bytes** |
 | Trailer: FCS | 4 bytes |
 
+> **Memory aid:** **64 − 18 = 46**. Subtract the 14-byte header and 4-byte trailer to get the minimum untagged payload including padding.
+
 A 34-byte packet needs **12 bytes of padding** to reach the 46-byte minimum payload.
 
 ## Resolve an IPv4 address to a MAC address

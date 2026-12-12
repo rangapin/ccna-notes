@@ -66,6 +66,8 @@ PoE allows devices such as IP phones, wireless access points, and cameras to rec
 | Type 3 | UPoE | **802.3bt** | **60 W** | 4 |
 | Type 4 | UPoE+ | **802.3bt** | **90 W** | 4 |
 
+> **Memory aid:** At the switch, Types 1–4 go **15.4 → 30 → 60 → 90 W**. Remember **af, at, bt, bt**. The last two use four pairs at maximum power.
+
 **Cisco ILP** stands for **Cisco Inline Power**.
 
 The original notes listed 15 W for Type 1 and 100 W for Type 4.
@@ -102,6 +104,8 @@ For acceptable interactive audio quality, the recommended values introduced here
 | One-way delay | **150 ms** |
 | Jitter | **30 ms** |
 | Loss | **1%** |
+
+> **Memory aid:** Voice targets follow **150–30–1** — one-way delay in ms, jitter in ms, loss in percent.
 
 ## Queuing and Tail Drop
 

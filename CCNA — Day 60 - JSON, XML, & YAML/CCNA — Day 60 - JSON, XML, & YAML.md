@@ -33,6 +33,8 @@ JSON has four primitive data types and two structured data types.
 | **Object** | Collection of key-value pairs | `{...}` |
 | **Array** | Ordered series of values | `[...]` |
 
+> **Memory aid:** Read the first character. **{ }** groups named fields, **[ ]** groups ordered items, and quotes turn `"123"` into text.
+
 ---
 
 ## JSON Objects

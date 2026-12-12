@@ -38,6 +38,8 @@ For a subnet, subtract its mask from `255.255.255.255` to get the wildcard mask.
 | `172.16.0.0 0.0.255.255` | First two octets: `172.16` |
 | `any` | Any source, equivalent to `0.0.0.0 255.255.255.255` |
 
+> **Memory aid:** In a wildcard, **0 checks, 1 skips**. `host` checks all 32 bits. `any` skips all 32.
+
 ## Configure a standard ACL
 
 **Goal:** permit `192.168.1.50`, deny the rest of `192.168.1.0/24` and permit everyone else.

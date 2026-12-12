@@ -31,6 +31,8 @@ Printer ─┘
 | Layer 2 switch | Connect hosts within a LAN | Often 24 or more | Catalyst 9200, 3650 |
 | Router | Connect different networks | Usually fewer | ISR 900, 1000, 4000 |
 
+> **Memory aid:** Follow the destination. **Same LAN → switch. Different network → router. Rules about who gets through → firewall.**
+
 A cloud in a diagram often represents the Internet or a network whose internal details aren’t shown.
 
 ## Firewalls

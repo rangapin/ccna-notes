@@ -71,6 +71,8 @@ SW1(config-if)# switchport port-security violation {shutdown | restrict | protec
 | **restrict** | Dropped | No | Incremented | Generated |
 | **protect** | Dropped | No | Not incremented | Not generated |
 
+> **Memory aid:** All three drop violations. **Protect** stays quiet. **Restrict** reports. **Shutdown** reports and disables the port.
+
 With the example above, a third source is dropped but the phone and PC keep working. `show port-security interface g0/1` should show **Restrict**, a maximum of **2** and an increased violation counter. In protect mode the counter wouldn’t rise.
 
 ## Recovering an Err-Disabled Port

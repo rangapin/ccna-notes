@@ -16,6 +16,8 @@ Each layer handles one part of communication and provides a service to the layer
 | 2 — Local Network / Data Link | Deliver frames to the next hop using MAC addresses | Ethernet (802.3), Wi-Fi (802.11) |
 | 1 — Physical | Send bits as electrical, optical or radio signals | Cables, connectors, radios, antennas |
 
+> **Memory aid:** **All Tigers Need Daily Practice** gives layers 5 to 1 — Application, Transport, Network, Data Link, Physical.
+
 Layer 1 also defines signal levels and link speeds.
 
 A **NIC (Network Interface Card)** connects a device to the network.

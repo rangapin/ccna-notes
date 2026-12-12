@@ -71,6 +71,8 @@ At **Full**, their link-state databases (LSDBs) are synchronised.
 | **Loading** | Routers request missing LSAs with LSRs and receive them in LSUs |
 | **Full** | The adjacency is complete and the databases match |
 
+> **Memory aid:** **Down → Init → 2-Way** establishes two-way contact. **ExStart → Exchange → Loading → Full** means choose roles, compare lists, fetch gaps, finish.
+
 ## OSPF message types
 
 | Type | Message | Job |
@@ -80,6 +82,8 @@ At **Full**, their link-state databases (LSDBs) are synchronised.
 | 3 | Link State Request (LSR) | Ask for missing or newer LSAs |
 | 4 | Link State Update (LSU) | Carry the requested LSAs or flood changes |
 | 5 | Link State Acknowledgement (LSAck) | Confirm receipt of LSAs |
+
+> **Memory aid:** Packets **1–5** follow a conversation — **Hello**, here’s my **summary**, I **request**, you **update**, I **acknowledge**.
 
 ## Enabling OSPF Directly on an Interface
 

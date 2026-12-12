@@ -77,6 +77,8 @@ Assign the roles in this order:
 | 2 | **Designated port** | One per segment: the port advertising the best path to the root | Forwarding |
 | 3 | **Non-designated port** | Remaining redundant ports | Blocking |
 
+> **Memory aid:** **One root port per non-root switch. One designated port per segment.** Compare ports on one switch first, then compare switches on each link.
+
 ## STP Root Cost
 
 The root advertises a cost of **0**. Each receiving switch adds the cost of its own incoming port to the cost advertised by its neighbour. These are the classic short path costs.
@@ -87,6 +89,8 @@ The root advertises a cost of **0**. Each receiving switch adds the cost of its 
 | 100 Mbps | 19 |
 | 1 Gbps | 4 |
 | 10 Gbps | 2 |
+
+> **Memory aid:** Classic short costs go **100 → 19 → 4 → 2** as speed rises from 10 Mbps to 100 Mbps, 1 Gbps and 10 Gbps.
 
 A switch calculates the total **root cost** of a path by adding the interface costs along the path toward the root bridge.
 

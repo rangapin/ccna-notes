@@ -26,6 +26,8 @@ Assume both switches support DTP and negotiation is enabled.
 | **Desirable** | Access | Trunk | Trunk | Trunk |
 | **Trunk** | Mismatch | Trunk | Trunk | Trunk |
 
+> **Memory aid:** **Desirable asks. Auto waits.** Two waiting ports stay in access mode.
+
 Older Cisco switches commonly default to **dynamic desirable**.
 
 Newer switches commonly default to **dynamic auto**.
@@ -72,6 +74,8 @@ The default settings in these notes are **server mode** and **VTP version 1**.
 | Server | Yes | Yes, can learn a newer database | Yes |
 | Client | No | Yes | No in v1/v2; yes in v3 |
 | Transparent | Yes, locally only | No | Yes |
+
+> **Memory aid:** **Server edits and shares. Client learns. Transparent edits locally and passes advertisements along.**
 
 **Server:** increments the revision number when the VLAN database changes and advertises the update.
 
