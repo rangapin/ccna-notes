@@ -87,3 +87,14 @@ In the cable, the **core** carries light, the **cladding** keeps it in the core,
 | 10GBASE-ER | 802.3ae | 10 Gbps | Single-mode | 40 km |
 
 Actual reach depends on the optics and fiber grade. **1000BASE-LX** is a useful example: the same standard supports different distances on different fiber types.
+
+## Quick self-check
+
+Two older 100 Mbps switches have no Auto MDI-X. Why might a straight-through cable fail?
+
+<details>
+<summary>Show answer</summary>
+
+Both transmit on the same pair of pins. A crossover cable connects each switch’s transmit pair to the other’s receive pair.
+
+</details>
