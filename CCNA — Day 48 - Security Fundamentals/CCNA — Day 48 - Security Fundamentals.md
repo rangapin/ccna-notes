@@ -137,14 +137,14 @@ The CA generates and signs the certificate.
 | **Authorization** | What can you do? | Permit access to a resource |
 | **Accounting** | What did you do? | Record the action and time |
 
-Enterprises commonly use a dedicated AAA server.
+**Example:** a technician logs in successfully, runs `show interfaces`, then gets denied when trying to change a port. Authentication succeeded. Authorization limited the commands. Accounting can record the session and commands for review.
 
 Cisco's AAA platform is **ISE (Identity Services Engine)**.
 
 | Protocol | Standard | Transport |
 | --- | --- | --- |
 | **RADIUS** | Open standard | UDP **1812** and **1813** |
-| **TACACS+** | Cisco proprietary | TCP **49** |
+| **TACACS+** | Cisco-developed | TCP **49** |
 
 ## Security Program Elements
 

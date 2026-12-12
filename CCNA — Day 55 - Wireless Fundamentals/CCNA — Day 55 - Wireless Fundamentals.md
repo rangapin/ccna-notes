@@ -137,15 +137,17 @@ Clients ---- AP1 ---- DS ---- AP2 ---- Clients
              \_______ same SSID ______/
 ```
 
-**Same SSID, different BSSIDs:** clients can roam between the APs without choosing another network name.
+### Follow a roaming client
 
-**Coverage should overlap.
+| What the laptop sees | At reception | In the meeting room |
+| --- | --- | --- |
+| SSID | Office | Office |
+| BSSID | AP1’s Office radio BSSID | AP2’s Office radio BSSID |
+| 2.4 GHz channel | 1 | 6 |
 
-Channels should not.**
+The client keeps the network name but changes its association to a different BSSID. **Coverage overlaps** so the client can hear the next AP before losing the first. **Channels are separated** to limit interference.
 
-The notes suggest about **10–15%** overlap between neighbouring coverage areas for roaming.
-
-Use different, non-overlapping channels on neighbouring APs.
+The lesson suggests 10–15% coverage overlap as a starting point.
 
 ## Mesh BSS
 

@@ -4,9 +4,7 @@
 
 **Configuration drift** occurs when individual changes made over time cause a device's configuration to move away from the organization's approved standard configuration.
 
-Even though devices have unique settings such as hostnames and IP addresses, much of their configuration is usually based on standard templates. Untracked troubleshooting changes, temporary configurations, and manual edits can gradually create inconsistencies.
-
-Configuration-management systems help maintain consistent configurations across many devices.
+For example, 20 switches should use the same NTP server. During troubleshooting, someone changes one switch and forgets to restore it. That switch has **drifted**. A configuration tool can compare its settings with the template and restore the intended server.
 
 ---
 
@@ -195,7 +193,7 @@ Terraform communicates with providers through their APIs.
 | --- | --- |
 | **Terraform Core** | Main software that reads configurations and coordinates provider actions |
 | **Configuration files** | Define the desired infrastructure state |
-| **State file** | Tracks the current status of deployed infrastructure |
+| **State file** | Maps configured resources to real objects and stores their last known attributes |
 | **Providers** | Plugins/interfaces used to manage infrastructure platforms |
 
 Terraform Core is written in **Go**. Terraform configuration files use **HCL (HashiCorp Configuration Language)**.
@@ -204,21 +202,15 @@ Terraform Core is written in **Go**. Terraform configuration files use **HCL (Ha
 
 ## Terraform Workflow
 
-The basic Terraform workflow has three steps:
+Suppose a lab needs two identical VMs and Terraform already manages one.
 
-```text
-Write
-  |
-  v
-Plan
-  |
-  v
-Apply
-```
+| Stage | What happens |
+| --- | --- |
+| Write | Change the desired VM count from one to two in the configuration. |
+| `terraform plan` | Compare the desired configuration with state and provider information. Expect **1 to add, 0 to change, 0 to destroy**. |
+| `terraform apply` | Review the proposed actions, approve them and let the provider create the second VM. Terraform updates state. |
 
-1. **Write** — define the desired infrastructure in configuration files.
-2. **Plan** — review the changes Terraform intends to make.
-3. **Apply** — execute the plan and create or modify the infrastructure.
+With no further changes, another plan should report **no changes**. If the plan proposes replacing the first VM, check why before applying it.
 
 ## Ansible vs Puppet vs Chef vs Terraform
 

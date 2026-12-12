@@ -12,9 +12,7 @@ Trusted interfaces bypass DAI inspection.
 
 ## DAI Validation
 
-**DHCP snooping builds the binding table.
-
-DAI uses it to check ARP messages.**
+**DHCP snooping** learns an IP-to-MAC binding during the lease. **DAI** checks later ARP messages against that information.
 
 On an untrusted port, the switch checks the ARP sender’s IP and MAC addresses against trusted information.
 
@@ -23,25 +21,17 @@ On an untrusted port, the switch checks the ARP sender’s IP and MAC addresses 
 | DHCP snooping binding table | The client obtained its address through DHCP |
 | ARP access control list (ACL) | A static host has no DHCP binding |
 
-A valid mapping passes the check.
-
-An invalid mapping is dropped.
+For Day 50’s PC, an ARP message claiming `192.168.10.21` with MAC `0011.2233.4455` matches the binding. The same IP with a different sender MAC fails the check unless another trusted mapping permits it.
 
 ## Enabling DAI
 
-Enable DAI for a VLAN:
-
 ```text
-SW1(config)# ip arp inspection vlan VLAN-NUMBER
-```
-
-Configure an interface as trusted:
-
-```text
+SW1(config)# ip arp inspection vlan 10
+SW1(config)# interface g0/24
 SW1(config-if)# ip arp inspection trust
 ```
 
-Uplinks toward trusted network infrastructure are commonly configured as trusted, while client-facing ports remain untrusted.
+**DAI and DHCP snooping have separate trust settings.** Here G0/24 leads to trusted infrastructure. Client port G0/1 stays untrusted. If a static printer stops working, check for a missing binding before changing the port’s trust.
 
 ## DAI Rate Limiting
 
@@ -84,13 +74,13 @@ Hosts using static IP addresses do not appear in the DHCP snooping binding table
 Create the list, permit the IP-to-MAC mapping and apply the list to a VLAN.
 
 ```text
-SW1(config)# arp access-list NAME
-SW1(config-arp-nacl)# permit ip host IP-ADDRESS mac host MAC-ADDRESS
+SW1(config)# arp access-list PRINTER
+SW1(config-arp-nacl)# permit ip host 192.168.10.5 mac host 00aa.bbcc.ddee
 SW1(config-arp-nacl)# exit
-SW1(config)# ip arp inspection filter NAME vlan VLAN-NUMBER
+SW1(config)# ip arp inspection filter PRINTER vlan 10
 ```
 
-Use the **same name** in the first and last commands.
+Without the `static` keyword, unmatched hosts can still be checked against DHCP snooping bindings.
 
 ## Verify
 

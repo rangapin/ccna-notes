@@ -132,19 +132,14 @@ The corresponding VLANs must also be allowed on the WLC's trunk connection to th
 
 A WLAN configuration associates an SSID with a WLC interface/VLAN and a security policy.
 
-A basic configuration includes:
+### Trace a guest connection
 
-```text
-WLAN profile / ID
-        |
-       SSID
-        |
-Dynamic interface -> VLAN
-        |
-Security settings
-        |
-Enable WLAN
-```
+1. Create a WLAN profile, choose an unused WLAN ID and set the visible SSID to `Guest`.
+2. Select the **Guest dynamic interface** mapped to **VLAN 200**. The WLAN ID and VLAN ID are separate settings.
+3. Configure the security policy, enable the WLAN and apply the changes.
+4. Connect a client. Expect a lease in **10.1.0.0/24**.
+
+A lease in `10.0.0.0/24` points to the Internal network. Check the WLAN mapping first. If association succeeds but there’s no lease, check that VLAN 200 crosses the WLC trunk and has a working DHCP path.
 
 A WPA2-Personal WLAN uses a **PSK (Pre-Shared Key)**. The PSK can be entered as **ASCII** or **hexadecimal**; an ASCII PSK must contain at least **8 characters**.
 

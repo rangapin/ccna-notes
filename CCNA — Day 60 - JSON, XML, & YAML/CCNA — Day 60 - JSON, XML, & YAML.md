@@ -20,7 +20,7 @@ REST APIs commonly use **JSON** or **XML**.
 
 **JSON (JavaScript Object Notation)** is a human-readable data-interchange format. It was derived from JavaScript but is language-independent.
 
-Whitespace is **not significant** in JSON.
+Spaces and line breaks between JSON tokens are optional. Spaces inside a quoted string are part of the value.
 
 JSON has four primitive data types and two structured data types.
 
@@ -55,80 +55,54 @@ A value can itself be another object, creating a **nested object**.
 
 ---
 
-## JSON Arrays
+## Read the same two interfaces in three formats
 
-A JSON **array** is a series of values enclosed in square brackets `[]` and separated by commas.
+### JSON arrays
 
-```text
+An **array** is an ordered list in `[]`. Each item here is an object in `{}`.
+
+```json
 {
   "interfaces": [
-    "GigabitEthernet1/1",
-    "GigabitEthernet1/2",
-    "GigabitEthernet1/3"
+    {"name": "Gi0/1", "enabled": true},
+    {"name": "Gi0/2", "enabled": false}
   ]
 }
 ```
 
-<br>
-Array elements do not all have to use the same data type.
-
----
+Using zero-based indexing, `interfaces[1].enabled` selects the **second** interface and returns the Boolean `false`. Quoting `"false"` would make it a string. JSON arrays can contain different value types.
 
 ## XML
 
-**XML** stands for **Extensible Markup Language**.
+**XML (Extensible Markup Language)** represents the hierarchy with nested opening and closing tags.
 
-XML represents data using opening and closing tags:
-
-```text
-<interface>GigabitEthernet1/1</interface>
-<status>up</status>
-<ip_address>192.168.1.1</ip_address>
+```xml
+<interfaces>
+  <interface>
+    <name>Gi0/1</name>
+    <enabled>true</enabled>
+  </interface>
+  <interface>
+    <name>Gi0/2</name>
+    <enabled>false</enabled>
+  </interface>
+</interfaces>
 ```
 
-<br>
-An element uses the structure:
-
-```text
-<key>value</key>
-```
-
-XML elements can be nested to represent hierarchical data.
-
-Whitespace is generally **not significant** for the structure of the XML data shown here.
-
----
+Each `<interface>` groups one name with its setting. Without a schema, the element contents are text.
 
 ## YAML
 
-**YAML** stands for **YAML Ain't Markup Language**.
+**YAML (YAML Ain’t Markup Language)** uses indentation for structure. Each hyphen starts a list item. The optional `---` marks the start of a document.
 
-YAML is designed to be highly human-readable. Unlike JSON and XML, **whitespace and indentation are significant** because indentation represents structure.
-
-YAML documents commonly begin with:
-
-```text
+```yaml
 ---
-```
-
-Key-value pairs use a colon:
-
-```text
-interface: GigabitEthernet1/1
-status: up
-ip_address: 192.168.1.1
-```
-
-A hyphen `-` identifies an item in a list:
-
-```text
 interfaces:
-  - GigabitEthernet1/1
-  - GigabitEthernet1/2
-  - GigabitEthernet1/3
+  - name: Gi0/1
+    enabled: true
+  - name: Gi0/2
+    enabled: false
 ```
-
----
 
 ## JSON vs XML vs YAML
 
@@ -136,6 +110,6 @@ interfaces:
 | --- | --- | --- | --- |
 | Key syntax | `"key": value` | `<key>value</key>` | `key: value` |
 | Lists | Arrays `[]` | Nested elements | `-` list items |
-| Whitespace significant | No | No | **Yes** |
+| How nesting is shown | Braces and brackets | Nested tags | Indentation |
 | Common REST API format | Yes | Yes | Less common |
 | Human readability | High | More verbose | Very high |

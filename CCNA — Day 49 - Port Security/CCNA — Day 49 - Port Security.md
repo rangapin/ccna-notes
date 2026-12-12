@@ -36,7 +36,12 @@ It cannot be enabled while the port is using dynamic auto or dynamic desirable m
 SW1(config)# interface g0/1
 SW1(config-if)# switchport mode access
 SW1(config-if)# switchport port-security
+SW1(config-if)# switchport port-security maximum 2
+SW1(config-if)# switchport port-security mac-address sticky
+SW1(config-if)# switchport port-security violation restrict
 ```
+
+**Day 46’s phone and PC** can each supply a source MAC on G0/1. The default maximum of one is too small. With both learned, a third unfamiliar source triggers a violation. Save the running configuration **after learning** to retain sticky entries across a reload.
 
 ## Secure MAC Addresses
 
@@ -50,12 +55,6 @@ SW1(config-if)# switchport port-security
 
 ```text
 SW1(config-if)# switchport port-security mac-address MAC-ADDRESS
-```
-
-### Enable sticky learning
-
-```text
-SW1(config-if)# switchport port-security mac-address sticky
 ```
 
 ## Violation Modes
@@ -72,11 +71,7 @@ SW1(config-if)# switchport port-security violation {shutdown | restrict | protec
 | **restrict** | Dropped | No | Incremented | Generated |
 | **protect** | Dropped | No | Not incremented | Not generated |
 
-**All three modes drop unauthorised frames.**
-
-Only **shutdown**, the default, err-disables the port.
-
-If the port stays up, check the violation counter: **restrict** increments it, **protect** doesn’t.
+With the example above, a third source is dropped but the phone and PC keep working. `show port-security interface g0/1` should show **Restrict**, a maximum of **2** and an increased violation counter. In protect mode the counter wouldn’t rise.
 
 ## Recovering an Err-Disabled Port
 

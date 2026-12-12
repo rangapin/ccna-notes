@@ -24,11 +24,16 @@ PC ───── IP phone ───── Switch
 | PC data | Access VLAN | Untagged |
 | Phone voice | Voice VLAN | 802.1Q tagged |
 
-Configure the voice VLAN on the switchport:
+With VLANs 10 and 20 already created, connect the phone and PC to one access port.
 
 ```text
-SW1(config-if)# switchport voice vlan VLAN-NUMBER
+SW1(config)# interface g0/1
+SW1(config-if)# switchport mode access
+SW1(config-if)# switchport access vlan 10
+SW1(config-if)# switchport voice vlan 20
 ```
+
+SW1 places untagged PC frames in VLAN 10. The phone tags voice frames for VLAN 20. Separating the VLANs alone doesn’t give voice priority.
 
 ## Power over Ethernet
 
@@ -81,11 +86,7 @@ Both actions generate a Syslog message when the powered device draws too much po
 
 **QoS (Quality of Service)** is a set of tools used by network devices to apply different treatment to different packets.
 
-Older networks often carried voice and data on separate infrastructures.
-
-Modern **converged networks** carry voice, video, and ordinary data over the same IP network, so the traffic types compete for the same bandwidth.
-
-QoS helps manage four important characteristics:
+A phone call and a file download share a 10 Mbps WAN link. A file can wait in a queue. Voice packets that arrive too late for playback are useless even if they arrive intact. QoS controls how the link is shared.
 
 | Characteristic | Meaning |
 | --- | --- |
@@ -106,11 +107,9 @@ For acceptable interactive audio quality, the recommended values introduced here
 
 When a device receives packets faster than it can forward them through an interface, packets wait in that interface's queue.
 
-By default, queued packets are forwarded **FIFO (First In First Out)**.
+In a **FIFO (First In First Out)** queue, a voice packet arriving behind a burst of file traffic must wait its turn. If the queue is already full, the new packet is dropped (**tail drop**).
 
-If the queue is full, the next arriving packet is dropped.
-
-This is called **tail drop**.
+**Delay vs jitter:** three packets that each take 80 ms have steady delay. Delays of 40, 80 and 120 ms give the same average but much more jitter.
 
 ### TCP global synchronisation
 

@@ -82,7 +82,7 @@ A **container** is a software package containing an application and the dependen
 | Size and startup | Larger and slower | Smaller and faster |
 | Isolation | Generally stronger | Shares more with the host |
 
-Containers are easy to move between compatible environments.
+**Homelab example:** Proxmox runs a Debian VM. Docker inside Debian runs Grafana and Prometheus as separate containers. Both use the Debian kernel. Restarting Grafana leaves Prometheus running, but rebooting the VM interrupts both.
 
 **Docker Engine** runs containers.
 
@@ -141,15 +141,7 @@ An enterprise can connect to public cloud services through the **Internet**, an 
 
 VRF allows a router or Layer 3 switch to maintain multiple separate routing tables, effectively creating multiple virtual routers on one physical device.
 
-```text
-             One physical router
-
-        +-----------------------+
-        | VRF BLUE | VRF RED    |
-        | routes   | routes     |
-        +-----------------------+
-             isolated traffic
-```
+**Example:** BLUE and RED both contain `10.0.0.2`. A packet arriving on an interface in BLUE uses BLUE’s routing table. The identical address in RED can identify a completely different host.
 
 Only **Layer 3 interfaces** are assigned to VRFs.
 
@@ -177,5 +169,7 @@ R1(config-if)# ip address 10.0.0.1 255.255.255.0
 | --- | --- |
 | `show ip route vrf BLUE` | Read BLUE’s routing table |
 | `ping vrf BLUE 10.0.0.2` | Test reachability using BLUE’s routing table |
+
+A plain `ping 10.0.0.2` uses the global table by default, so it can fail even when the VRF-specific ping works.
 
 This form of VRF without MPLS is commonly called **VRF-Lite**.
