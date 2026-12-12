@@ -31,8 +31,10 @@ SW1(config-if)# no shutdown
 To reach management stations outside the local subnet, configure the switch's default gateway:
 
 ```text
-SW1(config)# ip default-gateway IP-ADDRESS
+SW1(config)# ip default-gateway 192.168.1.1
 ```
+
+A PC on `192.168.1.0/24` can manage SW1 directly. To reply to `192.168.2.1`, the Layer 2 switch needs a gateway on its management subnet. If local SSH works but remote SSH fails, check that return path.
 
 ## Telnet vs SSH
 
@@ -136,15 +138,18 @@ R1(config-line)# exec-timeout 5 0
 R1(config-line)# access-class 1 in
 ```
 
-**`ip ssh version 2`** selects the SSH version.
+## Verify the connection
 
-**`transport input ssh`** prevents Telnet access on these lines.
-
-## Connect from a client
-
-Use either syntax:
+From the permitted PC (`192.168.2.1`), assuming R1 is reachable at `192.168.2.254`, use either syntax.
 
 ```text
-> ssh -l USERNAME IP-ADDRESS
-> ssh USERNAME@IP-ADDRESS
+> ssh -l admin 192.168.2.254
+> ssh admin@192.168.2.254
 ```
+
+| Check | What it confirms |
+| --- | --- |
+| `show ip ssh` | SSH is enabled and version 2 is selected. |
+| `transport input ssh` | The VTY lines accept SSH only. |
+| `access-class 1 in` | ACL 1 checks the client’s source IP. |
+| `login local` | Sign in with the local username and user secret. Use the enable secret later for privileged EXEC. |
