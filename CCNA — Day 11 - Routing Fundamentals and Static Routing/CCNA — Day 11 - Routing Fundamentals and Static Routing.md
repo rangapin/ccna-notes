@@ -75,7 +75,13 @@ The remaining arguments tell the router how to reach that network.
 R1(config)# ip route 192.168.4.0 255.255.255.0 192.168.13.3
 ```
 
-Send traffic for `192.168.4.0/24` to the router at `192.168.13.3`.
+If the next hop is reachable, check `show ip route` for an entry like this.
+
+```text
+S    192.168.4.0/24 [1/0] via 192.168.13.3
+```
+
+`S` means static. `[1/0]` gives the **administrative distance / metric**. The address after `via` is the next router. The packet still carries the final host’s destination IP.
 
 ### Exit interface only
 
@@ -83,7 +89,7 @@ Send traffic for `192.168.4.0/24` to the router at `192.168.13.3`.
 R2(config)# ip route 192.168.1.0 255.255.255.0 g0/0
 ```
 
-IOS describes the destination as directly connected, but the route source is still **S** (static).
+IOS may display “directly connected” beside this **S** route. On Ethernet, specifying only the exit interface can make R2 ARP for each remote destination. Include the next hop to tell R2 which neighbour to use.
 
 ### Exit interface and next hop
 
@@ -93,15 +99,9 @@ R2(config)# ip route 192.168.4.0 255.255.255.0 g0/1 192.168.24.4
 
 Forward through G0/1 to `192.168.24.4`.
 
-## Two-Way Reachability
+## Check the return path
 
-A route is needed in the required direction on each router.
-
-For two end hosts on different networks to communicate, the forward path and the return path must both be routable.
-
-A router does **not** need a route to every network along the path.
-
-It needs a route to the **destination network**, and each next-hop router performs its own routing decision.
+A ping from `192.168.1.10` reaches `192.168.4.10`, but the reply never comes back. Trace the reply separately. Each router on the return path needs a route matching **192.168.1.10**. A default route can cover it.
 
 ## Default route
 
