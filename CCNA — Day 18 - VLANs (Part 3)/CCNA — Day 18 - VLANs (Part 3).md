@@ -57,23 +57,25 @@ VLAN 30 hosts ── SVI 30 ──┘
 ```
 
 ```text
+SW2(config)# vlan 10
+SW2(config-vlan)# exit
 SW2(config)# interface vlan 10
 SW2(config-if)# ip address 192.168.1.62 255.255.255.192
 SW2(config-if)# no shutdown
 ```
 
-Use `no shutdown` to enable the SVI.
-
-**`interface vlan 10` creates the SVI, not VLAN 10 itself.**
+**`vlan 10`** creates the Layer 2 broadcast domain. **`interface vlan 10`** creates its Layer 3 interface (SVI).
 
 ## Troubleshoot an SVI that isn’t up/up
 
-Check the VLAN, the SVI and the physical connection:
+| Command | What to look for |
+| --- | --- |
+| `show ip interface brief` | If Vlan10 is administratively down, use `no shutdown` on the SVI. |
+| `show vlan brief` | VLAN 10 must exist and be active. Check access port membership. |
+| `show interfaces status` | Look for a connected access port in VLAN 10. |
+| `show interfaces trunk` | A trunk forwarding VLAN 10 can also keep the SVI up. |
 
-1. The VLAN exists on the switch.
-2. The VLAN itself is active, not shut down.
-3. The SVI is enabled with `no shutdown`.
-4. At least one access port in that VLAN is up/up, or an up/up trunk allows the VLAN.
+At least one live Layer 2 port must be forwarding for VLAN 10. If the last such port goes down, the SVI’s line protocol normally goes down too.
 
 ## Enabling Layer 3 Routing
 
@@ -113,7 +115,7 @@ Send traffic with no more specific route to R1 at `192.168.1.193`:
 SW2(config)# ip route 0.0.0.0 0.0.0.0 192.168.1.193
 ```
 
-Connected and local routes for operational SVIs and routed ports appear automatically in `show ip route`.
+In `show ip route`, expect a connected route for `192.168.1.192/30`, a local route for `.194/32` and a static default via `.193`. R1 also needs routes back to the VLAN subnets via `.194`.
 
 ## Resetting an Interface
 
