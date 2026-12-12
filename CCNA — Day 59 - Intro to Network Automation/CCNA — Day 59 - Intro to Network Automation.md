@@ -41,9 +41,15 @@ Examples include:
 - changing addresses with NAT
 - forwarding or discarding traffic because of an ACL or port-security decision
 
-```text
-Packet ---> R1 data plane ---> R2 data plane ---> Packet
-```
+### One failed uplink, three planes
+
+| Event | Plane |
+| --- | --- |
+| OSPF calculates a replacement path and the router updates its forwarding information. | Control |
+| The next user packet leaves through the new interface. | Data |
+| A Syslog message reports the failure and an engineer checks the route over SSH. | Management |
+
+The **management** session lets the engineer inspect the route. The **control** plane chose it.
 
 ---
 
@@ -150,24 +156,9 @@ Examples of southbound technologies include:
 
 The **NBI (Northbound Interface)** allows applications and scripts to communicate with the SDN controller.
 
-A controller can collect information such as network topology, device interfaces, and configurations through its southbound connections, then expose that information to applications through the NBI.
+**Example:** a dashboard requests interface status through the controller’s **northbound REST API**. The controller gathers device information through its **southbound interface** and returns structured data such as JSON to the dashboard.
 
-**REST APIs** are commonly used as northbound interfaces.
-
-```text
-Application / Script
-        |
- Northbound API
-        |
-   SDN Controller
-        |
- Southbound Interface
-        |
- Network Devices
-```
-
-<br>
-Data exchanged through APIs is commonly structured using serialized formats such as **JSON** or **XML**.
+The direction is named relative to the controller. A response travelling back to the application still uses the northbound API.
 
 ---
 
