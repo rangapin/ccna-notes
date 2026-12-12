@@ -26,13 +26,9 @@ LACP can place up to another **8 interfaces in standby**.
 
 ## EtherChannel Load Balancing
 
-EtherChannel does not normally send individual frames of the same conversation over different physical links.
+**Four 1 Gbps links provide 4 Gbps in aggregate.** A single flow normally stays on one member to keep frames in order, so it can use at most 1 Gbps. If one member fails, the three remaining links provide 3 Gbps in aggregate.
 
-It load balances based on **flows** so frames in one flow remain on the same member interface and do not arrive out of order.
-
-The switch can use MAC addresses or IP addresses to identify flows.
-
-For either address type, it can use the source, the destination or both.
+The switch can select a member using source, destination or both MAC or IP addresses. With source MAC alone, every flow from the same source MAC takes the same link, even when the destinations differ.
 
 View the current method:
 
@@ -64,19 +60,23 @@ Static mode uses **on** at both ends and doesn’t negotiate.
 
 ## Layer 2 EtherChannel Configuration
 
-Use `channel-group NUMBER mode MODE` on the physical interfaces.
+Bundle two ports with LACP, then configure the logical trunk on each switch.
 
-Choose **one** method, not all three.
+```text
+SW1(config)# interface range g0/1 - 2
+SW1(config-if-range)# channel-group 1 mode active
+SW1(config-if-range)# exit
+SW1(config)# interface port-channel 1
+SW1(config-if)# switchport mode trunk
 
-| Method | Interface command |
-| --- | --- |
-| LACP | `channel-group 1 mode active` |
-| PAgP | `channel-group 1 mode desirable` |
-| Static | `channel-group 1 mode on` |
+SW2(config)# interface range g0/3 - 4
+SW2(config-if-range)# channel-group 2 mode passive
+SW2(config-if-range)# exit
+SW2(config)# interface port-channel 2
+SW2(config-if)# switchport mode trunk
+```
 
-The group number must match across members **on the same switch**.
-
-The neighbouring switch can use a different local number.
+**`exit`** leaves the physical interface range. Select the Port-Channel to apply trunk settings to the whole bundle. Members on one switch share a group number. The other switch can use its own number.
 
 To specify the protocol explicitly, use `channel-protocol lacp` or `channel-protocol pagp`.
 
@@ -91,9 +91,15 @@ Interfaces in the same EtherChannel must have compatible settings, including:
 
 An interface with incompatible settings is excluded from the EtherChannel.
 
-Configuration applied to the logical **Port-Channel** interface is applied to the EtherChannel as a whole.
-
 ## Verification Commands
+
+```text
+SW1# show etherchannel summary
+Group  Port-channel  Protocol  Ports
+1      Po1(SU)       LACP      Gi0/1(P) Gi0/2(P)
+```
+
+`S` means Layer 2, `U` means in use. Check **both** members for `P`. A working Port-Channel can still have a missing member.
 
 | Command | What to check |
 | --- | --- |
@@ -105,11 +111,15 @@ Configuration applied to the logical **Port-Channel** interface is applied to th
 
 A Layer 3 EtherChannel is a routed logical interface rather than a switchport.
 
-Convert the physical interfaces to Layer 3 interfaces before adding them to the channel:
+For this separate example, start with unused ports. Convert them to Layer 3 before adding them to the channel.
 
 ```text
-SW1(config-if)# no switchport
-SW1(config-if)# channel-group 1 mode active
+SW1(config)# interface range g0/1 - 2
+SW1(config-if-range)# no switchport
+SW1(config-if-range)# channel-group 1 mode active
+SW1(config-if-range)# exit
+SW1(config)# interface port-channel 1
+SW1(config-if)# ip address 10.0.0.1 255.255.255.252
 ```
 
-The resulting `Port-channel` interface can then be configured with Layer 3 settings such as an IP address.
+The IP belongs to **Po1**. An operational routed bundle appears as `Po1(RU)`.
