@@ -214,24 +214,47 @@ With no further changes, another plan should report **no changes**. If the plan 
 
 ## Ansible vs Puppet vs Chef vs Terraform
 
-**Example:** Terraform creates a VM. Ansible, Puppet or Chef can then install software and manage its settings.
+All four tools support **Infrastructure as Code (IaC)**. Terraform typically provisions a VM. Ansible, Puppet or Chef can then install Nginx and manage its configuration.
 
-These are the typical roles and approaches used in this lesson, not strict limits on what each tool can do.
+### How they work
 
-**Port clarification:** the lesson highlights TCP 10002 for Chef. The Chef Infra Server API normally uses HTTPS on TCP 443. Terraform’s port depends on the provider API.
+| Tool | Approach | Model | Architecture |
+| --- | --- | --- | --- |
+| **Ansible** | Procedural | Push | Agentless |
+| **Puppet** | Declarative | Pull | Agent-based |
+| **Chef** | Procedural | Pull | Agent-based |
+| **Terraform** | Declarative | Push | Agentless |
 
-| Characteristic | Ansible | Puppet | Chef | Terraform |
-| --- | --- | --- | --- | --- |
-| **Infrastructure as Code (IaC)?** | Yes | Yes | Yes | Yes |
-| **Primary role** | Configuration | Configuration | Configuration | Provisioning |
-| **Approach** | Procedural | Declarative | Procedural | Declarative |
-| **What you specify** | Ordered tasks | Desired state | Ordered recipes | Desired state |
-| **Typical infrastructure** | Mutable | Mutable | Mutable | Immutable |
-| **How changes are made** | Update in place | Update in place | Update in place | Replace resources in an immutable deployment |
-| **Model** | Push | Pull | Pull | Push |
-| **Architecture** | Agentless | Usually agent-based | Agent-based | Agentless |
-| **Communication** | SSH | HTTPS / REST API | HTTPS / REST API | Provider APIs |
-| **TCP port** | 22 | 8140 | 443 (API) | Provider-dependent |
-| **Implementation language** | Python | Ruby | Ruby | Go |
-| **Configuration language** | YAML | Puppet DSL | Ruby-based DSL | HCL |
-| **Main files or components** | Playbook, inventory, Jinja2 template | Manifest, template | Recipe, cookbook, run-list | Configuration files, state file, providers |
+- **Procedural** specifies ordered steps. **Declarative** specifies the desired end state.
+- With **push**, the management system initiates changes. With **pull**, an agent retrieves its configuration.
+
+> **Memory aid:** In the typical setups covered here, Ansible and Terraform push without agents. Puppet and Chef use agents that pull.
+
+### Languages and communication
+
+| Tool | Written in | Configuration | Communication |
+| --- | --- | --- | --- |
+| **Ansible** | Python | YAML | SSH · TCP 22 |
+| **Puppet** | Ruby | Puppet DSL | HTTPS · TCP 8140 |
+| **Chef** | Ruby | Ruby-based DSL | HTTPS · TCP 443 (API) |
+| **Terraform** | Go | HCL | Provider APIs · port varies |
+
+The lecture also mentions **TCP 10002** for Chef. The table shows the usual HTTPS port for the Chef Infra Server API.
+
+### Recognising each tool
+
+| Tool | Key terminology |
+| --- | --- |
+| **Ansible** | Playbook, inventory, Jinja2 template |
+| **Puppet** | Manifest, module, catalogue |
+| **Chef** | Recipe, cookbook, run-list |
+| **Terraform** | Provider, resource, state file, plan |
+
+### Mutable vs immutable infrastructure
+
+| Mutable | Immutable |
+| --- | --- |
+| Update Nginx on the running VM. | Deploy a replacement VM with the new Nginx version. |
+| Common with Ansible, Puppet and Chef. | Common with Terraform. |
+
+Terraform can also update resources in place. Check the **plan** to see whether a resource will be updated or replaced.
