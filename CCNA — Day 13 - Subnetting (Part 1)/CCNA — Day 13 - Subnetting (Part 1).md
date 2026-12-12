@@ -29,17 +29,11 @@ Assigning an entire `/24` to a two-router link consumes 256 addresses even thoug
 
 A company needing about **5,000 hosts** also could not fit in a Class C `/24`, so under classful addressing it would need a Class B `/16`, wasting roughly 60,000 addresses.
 
-## CIDR
+## CIDR and subnetting
 
-**CIDR** stands for **Classless Inter-Domain Routing**.
+**CIDR (Classless Inter-Domain Routing)** lets the prefix specify the network boundary independently of the address class. The IETF introduced it in 1993.
 
-The IETF introduced CIDR in **1993** to replace the classful addressing system.
-
-CIDR removed the fixed requirements that Class A use `/8`, Class B use `/16`, and Class C use `/24`.
-
-This allows a larger network to be divided into smaller networks called **subnetworks**, or **subnets**.
-
-**Subnetting** is the process of dividing a larger network into smaller networks.
+**Subnetting** divides a network into smaller blocks by extending its prefix. Every extra network bit halves the block size. A /24 splits into two /25s or four /26s.
 
 ## Count host bits
 
@@ -107,6 +101,12 @@ Choose the smallest block with enough **usable** addresses.
 | /27 | 2⁵ − 2 = 30 | Too small |
 | /26 | 2⁶ − 2 = 62 | Enough |
 
-Use **/26** (`255.255.255.192`).
+Keep **6 host bits**, so the prefix is **32 − 6 = /26**. The last mask octet is `11000000` = 128 + 64 = **192**.
 
-Each block contains 64 addresses, so four blocks fit in the original 256-address /24.
+| Check | Result |
+| --- | --- |
+| Hosts per subnet | 2⁶ − 2 = 62 usable |
+| Subnets inside the /24 | 2 borrowed bits → 2² = 4 |
+| Block size | 64 addresses, starting at .0, .64, .128 and .192 |
+
+Use **255.255.255.192**. All four blocks fit, and each has room for 45 hosts.
