@@ -60,3 +60,14 @@ A **firewall** checks traffic against configured rules to decide what to permit 
 A **next-generation firewall (NGFW)** adds more advanced filtering to traditional firewall functions.
 
 Cisco examples include the **ASA (Adaptive Security Appliance) 5500-X** and **Firepower 2100**.
+
+## Quick self-check
+
+PC1 shares a file with a colleague on the same LAN. Which PC is the server, and does the transfer need a router?
+
+<details>
+<summary>Show answer</summary>
+
+PC1 is the server because it provides the file. The switch can deliver it locally. If the colleague shares a file back, the roles reverse.
+
+</details>
