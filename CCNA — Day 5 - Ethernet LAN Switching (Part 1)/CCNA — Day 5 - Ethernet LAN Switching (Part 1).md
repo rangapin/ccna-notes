@@ -82,3 +82,14 @@ Flooding sends a copy through every other eligible port in the same VLAN (virtua
 By default, a Cisco switch typically removes a dynamic entry after **300 seconds (5 minutes)** without seeing a frame from that source.
 
 If the destination is no longer in the table, the next unicast frame to it is flooded again.
+
+## Quick self-check
+
+SW1 starts with an empty MAC table. PC1 sends two frames to PC2 before PC2 replies. What happens to the second frame?
+
+<details>
+<summary>Show answer</summary>
+
+SW1 floods it again. Both frames teach SW1 where PC1 is. It learns PC2’s port only when it receives a frame with PC2’s source MAC.
+
+</details>
