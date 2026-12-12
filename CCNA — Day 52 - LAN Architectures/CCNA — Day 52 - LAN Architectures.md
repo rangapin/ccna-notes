@@ -18,11 +18,7 @@ A **partial mesh** provides some redundant interconnections, but not every devic
 
 ## Two-Tier Campus LAN
 
-A **two-tier** campus has access and distribution switches.
-
-It’s called a **collapsed core** because there’s no separate core layer.
-
-The distribution layer takes on the core role, so it’s also called the **core-distribution layer**.
+In a **two-tier** campus, the distribution switches also handle the core’s job of interconnecting access blocks. This combined layer is the **collapsed core**. A larger campus can add a dedicated core to connect several distribution blocks.
 
 ```text
        Core-distribution
@@ -93,9 +89,7 @@ Server A ── Leaf 1 ────┤           ├──── Leaf 2 ── S
                        └─ Spine 2 ─┘
 ```
 
-Either path between these leaves crosses **one spine**.
-
-This makes paths predictable as the data centre grows.
+**Count the links:** four leaves and two spines need 4 × 2 = **8 uplinks**. A fifth leaf needs two more uplinks. Traffic between different leaves still crosses one spine. Two servers on the same leaf can communicate locally.
 
 ## SOHO Networks
 
