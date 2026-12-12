@@ -25,28 +25,17 @@ ARP uses EtherType **0x0806**.
 | ARP Request | Broadcast to `FFFF.FFFF.FFFF` | Who has this IPv4 address? |
 | ARP Reply | Unicast to the requester | Here is my MAC address. |
 
-## ARP Request and Reply
+## How the first ping reaches PC3
 
-Suppose PC1 knows PC3's IP address but not its MAC address.
+PC1 (`192.168.1.1`) and PC3 (`192.168.1.3`) share a LAN. PC1 knows PC3’s IP address. Its ARP cache and the switch’s MAC table start empty.
 
-```text
-PC1                                      PC3
-192.168.1.1                              192.168.1.3
-MAC .9D00                                MAC .3900
+| Step | What travels across the LAN | What gets learned |
+| --- | --- | --- |
+| 1. ARP Request | PC1 asks who has `192.168.1.3`. The destination MAC is `FFFF.FFFF.FFFF` (broadcast). | The switch learns PC1’s port from the source MAC, then floods the request. |
+| 2. ARP Reply | PC3 sends its MAC address directly to PC1 (unicast). | The switch learns PC3’s port. PC1 caches PC3’s IP-to-MAC mapping. |
+| 3. Ping | `ping 192.168.1.3` sends an ICMP Echo Request. PC3 returns an Echo Reply. | PC1 measures the round-trip time. |
 
-ARP Request:
-"Who has 192.168.1.3?"
-Destination MAC = FFFF.FFFF.FFFF
----------------------------->
-
-ARP Reply:
-"192.168.1.3 is at MAC .3900"
-<-------------------------------
-```
-
-Because the ARP Request is a broadcast, switches flood it through the LAN.
-
-The ARP Reply is a unicast frame, so switches can forward it using their MAC address tables once the destination is known.
+A second ping can skip ARP while the mapping is cached.
 
 ## ARP table vs MAC address table
 
@@ -59,11 +48,7 @@ The ARP Reply is a unicast frame, so switches can forward it using their MAC add
 
 **Static** entries are configured or supplied by default.
 
-## Test reachability
-
-`ping IP-ADDRESS` sends an **ICMP Echo Request** and waits for an **ICMP Echo Reply**.
-
-Ping tests IP reachability and measures the round-trip time.
+Clearing the switch’s MAC table leaves PC1’s ARP cache intact. PC1 can still address the frame to PC3, but the switch floods that **unknown unicast** until it relearns PC3’s port.
 
 ## Manage dynamic MAC entries
 
@@ -74,14 +59,3 @@ Dynamic switch MAC entries normally age out after **5 minutes of inactivity**.
 | `clear mac address-table dynamic` | All dynamic entries |
 | `clear mac address-table dynamic address MAC-ADDRESS` | One MAC address |
 | `clear mac address-table dynamic interface INTERFACE-ID` | Entries learned on one interface |
-
-## Quick self-check
-
-PC1 still has PC2’s MAC in its ARP cache, but SW1 has forgotten PC2’s port. Does PC1 send another ARP request?
-
-<details>
-<summary>Show answer</summary>
-
-No. PC1 already knows the destination MAC. SW1 floods the unknown unicast within the VLAN because its own MAC table lacks the outgoing port.
-
-</details>
