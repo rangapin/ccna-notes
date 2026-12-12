@@ -15,24 +15,11 @@ Because the inside local address is always mapped to the same inside global addr
 | ACL | Selects inside traffic for translation |
 | NAT pool | Supplies available inside global addresses |
 
-**Here the ACL selects traffic.
-
-It isn’t an interface filter.**
-
-- **Permit:** select the source for translation.
-- **Deny:** skip translation under this rule, not automatically drop the packet.
-
-Each active mapping still requires its own inside global address.
+**ACL 1 selects traffic for translation.** A permit selects matching sources. A deny skips this NAT rule. It doesn’t automatically drop the packet as an interface ACL would.
 
 ## NAT Pool Exhaustion
 
-If all addresses in the NAT pool are already assigned, the pool is **exhausted**.
-
-A new packet that requires translation cannot be given an inside global address, so the router drops it.
-
-The host cannot reach the outside network through NAT until an address becomes available.
-
-Dynamic NAT entries time out automatically when unused and can also be cleared manually.
+With two available public addresses, the first two inside hosts can each get a mapping. A third host’s packet requiring translation is dropped while both addresses are in use. Existing mappings continue working until released or timed out.
 
 ## Dynamic NAT Configuration
 
@@ -91,13 +78,14 @@ This allows many inside hosts to share the same public IP address at the same ti
 192.168.0.168:54321  ->  100.0.0.1:54322
 ```
 
-Both hosts start with source port **54321**.
+Both clients chose TCP source port **54321** to contact the same server. PAT changes the second port to **54322** so replies reach the correct host.
 
-The second translation uses **54322**, so the router can distinguish the flows even though they share `100.0.0.1`.
+| Reply arriving at R1 | Destination after translation |
+| --- | --- |
+| `100.0.0.1:54321` | `192.168.0.167:54321` |
+| `100.0.0.1:54322` | `192.168.0.168:54321` |
 
-Because TCP and UDP port numbers are **16 bits**, there are more than 65,000 possible port values.
-
-PAT is highly effective at conserving public IPv4 addresses.
+TCP and UDP ports are 16 bits. In `show ip nat translations`, read the protocol and port alongside the address to distinguish flows.
 
 ## PAT Using a NAT Pool
 

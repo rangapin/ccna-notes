@@ -23,9 +23,7 @@ A **MIB (Management Information Base)** is the structure containing the variable
 
 Each variable is identified by an **OID (Object ID)**.
 
-OIDs form a hierarchy.
-
-For example, the system name is represented by a position in the SNMP OID tree rather than by a simple flat variable name.
+OIDs form a hierarchy. To graph traffic on G0/1, the manager reads that interface’s incoming byte counter twice. If it rises by 600,000 bytes in 60 seconds, the average rate is **600,000 × 8 ÷ 60 = 80,000 bps**.
 
 ## SNMP Versions
 
@@ -51,23 +49,13 @@ For example, the system name is represented by a position in the SNMP OID tree r
 
 ## Notification Messages
 
-A **Trap** is an **unacknowledged** notification sent by an agent to the manager.
+A periodic poll can miss a brief outage between readings. An agent configured for link notifications can report the change as it happens.
 
-An **Inform** is an **acknowledged** notification.
-
-```text
-Trap:    Agent --------> Manager
-
-Inform:  Agent --------> Manager
-         Agent <-------- acknowledgement
-```
-
-## SNMP Ports
-
-| Device / function | UDP port |
-| --- | ---: |
-| SNMP agent | **161** |
-| SNMP manager receiving notifications | **162** |
+| Exchange | Who starts it? | Destination | What comes back? |
+| --- | --- | --- | --- |
+| Get | Manager | Agent, UDP 161 | Response with the requested value |
+| Trap | Agent | Manager, UDP 162 | No acknowledgement |
+| Inform | Agent | Manager, UDP 162 | Response confirming receipt |
 
 ## Basic SNMPv2c Configuration
 

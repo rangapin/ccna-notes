@@ -32,11 +32,7 @@ For a specific protocol, use its name or IP protocol number.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IP protocol number | 1 | 6 | 17 | 88 | 89 |
 
-**Protocol numbers are not port numbers.**
-
-TCP is IP protocol 6.
-
-HTTPS can use TCP port 443.
+For HTTPS over TCP, the IPv4 header identifies **protocol 6**. The TCP header identifies **port 443**.
 
 For TCP and UDP, a port condition belongs to the address **immediately before it**.
 
@@ -103,6 +99,18 @@ R1(config-if)# ip access-group WEB_FILTER in
 ```
 
 For the numbered version, use `ip access-group 101 in` instead.
+
+### Trace the first match
+
+From `192.168.1.50`, before editing the ACL below, all three packets enter G0/0.
+
+| Destination | First match | Reason |
+| --- | --- | --- |
+| `10.0.1.100` TCP 443 | 10 deny | Every condition matches |
+| `10.0.1.100` TCP 80 | 20 permit | Different destination port |
+| `10.0.1.100` ICMP Echo | 20 permit | ICMP bypasses the TCP rule |
+
+A successful ping is expected even when HTTPS is blocked. Check the counters while testing the actual service.
 
 ## Edit individual entries
 

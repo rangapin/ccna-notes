@@ -53,54 +53,34 @@ The **unicast Release** is a separate operation, not part of DORA.
 
 ## DHCP Relay
 
-Routers do not normally forward Layer 2 broadcasts between subnets.
-
-A DHCP server located in another subnet therefore cannot directly receive a client's local broadcast Discover.
-
-A **DHCP relay agent** receives the client's broadcast and forwards it to the configured DHCP server using **unicast**.
+A new client broadcasts Discover on `192.168.10.0/24`. Its server, `192.0.2.10`, is on another subnet. R1 won’t route the broadcast, so configure a relay **where the Discover arrives**.
 
 ```text
-Client LAN        Router / Relay          DHCP Server
-   |                    |                       |
-Broadcast Discover ---->|                       |
-                        |---- Unicast --------->|
+R1(config)# interface g0/0
+R1(config-if)# ip helper-address 192.0.2.10
 ```
 
-Configure DHCP relay on the interface receiving client broadcasts:
-
-```text
-R1(config-if)# ip helper-address IP-ADDRESS
-```
+R1 forwards the request by unicast. It includes its client-facing interface address (`192.168.10.1`) so the server can choose the correct subnet pool and send the reply back to R1.
 
 ## Cisco IOS DHCP Server Configuration
 
-First reserve any addresses that shouldn’t be leased, then create the pool.
+On a separate IOS router acting as the server, exclude the addresses reserved for infrastructure.
 
 ```text
-R1(config)# ip dhcp excluded-address LOW-ADDRESS HIGH-ADDRESS
-R1(config)# ip dhcp pool POOL-NAME
+R2(config)# ip dhcp excluded-address 192.168.10.1 192.168.10.20
+R2(config)# ip dhcp pool USERS
+R2(dhcp-config)# network 192.168.10.0 255.255.255.0
+R2(dhcp-config)# default-router 192.168.10.1
+R2(dhcp-config)# dns-server 192.0.2.53
+R2(dhcp-config)# domain-name example.com
+R2(dhcp-config)# lease 1 0 0
+R2(dhcp-config)# end
+R2# show ip dhcp binding
 ```
 
-The prompt changes to `(dhcp-config)#` because the following settings belong to that pool.
-
-```text
-R1(dhcp-config)# network IP-ADDRESS SUBNET-MASK
-R1(dhcp-config)# dns-server IP-ADDRESS
-R1(dhcp-config)# domain-name DOMAIN-NAME
-R1(dhcp-config)# default-router IP-ADDRESS
-R1(dhcp-config)# lease DAYS HOURS MINUTES
-```
-
-**`network`** defines the client subnet.
-
-**`default-router`** tells clients which gateway to use.
-
-| Alternative pool command | Purpose |
-| --- | --- |
-| `network IP-ADDRESS /PREFIX-LENGTH` | Specify a prefix length instead of a subnet mask |
-| `lease infinite` | Configure a lease without an expiry time |
-
-Check current address bindings with `R1# show ip dhcp binding`.
+- **Leasable range** is `.21–.254`. Clients use R1’s `.1` address as their gateway.
+- **Lease** uses days, hours and minutes. `1 0 0` means one day. `lease infinite` removes the expiry.
+- **Bindings** show which client holds each leased address. The pool also accepts `network 192.168.10.0 /24`.
 
 ## Cisco IOS DHCP Client
 

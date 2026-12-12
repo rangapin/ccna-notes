@@ -76,13 +76,7 @@ Secondary NTP server          Stratum 2
 Another NTP server/client     Stratum 3
 ```
 
-Reference clocks such as atomic clocks and GPS sources are **stratum 0**.
-
-Servers directly synchronized to them are **stratum 1**.
-
-Lower stratum values are preferred.
-
-Values above **15** are considered unreliable for synchronization.
+A GPS clock is stratum 0. Each synchronised device adds **one** to its source’s stratum. A client using a stratum 3 server becomes stratum 4, regardless of how many IP routers the packets cross. **Stratum 16** means unsynchronised.
 
 ## Configuring an NTP Client
 
@@ -93,9 +87,16 @@ Values above **15** are considered unreliable for synchronization.
 | `ntp source INTERFACE` | Choose the source interface for NTP packets |
 | `ntp update-calendar` | Update the hardware clock using NTP |
 
-Use `show ntp associations` to see which time sources are associated with the router.
+### Check which server won
 
-Use `show ntp status` to check whether the router is synchronised.
+```text
+R1(config)# ntp server 192.0.2.10
+R1(config)# end
+R1# show ntp associations
+R1# show ntp status
+```
+
+Look for `*` beside the selected source in the associations table. Then check that the status says **Clock is synchronized**. A configured server can appear in the table before the router has synchronised.
 
 ## Configuring an NTP Server
 

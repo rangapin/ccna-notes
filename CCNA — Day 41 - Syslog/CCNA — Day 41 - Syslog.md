@@ -57,11 +57,7 @@ Every Awesome Cisco Engineer Will Need Ice cream Daily
 0     1       2     3        4    5    6         7
 ```
 
-A configured threshold includes that severity **and all lower numbers**.
-
-**Example:** level 4 includes 0–4, from Emergency through Warning.
-
-It excludes levels 5–7.
+A threshold includes its level **and all lower numbers**. The earlier `%LINK-3-UPDOWN` event passes a level 4 threshold because 3 ≤ 4. A level 5 notification does not.
 
 ## Logging destinations
 
@@ -89,13 +85,11 @@ R1# terminal monitor
 ### Send logs to a server
 
 ```text
-R1(config)# logging host IP-ADDRESS
-R1(config)# logging trap LEVEL
+R1(config)# logging host 192.0.2.50
+R1(config)# logging trap warnings
 ```
 
-The first command sets **where** to send messages.
-
-The second selects **which severities** to send.
+R1 sends levels **0–4** to `192.0.2.50`. The console can still show less severe events because each destination has its own threshold.
 
 `logging IP-ADDRESS` is an alternative to `logging host IP-ADDRESS`.
 
@@ -127,9 +121,4 @@ Accurate time from NTP makes Syslog timestamps useful across multiple devices.
 
 ## Syslog vs SNMP
 
-Both Syslog and SNMP can be used for monitoring, but they serve different purposes.
-
-- **Syslog** primarily reports event messages and stores a textual event history.
-- **SNMP** allows an NMS to read or modify managed variables and receive event notifications.
-
-They are commonly used together rather than as replacements for each other.
+When G0/1 goes down, **Syslog** records the event and timestamp. An **SNMP** trap can alert the monitoring system immediately. The next SNMP poll can confirm the current interface state.

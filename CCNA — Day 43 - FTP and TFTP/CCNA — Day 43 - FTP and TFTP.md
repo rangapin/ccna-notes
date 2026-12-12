@@ -53,9 +53,7 @@ A **TID (Transfer ID)** is the UDP port used by a TFTP endpoint during a transfe
 | Initial request | Client’s chosen TID | **69** |
 | Data and acknowledgements | Same client TID | Server’s newly chosen TID |
 
-**Port 69 starts the transfer.**
-
-The server uses a different port for the data exchange.
+**Example download:** the client sends its read request from UDP 51000 to 69. The server replies from 52000 to 51000. The client sends its ACK to **52000**, the server’s chosen transfer ID.
 
 ## FTP
 
@@ -74,16 +72,14 @@ FTP uses username/password authentication, but standard FTP does **not** encrypt
 
 ## Active and Passive FTP
 
-The client always initiates the FTP **control connection**.
+The client opens the control connection to **TCP 21** in both modes. Follow the first packet of the separate data connection to tell them apart.
 
-Only the initiator of the **data connection** changes.
+| Mode | Who supplies the listening port? | Who opens the data connection? |
+| --- | --- | --- |
+| Active | Client | Server, traditionally from TCP 20, to the client’s port |
+| Passive | Server | Client to the server’s advertised port |
 
-| Mode | Who starts the data connection? |
-| --- | --- |
-| Active | Server → Client |
-| Passive | Client → Server |
-
-Passive mode helps when the client’s firewall blocks incoming connections initiated by the server.
+**Login works but the directory listing stalls:** login uses the control connection. Listings and files use the data connection. If the client’s firewall blocks incoming connections, passive mode lets the client initiate both.
 
 ## FTP vs TFTP
 
@@ -142,7 +138,7 @@ R1(config)# exit
 R1# copy ftp: flash:
 ```
 
-The boot and verification steps are the same for both protocols.
+After copying, `show flash` should list the new image. `show version` still reports the current image until the router boots the new one.
 
 ## Upgrading Cisco IOS
 

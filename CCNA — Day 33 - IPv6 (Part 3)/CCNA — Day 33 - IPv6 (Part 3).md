@@ -31,7 +31,7 @@ Last six digits:  34:5678
 Solicited-node:   FF02::1:FF34:5678
 ```
 
-Solicited-node multicast allows IPv6 to reach the devices that might own a particular address without broadcasting to every device on the LAN.
+For Day 32’s address ending in `FE78:9ABC`, keep `78:9ABC`. The group is **`FF02::1:FF78:9ABC`**. Several addresses can share that group, so the solicitation also identifies the full target address.
 
 ## Neighbor Discovery Protocol
 
@@ -50,53 +50,24 @@ Solicited-node multicast allows IPv6 to reach the devices that might own a parti
 
 ## IPv6 Neighbor Resolution
 
-To learn the Layer 2 address of a neighbor, a device sends an **NS** to the neighbor's **solicited-node multicast address**.
+R1 knows R2’s IPv6 address from Day 32 but needs its Ethernet address.
 
-The neighbor responds with an **NA**.
+1. R1 sends an **NS** to `FF02::1:FF78:9ABC` identifying R2’s full IPv6 address as the target and asking for its MAC.
+2. R2 normally replies directly to R1 with an **NA** containing its MAC.
+3. R1 caches the mapping. Check it with `show ipv6 neighbors`.
 
-```text
-Host A                         Host B
-  |                               |
-  |--- NS to solicited-node ----->|
-  |<------------ NA --------------|
-  |                               |
-      Neighbor information learned
-```
+For a remote destination, resolve the **next-hop router’s** MAC instead.
 
-View the IPv6 neighbor table:
+## Router discovery and SLAAC
 
-```text
-R1# show ipv6 neighbor
-```
+**SLAAC (Stateless Address Autoconfiguration)** lets a host build its own address from a prefix advertised by a router.
 
-## Router Solicitation and Advertisement
-
-Hosts use RS and RA messages to discover IPv6 routers and network configuration information.
-
-```text
-RS destination: FF02::2   (all routers)
-RA destination: FF02::1   (all nodes)
-```
-
-## SLAAC
-
-**SLAAC** stands for **Stateless Address Auto-configuration**.
-
-The router advertises a **network prefix** rather than assigning the host a complete address.
-
-The host creates its **interface ID** using EUI-64 or a randomly generated value.
-
-Combining the two gives the host its IPv6 address without a stateful address server.
-
-```text
-Host sends RS
-      ↓
-Router sends RA with prefix
-      ↓
-Host generates interface ID
-      ↓
-Host creates IPv6 address
-```
+| Step | What happens |
+| --- | --- |
+| RS | A host can ask all routers (`FF02::2`) for network settings. |
+| RA | A router advertises a prefix such as `2001:DB8:0:1::/64` for SLAAC. Periodic RAs go to all nodes (`FF02::1`). A solicited reply can be unicast. |
+| Address creation | The host adds its own 64-bit interface ID, generated with EUI-64 or another method. |
+| Default gateway | The host can learn the router’s link-local address from the RA source when the router lifetime is nonzero. |
 
 ## Duplicate Address Detection
 

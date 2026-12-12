@@ -87,7 +87,7 @@ Zeros at the **end** of a quartet cannot be removed.
 
 ### Replace Consecutive Zero Quartets with `::`
 
-One continuous sequence of all-zero quartets can be replaced by `::`.
+For standard shorthand, replace the longest run of two or more zero quartets with `::`. If two runs tie, shorten the first.
 
 ```text
 2001:DB8:0:1:0:0:0:1
@@ -125,26 +125,24 @@ Prefix:        2001:DB8:8B00:1::/64
 
 ### When the prefix ends inside a quartet
 
-1. Convert the relevant hexadecimal digits to binary.
-2. Keep the network bits specified by the prefix length.
-3. Set every remaining bit to zero.
+Each quartet holds **16 bits** and each hex digit holds **4 bits**. For `2001:DB8:8B00:ABFD::1/58`, keep three full quartets (48 bits) and 10 bits of the fourth.
 
-## Configuring IPv6
+```text
+ABFD   1010 1011 11|11 1101
+ABC0   1010 1011 11|00 0000
+```
 
-Enable IPv6 routing on a router:
+Everything after the divider becomes zero. The prefix is **`2001:DB8:8B00:ABC0::/58`**.
+
+## Configure and verify IPv6
 
 ```text
 R1(config)# ipv6 unicast-routing
-```
-
-Configure an IPv6 address on an interface:
-
-```text
-R1(config-if)# ipv6 address ADDRESS/PREFIX-LENGTH
-```
-
-Example:
-
-```text
+R1(config)# interface g0/0
 R1(config-if)# ipv6 address 2001:DB8:0:1::1/64
+R1(config-if)# no shutdown
+R1(config-if)# end
+R1# show ipv6 interface brief
 ```
+
+The global command enables IPv6 forwarding between interfaces. Under G0/0, expect the configured address and an automatically generated **link-local** address.

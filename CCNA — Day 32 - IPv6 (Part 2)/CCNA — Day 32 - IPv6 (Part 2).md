@@ -27,19 +27,19 @@ After:   00010000  = 10 in hex
             U/L bit
 ```
 
-Only the seventh bit changes.
-
-The result is the **64-bit interface ID**, not a complete IPv6 address.
+**Shortcut:** flip the bit worth 2 in the first byte. `12` becomes `10` in hex, while `00` becomes `02`. The result above supplies only the last 64 bits.
 
 A MAC address with U/L bit **0** is a **UAA (Universally Administered Address)**.
 
 A U/L bit of **1** indicates an **LAA (Locally Administered Address)**.
 
-Configure an IPv6 address using EUI-64:
+On a second router with the MAC above, use Day 31’s LAN prefix.
 
 ```text
-R1(config-if)# ipv6 address PREFIX/PREFIX-LENGTH eui-64
+R2(config-if)# ipv6 address 2001:DB8:0:1::/64 eui-64
 ```
+
+Combine the /64 prefix with the interface ID to get **`2001:DB8:0:1:1034:56FF:FE78:9ABC`**.
 
 ## Global Unicast Addresses
 
@@ -57,10 +57,7 @@ A typical global unicast address is divided into:
 | Subnet identifier | **16 bits** |
 | Interface identifier | **64 bits** |
 
-```text
-|------ 48 bits ------|--16--|------------ 64 bits ------------|
- Global routing prefix Subnet        Interface identifier
-```
+A /48 allocation leaves **16 subnet bits** before the /64 boundary. Changing the fourth quartet from `1` to `2` selects a different LAN.
 
 ## Unique Local Addresses
 
@@ -82,9 +79,7 @@ The IPv6 link-local block is **FE80::/10**.
 
 Link-local addresses operate only on the local link and are not routed between networks.
 
-IPv6 interfaces automatically use link-local addressing.
-
-An interface ID can be generated using EUI-64.
+A router can use `FE80::1` on two different links. The outgoing interface tells it which link a neighbour is on.
 
 Enable IPv6 processing on an interface without manually assigning a global IPv6 address:
 

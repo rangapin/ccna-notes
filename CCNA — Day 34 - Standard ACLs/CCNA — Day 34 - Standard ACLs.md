@@ -84,6 +84,8 @@ Inside ACL mode, `10 permit host 192.168.1.50` identifies rule 10, not ACL 10.
 | `192.168.1.75` | 20 — same /24 | Deny |
 | `192.168.2.75` | 30 — neither earlier rule matched | Permit |
 
+**Order matters:** move the /24 deny above the host exception and `.50` matches the deny first. The permit counter stays at zero even when the admin PC sends traffic.
+
 ## Apply the ACL
 
 Creating the list doesn’t filter interface traffic.
@@ -101,9 +103,7 @@ For traffic from A to B, `in` checks packets entering G0/0 **before routing**.
 
 Each interface supports one IPv4 ACL per direction.
 
-Place a standard ACL **near the destination**.
-
-Filtering on the way out to LAN B avoids blocking the same sources from reaching other networks.
+**Why G0/1 outbound?** Suppose R1 also reaches LAN C through G0/2. Blocking `.75` inbound on G0/0 would cut it off from both LANs. Filtering outbound on G0/1 only affects traffic heading to LAN B. Standard ACLs can’t distinguish destinations themselves.
 
 ```text
 R1(config)# interface g0/1

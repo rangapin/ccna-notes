@@ -6,13 +6,7 @@
 
 DNS translates human-readable names into IP addresses so users and applications do not need to remember the numerical address of every server.
 
-```text
-www.example.com
-       ↓ DNS lookup
-93.184.216.34
-       ↓
-Connect to server
-```
+For example, DNS returns `192.0.2.10` for `web.example.com` in a lab. The browser then opens a separate connection to that address.
 
 A host can learn the IP address of its DNS server automatically through **DHCP**.
 
@@ -27,9 +21,7 @@ Two important DNS record types are:
 
 Normal queries and replies typically use **UDP port 53**.
 
-DNS also uses **TCP port 53** for larger responses.
-
-**Protocol clarification:** 512 bytes is the original DNS UDP limit, not a universal cutoff when extensions are used.
+If a UDP reply is truncated, the client can retry over **TCP port 53**. DNS extensions allow UDP replies larger than the original 512-byte limit.
 
 ## Check DNS on Windows
 
@@ -39,6 +31,14 @@ DNS also uses **TCP port 53** for larger responses.
 | `ipconfig /all` | Detailed configuration, including DNS servers |
 | `nslookup HOSTNAME` | Which DNS server answered and which address it returned |
 | `ping HOSTNAME -n NUMBER` | Result of sending a specified number of echo requests |
+
+### Separate name resolution from connectivity
+
+| Observation | What it tells you |
+| --- | --- |
+| `nslookup web.example.com` times out | Check which DNS server the PC uses and whether it can reach that server. |
+| The server returns `NXDOMAIN` | The server answered but reports that the name doesn’t exist. Check the spelling and record. |
+| `ping web.example.com` prints an IP, then times out | The PC resolved the name. The missing ICMP reply is a separate issue. |
 
 ## DNS cache
 
