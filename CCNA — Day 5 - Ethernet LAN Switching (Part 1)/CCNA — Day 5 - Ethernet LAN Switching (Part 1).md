@@ -75,21 +75,10 @@ Assume all three ports are forwarding in the same LAN and the MAC address table 
 
 Flooding sends a copy through every other eligible port in the same VLAN (virtual LAN), never back through the incoming port.
 
-**SW1 learns PC2’s location when PC2 sends a frame**, not when PC1 sends one to PC2.
+PC3 receives a copy of the first frame but ignores it because the destination MAC belongs to PC2. **Flooding doesn’t change the destination MAC.** The frame is still a unicast.
 
 ## MAC address aging
 
 By default, a Cisco switch typically removes a dynamic entry after **300 seconds (5 minutes)** without seeing a frame from that source.
 
-If the destination is no longer in the table, the next unicast frame to it is flooded again.
-
-## Quick self-check
-
-SW1 starts with an empty MAC table. PC1 sends two frames to PC2 before PC2 replies. What happens to the second frame?
-
-<details>
-<summary>Show answer</summary>
-
-SW1 floods it again. Both frames teach SW1 where PC1 is. It learns PC2’s port only when it receives a frame with PC2’s source MAC.
-
-</details>
+If PC1 keeps sending but PC2 stays silent, only PC1’s timer refreshes. Once PC2’s entry expires, SW1 floods frames to PC2 again until it learns PC2’s port from a returning frame.
