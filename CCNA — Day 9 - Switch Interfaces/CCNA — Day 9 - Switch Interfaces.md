@@ -9,9 +9,7 @@ Cisco router and switch interfaces have different default administrative states.
 | **Router** | `administratively down/down` by default | `administratively down/down` by default |
 | **Switch** | normally `up/up` | normally `down/down` |
 
-Router interfaces normally start with `shutdown` applied.
-
-Switch access interfaces are normally enabled.
+**Administratively down** means the port is disabled in configuration. **Down** on an enabled port means there’s no physical link.
 
 | Command | What to check |
 | --- | --- |
@@ -22,18 +20,18 @@ Switch access interfaces are normally enabled.
 
 Multispeed Ethernet ports normally use `speed auto` and `duplex auto`.
 
-To manually set one port to 100 Mbps, full duplex:
+Set four Fast Ethernet ports to 100 Mbps full duplex. Use manual settings only when the other end is configured to match.
 
 ```text
-SW1(config-if)# speed 100
-SW1(config-if)# duplex full
+SW1# configure terminal
+SW1(config)# interface range f0/1 - 4
+SW1(config-if-range)# speed 100
+SW1(config-if-range)# duplex full
+SW1(config-if-range)# end
+SW1# show interfaces status
 ```
 
-To select multiple ports before applying the same settings, use `interface range`.
-
-```text
-SW1(config)# interface range g0/1 - 4
-```
+For a single port, use `interface f0/1` instead of `interface range`.
 
 ## Duplex and collision domains
 
@@ -62,7 +60,7 @@ It is used on half-duplex Ethernet to detect and recover from collisions.
 1. A device listens before transmitting.
 2. If the medium is free, it sends the frame.
 3. If a collision occurs, a **jamming signal** informs the other devices.
-4. Each device waits a random period of time.
+4. Each sender waits a random time so they’re less likely to collide again.
 5. The devices attempt to transmit again.
 
 Full-duplex switched Ethernet does not need CSMA/CD because collisions do not occur under normal operation.
@@ -79,13 +77,14 @@ With autonegotiation, neighboring interfaces advertise their capabilities and ch
 | Duplex at 10 or 100 Mbps | Half duplex |
 | Duplex at 1000 Mbps or higher | Full duplex |
 
-A 10/100/1000 port’s lowest speed is **10 Mbps**.
+### A link can be up and still be slow
 
-**Duplex mismatch:** one side is manually set to 100 Mbps full duplex, while the other detects 100 Mbps but falls back to half duplex.
+| End | Setting | Actual link |
+| --- | --- | --- |
+| SW1 | Manually fixed | 100 Mbps, full duplex |
+| SW2 | Auto | Detects 100 Mbps, falls back to half duplex |
 
-The speeds match, but the duplex settings don’t.
-
-This can cause collisions and poor performance.
+SW2 expects only one side to transmit at a time. SW1 can transmit while receiving. This **duplex mismatch** can cause collisions and poor performance. Check `show interfaces status` on **both** switches. Use auto on both ends or match both settings manually.
 
 ## Interface Error Counters
 
@@ -99,14 +98,3 @@ The `show interfaces` command includes useful error counters.
 | **frame** | Frames with an incorrect or illegal format |
 | **input errors** | Total of various receive-side errors |
 | **output errors** | Frames the switch attempted to send but failed due to an error |
-
-## Quick self-check
-
-A 100 Mbps link is up but slow. One end is fixed at full duplex and the other uses auto. What would you check?
-
-<details>
-<summary>Show answer</summary>
-
-Run `show interfaces` on both ends. The auto side may detect 100 Mbps but fall back to half duplex. The link can stay up despite the mismatch.
-
-</details>
