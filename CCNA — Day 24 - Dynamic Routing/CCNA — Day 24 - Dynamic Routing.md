@@ -88,7 +88,7 @@ A lower AD is preferred.
 | Directly connected | **0** |
 | Static | **1** |
 | eBGP | **20** |
-| EIGRP | **90** |
+| Internal EIGRP | **90** |
 | IGRP | **100** |
 | OSPF | **110** |
 | IS-IS | **115** |
@@ -111,7 +111,15 @@ For competing routes to the **same network and prefix length**, identify what yo
 
 In `[110/3]`, **110** is the administrative distance and **3** is the OSPF cost.
 
-Don’t compare an OSPF cost directly with a RIP hop count.
+### Installing a route vs forwarding a packet
+
+| Candidate | AD | Result |
+| --- | ---: | --- |
+| OSPF `10.0.0.0/8` | 110 | Installed |
+| RIP `10.0.0.0/8` | 120 | Loses to OSPF for the same prefix |
+| RIP `10.1.0.0/16` | 120 | Installed separately |
+
+A packet for **10.1.2.3** follows RIP’s /16 because it is the longest match. A packet for **10.2.2.3** follows OSPF’s /8. AD settled the competition between the two /8s before any packet arrived.
 
 ## Floating Static Routes
 
@@ -119,13 +127,7 @@ A **floating static route** is a static route configured with a higher AD than t
 
 It remains available as a backup if the dynamic route disappears.
 
-Configure a static route with an explicit AD:
-
-```text
-R1(config)# ip route DESTINATION MASK NEXT-HOP AD
-```
-
-Example:
+Set the backup AD at the end of the command.
 
 ```text
 R1(config)# ip route 10.0.0.0 255.0.0.0 10.0.13.2 115
