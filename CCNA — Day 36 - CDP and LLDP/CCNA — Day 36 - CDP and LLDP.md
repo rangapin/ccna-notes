@@ -55,18 +55,17 @@ R1(config)# cdp advertise-v2
 
 ## Configure LLDP
 
-Enable LLDP globally:
+Enable LLDP globally, then select which directions to enable on the interface.
 
 ```text
 R1(config)# lldp run
-```
-
-Unlike CDP, LLDP lets you control **transmission and reception separately** on each interface.
-
-```text
+R1(config)# interface g0/0
 R1(config-if)# lldp transmit
 R1(config-if)# lldp receive
+R1(config-if)# exit
 ```
+
+**One-way discovery:** R1 sees SW1, but SW1 can’t see R1. The working direction proves SW1 transmits and R1 receives. Check **R1 transmit** and **SW1 receive** for the missing direction. Old entries can remain until their holdtime expires.
 
 Configure the three timers in global configuration mode:
 
@@ -78,7 +77,7 @@ R1(config)# lldp reinit SECONDS
 
 ## Verify discovery
 
-Use these commands in privileged EXEC mode.
+In the neighbour table, **Local Interface** is your end of the cable. **Port ID** identifies the far end. A row showing SW1, local Gi0/0 and remote Gi0/2 means R1 Gi0/0 connects to SW1 Gi0/2.
 
 | What to check | CDP | LLDP |
 | --- | --- | --- |
