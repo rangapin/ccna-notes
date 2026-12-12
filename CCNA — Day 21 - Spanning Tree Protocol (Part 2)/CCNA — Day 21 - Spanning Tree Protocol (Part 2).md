@@ -12,23 +12,9 @@ Classic 802.1D STP uses five port states:
 | **Forwarding** | Sends and receives | Yes | Yes | Stable |
 | **Disabled** | No | No | No | Stable |
 
-A **non-designated port** remains in the blocking state.
+A non-designated port stays **blocking**. A port selected to forward first listens for BPDUs, then learns source MACs before forwarding user traffic. Learning in advance reduces unknown-unicast flooding when the port opens.
 
-A root or designated port that is moving toward forwarding progresses through:
-
-```text
-Blocking
-   ↓
-Listening   15 seconds
-   ↓
-Learning    15 seconds
-   ↓
-Forwarding
-```
-
-A forwarding port can move directly to blocking because blocking cannot create a loop.
-
-In normal classic STP operation, the reverse transition takes **15 + 15 = 30 seconds**.
+A forwarding port can block immediately to break a loop.
 
 ## STP Timers
 
@@ -40,19 +26,12 @@ In normal classic STP operation, the reverse transition takes **15 + 15 = 30 sec
 
 The **root bridge's timer values** determine the timers used throughout the STP topology.
 
-A switch receiving BPDUs resets the Max Age timer.
+### Why convergence can take 30 or 50 seconds
 
-If BPDUs stop arriving and the timer reaches zero, STP reevaluates the topology.
-
-If the switch must also wait for Max Age, the total can reach **50 seconds**:
-
-```text
-Max Age        20 s
-Listening      15 s
-Learning       15 s
----------------
-Maximum        50 s
-```
+| What the switch detects | Default wait before a replacement port forwards |
+| --- | --- |
+| Direct link failure, replacement selected immediately | Listening 15 s + Learning 15 s = **30 s** |
+| Link stays up but expected BPDUs stop | Up to 20 s for old information to expire, then 30 s = **up to 50 s** |
 
 ## BPDU Forwarding and Destination MAC Addresses
 
@@ -223,13 +202,11 @@ Loop Guard is most useful on **root and non-designated ports**, which are expect
 
 ## Root Guard vs Loop Guard
 
-Root Guard and Loop Guard are **mutually exclusive on the same interface**.
-
-| Feature | Protects against | Typical port behavior being protected |
+| Example | What went wrong | Protection |
 | --- | --- | --- |
-| **Root Guard** | An unexpected superior BPDU changing the root bridge | Prevents a designated port from becoming a root port |
-| **Loop Guard** | Loss of expected BPDUs, such as from a unidirectional link | Prevents a root/non-designated port from becoming designated and forwarding |
+| A downstream switch claims a better path to the root | A designated port receives a **superior BPDU** | Root Guard keeps that port from becoming a root port. |
+| A blocked uplink stops hearing its neighbour while the link stays up | **Expected BPDUs disappear** | Loop Guard prevents the port from incorrectly starting to forward. |
 
-If both are configured sequentially on the same interface, the later `spanning-tree guard ...` command replaces the earlier one.
+Both recover automatically when the BPDU problem clears. BPDU Guard instead puts the port into **err-disabled**.
 
-An interface-level Root Guard setting also overrides globally enabled Loop Guard on that interface.
+Root Guard and Loop Guard are mutually exclusive on one interface. The last interface guard command wins. Interface Root Guard also overrides global Loop Guard.
