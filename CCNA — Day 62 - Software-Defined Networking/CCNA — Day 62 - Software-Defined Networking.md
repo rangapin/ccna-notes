@@ -120,9 +120,15 @@ Three technologies provide key functions in the SD-Access overlay:
 
 **LISP** stands for **Locator ID Separation Protocol**. It maps endpoint identifiers to routing locators so the fabric can determine where an endpoint is reachable.
 
-**VXLAN** carries traffic through virtual tunnels between fabric nodes.
+**VXLAN** carries traffic between fabric nodes. **CTS (Cisco TrustSec)** applies group-based access policy.
 
-**CTS** stands for **Cisco TrustSec** and provides policy control such as security policy.
+### Follow a packet between two edge nodes
+
+1. A laptop sends traffic to a printer on another edge node. If the mapping isn’t cached, the ingress edge uses **LISP** to find the printer’s edge node through the control plane.
+2. The ingress edge wraps the frame in **VXLAN**. The routed underlay forwards it to the remote edge.
+3. The remote edge removes the encapsulation and delivers the frame if policy permits.
+
+The control node supplies location information. A **border node** is needed when traffic leaves the fabric, for example to reach the WAN.
 
 ---
 
