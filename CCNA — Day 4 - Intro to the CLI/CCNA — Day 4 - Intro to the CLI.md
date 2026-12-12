@@ -110,3 +110,14 @@ Router(config)# no service password-encryption
 This stops automatic Type 7 protection for future passwords.
 
 It does **not** decrypt passwords already stored in Type 7 form.
+
+## Quick self-check
+
+A change works immediately but disappears after a reboot. Which two configurations would you compare before rebooting?
+
+<details>
+<summary>Show answer</summary>
+
+Compare `show running-config` with `show startup-config`. If the change is only in the running configuration, save it before rebooting with `copy running-config startup-config`.
+
+</details>
