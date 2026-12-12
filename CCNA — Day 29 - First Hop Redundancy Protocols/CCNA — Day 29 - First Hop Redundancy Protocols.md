@@ -48,17 +48,7 @@ It uses the **virtual MAC** as the source and `FFFF.FFFF.FFFF` as the destinatio
 
 Switches learn the new port from the source MAC.
 
-```text
-Old active router fails
-        ↓
-Standby becomes active
-        ↓
-New active sends gratuitous ARP
-        ↓
-Switches relearn the virtual MAC
-        ↓
-Traffic moves to the new active router
-```
+**What actually moves?** The host keeps the same virtual IP → virtual MAC mapping. The switch changes its virtual MAC → physical port entry from R1’s port to R2’s.
 
 ## Preemption
 
@@ -66,7 +56,7 @@ Traffic moves to the new active router
 
 **Preemption** allows a better candidate to reclaim the active role when it returns.
 
-**Scope clarification:** the non-preemptive default described here applies to HSRP, not to every FHRP.
+HSRP has preemption disabled by default.
 
 ## HSRP, VRRP, and GLBP
 
@@ -102,18 +92,27 @@ Different routers can be active for different VLANs, allowing load balancing acr
 
 ## Basic HSRP Configuration
 
-Configure the participating interface on each router.
+On the two LAN interfaces, use the same HSRP version, group and virtual IP. Both physical interfaces already have unique IPs in the same subnet.
 
 ```text
 R1(config-if)# standby version 2
-R1(config-if)# standby GROUP-NUMBER ip VIRTUAL-IP
-R1(config-if)# standby GROUP-NUMBER priority PRIORITY
-R1(config-if)# standby GROUP-NUMBER preempt
+R1(config-if)# standby 10 ip 172.16.0.252
+R1(config-if)# standby 10 priority 110
+R1(config-if)# standby 10 preempt
+
+R2(config-if)# standby version 2
+R2(config-if)# standby 10 ip 172.16.0.252
 ```
 
-**`priority`** influences which router wins the election.
+Check `show standby brief` on both routers.
 
-**`preempt`** allows the preferred router to take back the active role.
+| Event | Active | Reason |
+| --- | --- | --- |
+| Both online | R1 | Priority 110 beats R2’s default 100 |
+| R1 fails | R2 | Standby takes over automatically |
+| R1 returns | R1 | Higher priority **and** preemption enabled on R1 |
+
+Without `preempt` on R1, a healthy R2 would remain active after R1 returned.
 
 ## VRRP
 
