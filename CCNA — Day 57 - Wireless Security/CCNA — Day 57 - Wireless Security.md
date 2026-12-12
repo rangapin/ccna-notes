@@ -49,10 +49,7 @@ Three main roles are involved:
 | **Authenticator** | Device providing access, such as an AP or switch |
 | **Authentication server** | Validates credentials, commonly using RADIUS |
 
-```text
-Supplicant ---- Authenticator ---- Authentication Server
-  Client             AP                  RADIUS
-```
+**Example:** a laptop requests access to the staff SSID. The AP or controller relays the laptop’s EAP exchange to the RADIUS server. The server returns its decision. The authenticator controls whether the laptop can send normal traffic.
 
 ---
 
@@ -102,17 +99,13 @@ A **PAC (Protected Access Credential)** is supplied to the client and used to es
 
 ## Personal and Enterprise Modes
 
-WPA security can operate in two broad modes:
+| Mode | How the client proves its identity |
+| --- | --- |
+| WPA2-Personal | Uses a pre-shared key (PSK) shared by the WLAN’s users |
+| WPA3-Personal | Uses a password with SAE |
+| Enterprise | Uses 802.1X/EAP, often with individual credentials or certificates |
 
-- **Personal:** clients authenticate using a **PSK (Pre-Shared Key)**.
-- **Enterprise:** clients authenticate through **802.1X/EAP** using an authentication server.
-
-```text
-Personal:   Client ---- shared PSK ---- AP
-
-Enterprise: Client ---- AP ---- Authentication Server
-                    802.1X/EAP
-```
+**When an employee leaves**, IT can revoke an individual Enterprise account or certificate. With one shared WPA2 password, removing that person’s access requires changing the password on the remaining devices too.
 
 ---
 
