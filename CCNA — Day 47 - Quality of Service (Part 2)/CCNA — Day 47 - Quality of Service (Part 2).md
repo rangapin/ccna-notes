@@ -58,6 +58,16 @@ ToS byte
 
 Six bits provide **64 possible values**, from 0 to 63.
 
+### Follow Day 46’s voice packet
+
+| Where | What happens to the marking |
+| --- | --- |
+| Phone → switch | The VLAN 20 tag carries PCP **5**. The IP packet can also carry DSCP **EF (46)**. |
+| Router | The router removes the incoming Ethernet header, including its tag. DSCP stays in the IP header unless policy changes it. |
+| Congested WAN link | A configured policy can match EF and serve the voice queue first. |
+
+**PCP and DSCP can coexist.** Marking identifies traffic. Scheduling determines when it leaves.
+
 ## Choose a DSCP marking
 
 | Group | Meaning | Purpose |
@@ -73,11 +83,7 @@ Read **AFxy** as two separate decisions.
 
 **x = traffic class** (1–4).
 
-The notes use higher classes for higher priority.
-
-**y = drop precedence** (1–3).
-
-Within the same class, a higher value means a greater chance of being dropped during congestion.
+**y = drop precedence** (1–3). Within one class, higher y means greater risk of being dropped during congestion.
 
 ### Compare the digits
 
@@ -86,9 +92,7 @@ Within the same class, a higher value means a greater chance of being dropped du
 | AF31 vs AF33 | Class 3 | AF33 is more likely to be dropped |
 | AF33 vs AF43 | Drop precedence 3 | Class 3 vs class 4 |
 
-**Policy clarification:** the device’s QoS policy determines how classes are served.
-
-A larger DSCP number alone doesn’t guarantee earlier transmission.
+**AF33 vs AF43:** the second digit is equal, but the queues can have different policies. You need the scheduling policy to know which goes first.
 
 ### Convert AF to decimal
 
@@ -161,13 +165,7 @@ Classification ───┼─ Video queue ───┼─ Scheduler → Output 
 
 ## Low Latency Queuing
 
-**LLQ (Low Latency Queuing)** designates one or more queues as **strict-priority queues**.
-
-If the strict-priority queue contains traffic, it is serviced before other queues.
-
-This helps minimize delay and jitter for traffic such as voice and video.
-
-A strict-priority queue can starve other traffic if it is allowed to consume all bandwidth, so policing can limit how much traffic enters or uses the priority queue.
+**LLQ (Low Latency Queuing)** gives selected traffic a strict-priority queue. A waiting voice packet can go next, but it can’t interrupt a frame already being transmitted. Limit the priority traffic during congestion so other queues still get service.
 
 ## Shaping vs Policing
 
@@ -178,6 +176,4 @@ Both **shaping** and **policing** control traffic rate.
 | **Shaping** | Buffers excess traffic in a queue and sends it later |
 | **Policing** | Drops excess traffic, or can remark it depending on policy |
 
-A configurable amount of short-term **burst traffic** can be allowed.
-
-This accommodates applications that send data in bursts rather than at a constant rate.
+**Example:** a 10 Mbps burst hits a 5 Mbps limit. Once the burst allowance is exhausted, a shaper queues excess traffic if space remains. A policer drops or remarks it immediately. Shaping trades extra delay for fewer drops.
