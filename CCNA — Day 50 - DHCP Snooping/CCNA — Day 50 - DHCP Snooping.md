@@ -73,20 +73,19 @@ The table can also be used by other security features such as Dynamic ARP Inspec
 
 ## Configuring DHCP Snooping
 
-Enable snooping **globally and for the VLAN**.
+SW1 serves clients on G0/1. Legitimate server replies enter through G0/24. Enable snooping globally and on the client VLANs, then trust the **incoming server path**.
 
 ```text
 SW1(config)# ip dhcp snooping
-SW1(config)# ip dhcp snooping vlan VLAN-NUMBER
-```
-
-On the interface where legitimate server replies arrive, configure trust:
-
-```text
+SW1(config)# ip dhcp snooping vlan 10,20
+SW1(config)# interface g0/24
 SW1(config-if)# ip dhcp snooping trust
+SW1(config-if)# end
+SW1# show ip dhcp snooping
+SW1# show ip dhcp snooping binding
 ```
 
-Leave client-facing ports untrusted.
+A Discover from G0/1 can pass while an Offer arriving on that same port is dropped. After a successful lease, look for the PC’s binding, for example `192.168.10.21`, MAC `0011.2233.4455`, VLAN 10, G0/1.
 
 ## DHCP Snooping Rate Limiting
 
