@@ -93,3 +93,14 @@ TCP/IP is the protocol suite used in practice; OSI layer numbers are common in n
 | 1 — Physical | 1 — Physical |
 
 This is why **Layer 7** usually means the application layer, even though it’s Layer 5 in the five-layer model.
+
+## Quick self-check
+
+You open a website on a remote network. What are the destination IP and destination MAC on the first Ethernet link?
+
+<details>
+<summary>Show answer</summary>
+
+The packet targets the web server’s IP address. The Ethernet frame targets the default gateway’s MAC address because the gateway is the next hop.
+
+</details>
