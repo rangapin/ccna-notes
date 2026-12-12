@@ -1,33 +1,16 @@
 # CCNA — Day 1: Network Devices
 
-A **network** connects devices so they can communicate and share resources.
-
-Each participating device is a **node**.
-
-Even two PCs connected by a single cable form a network.
+A **network** lets devices communicate and share resources. Even two PCs connected by a cable form a network. Each participating device is a **node**.
 
 ## Clients and servers
 
-A **client** requests a service.
+A **client** requests a service. A **server** provides it. Both are **end hosts**, also called **endpoints**.
 
-A **server** provides it.
-
-Both are **end hosts**, also called **endpoints**.
-
-```text
-PC1 (client)  ── request a file ──→  PC2 (server)
-              ←──── send file ─────
-```
-
-The role depends on the exchange.
-
-If PC2 requests a file from PC1, their roles reverse.
+The same device can play both roles. When you download a video from a website, your phone is the **client**. When a friend requests that video directly from your phone and you share it, your phone is the **server**.
 
 ## Switches and routers
 
-A **LAN (Local Area Network)** connects devices in a local area.
-
-A switch connects hosts within a LAN so each host doesn’t need a direct cable to every other host.
+A **LAN (Local Area Network)** connects devices in a limited area, such as an office. A switch lets each device connect to one central point instead of needing a separate cable to every other device.
 
 ```text
 New York LAN                                  Tokyo LAN
@@ -36,38 +19,29 @@ PC1 ─────┐
 Printer ─┘
 ```
 
-| | Layer 2 switch | Router |
-| --- | --- | --- |
-| Connects | Hosts within the same LAN | Different networks |
-| Interfaces (ports) | Often 24 or more | Usually fewer |
-| Cisco examples | Catalyst 9200, 3650 | ISR 900, 1000, 4000 |
+| What PC1 does | Where the traffic goes |
+| --- | --- |
+| Prints locally | SW1 forwards the traffic directly to the printer. Both devices are on the same LAN. |
+| Downloads a file from Tokyo | SW1 forwards the traffic to R1 because the server is on another network. In Tokyo, R2 forwards it through SW2 to the server. |
 
-**PC1 → printer:** SW1 can deliver the traffic locally.
+**If R1 fails**, PC1 can still print locally. Only the trip to Tokyo needs R1.
 
-**PC1 → Tokyo server:** R1 forwards traffic beyond the local network.
+| Device | Main job | Typical ports | Cisco examples |
+| --- | --- | --- | --- |
+| Layer 2 switch | Connect hosts within a LAN | Often 24 or more | Catalyst 9200, 3650 |
+| Router | Connect different networks | Usually fewer | ISR 900, 1000, 4000 |
 
 A cloud in a diagram often represents the Internet or a network whose internal details aren’t shown.
 
 ## Firewalls
 
-A **firewall** checks traffic against configured rules to decide what to permit or deny.
+A **firewall** uses configured rules to permit or deny traffic. For example, the Tokyo office could allow PC1 to access its web server while blocking access to a private file server.
 
-| Type | What it protects |
+| Type | Which traffic can it filter? |
 | --- | --- |
-| Network firewall | Filters traffic between networks. It can sit on either side of a router. |
-| Host-based firewall | Software that filters traffic entering or leaving one device. |
+| Network firewall | Traffic passing through it between networks. It can sit on either side of the router. |
+| Host-based firewall | Traffic entering or leaving the device running the firewall software. |
 
 A **next-generation firewall (NGFW)** adds more advanced filtering to traditional firewall functions.
 
 Cisco examples include the **ASA (Adaptive Security Appliance) 5500-X** and **Firepower 2100**.
-
-## Quick self-check
-
-PC1 shares a file with a colleague on the same LAN. Which PC is the server, and does the transfer need a router?
-
-<details>
-<summary>Show answer</summary>
-
-PC1 is the server because it provides the file. The switch can deliver it locally. If the colleague shares a file back, the roles reverse.
-
-</details>
