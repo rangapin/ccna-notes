@@ -73,3 +73,14 @@ R1(config-if)# description ## to SW1 ##
 | --- | --- |
 | `show interfaces description` | Interface descriptions and status |
 | `show interfaces gigabitethernet 0/0` | Layer 1 and 2 details, MAC address, burned-in address (BIA) and IP information |
+
+## Quick self-check
+
+For 155.200.12.34/16, is 155.200.12.255 a usable host address?
+
+<details>
+<summary>Show answer</summary>
+
+Yes. The last **two** octets are host bits. The broadcast address is `155.200.255.255`, so ending in `.255` alone doesn’t make an address a broadcast.
+
+</details>
