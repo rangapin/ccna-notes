@@ -41,9 +41,7 @@ Three router roles are used:
 | **PE** | Provider Edge |
 | **P** | Provider / core |
 
-The **CE router does not run MPLS**.
-
-MPLS is used within the service-provider network by PE and P routers.
+In this design, the CE sends ordinary customer traffic to the PE. The provider’s PE and P routers handle MPLS labels. **Traffic separation doesn’t imply encryption.**
 
 ### Which routers exchange routes?
 
@@ -56,6 +54,8 @@ Site A          Provider network          Site B
 | --- | --- | --- |
 | Layer 3 MPLS VPN | **CE ↔ PE** | The customer router exchanges routes with the provider |
 | Layer 2 MPLS VPN | **CE ↔ CE** | The provider network behaves like a direct link between the customer routers |
+
+**Example:** Branch A advertises `10.10.0.0/16` over a Layer 3 MPLS VPN. Its CE sends the route to the local PE. At Branch B, the CE learns the route from **its own PE**. The two CE routers never need to form a direct adjacency.
 
 ## Internet Access Technologies
 
