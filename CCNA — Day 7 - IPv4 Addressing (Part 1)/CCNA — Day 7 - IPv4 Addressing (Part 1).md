@@ -29,30 +29,20 @@ Bit value    128  64  32  16   8   4   2   1
 
 **11101100** → 128 + 64 + 32 + 8 + 4 = **236**
 
-## Decimal to Binary
+## Decimal to binary
 
-To convert decimal to binary, work from the largest bit value to the smallest.
+Work left to right. If a bit value fits into the remainder, write 1 and subtract it. Otherwise write 0 and keep the remainder.
 
-If the value can be subtracted, write `1`; otherwise write `0`.
+| Bit value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bit chosen for 221 | 1 | 1 | 0 | 1 | 1 | 1 | 0 | 1 |
+| Remainder | 93 | 29 | 29 | 13 | 5 | 1 | 1 | 0 |
 
-```text
-221
+**221 = `11011101`**. A quick check is to subtract the missing values from an all-ones octet. Here, 255 − 32 − 2 = 221.
 
-221 - 128 = 93   -> 1
- 93 - 64  = 29   -> 1
- 29 - 32         -> 0
- 29 - 16  = 13   -> 1
- 13 - 8   = 5    -> 1
-  5 - 4   = 1    -> 1
-  1 - 2          -> 0
-  1 - 1   = 0    -> 1
+## IPv4 address classes
 
-221 = 11011101
-```
-
-## IPv4 Address Classes
-
-Classful IPv4 addressing divides addresses according to the first bits and first-octet value.
+The leading bits of the first octet identify the historical address class. **When a prefix is given, use it** to find the network boundary. For example, `10.1.2.3/24` has 24 network bits even though Class A defaults to `/8`.
 
 | Class | First bits | First-octet range | Default prefix |
 | --- | --- | ---: | ---: |
@@ -93,8 +83,4 @@ For **192.168.1.0/24**, the first three octets stay fixed and the last octet ide
 | Last usable | Broadcast − 1 | `192.168.1.254` |
 | Broadcast | All host bits 1 | `192.168.1.255` |
 
-The network address identifies the subnet itself.
-
-The broadcast address targets all hosts on that subnet.
-
-Neither address can be assigned to a host in this /24.
+The network address names the subnet. The broadcast address reaches all hosts on it. That leaves **254 usable addresses** in this /24.

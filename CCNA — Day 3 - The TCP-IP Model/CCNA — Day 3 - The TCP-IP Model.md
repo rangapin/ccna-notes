@@ -27,15 +27,17 @@ PC1 ── SW1 ── R1 ── SW2 ── Server
 └── first hop ─┘└── second hop ──┘
 ```
 
-When PC1 sends a web request to the remote server:
+PC1 opens an HTTPS connection to the server over TCP. Three pieces of information guide delivery at different stages.
 
-- **Layer 2:** the first frame uses R1’s MAC address as its destination. The switches don’t count as routed hops.
-- **Layer 3:** the packet’s destination IP identifies the server. R1 uses it to choose where to forward the packet.
-- **Layer 4:** the destination port identifies the service on the server.
+| Layer | Destination on the first link | What happens at R1 |
+| --- | --- | --- |
+| 2 — Ethernet | R1’s LAN MAC | R1 builds a new frame addressed to the server’s MAC. |
+| 3 — IP | Server’s IP address | R1 uses this address to choose the outgoing interface. |
+| 4 — TCP | Port 443 | The port stays the same so the server can deliver the request to its HTTPS service. |
 
-**TCP (Transmission Control Protocol)** provides reliable delivery.
+SW1 and SW2 forward frames within each LAN. Only R1 moves the packet between networks.
 
-**UDP (User Datagram Protocol)** has less overhead and doesn’t guarantee delivery.
+**TCP (Transmission Control Protocol)** provides reliable, ordered delivery by tracking data and retransmitting missing segments. **UDP (User Datagram Protocol)** has less overhead and leaves recovery to the application.
 
 **ICMP (Internet Control Message Protocol)** operates at Layer 3, not Layer 4.
 
@@ -59,9 +61,7 @@ L2  Ethernet header + packet + trailer      = Frame
 L1  Bits transmitted as signals
 ```
 
-The IP packet is the Ethernet frame’s payload.
-
-The Ethernet header goes first and the error-checking trailer goes last.
+**Payload depends on the layer.** Ethernet carries the entire IP packet. IP carries the TCP segment or UDP datagram.
 
 **Decapsulation** reverses the process.
 

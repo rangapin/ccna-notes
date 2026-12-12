@@ -8,9 +8,9 @@ Shared specifications let equipment from different vendors work together.
 
 ## Link speeds
 
-A **bit** is a 0 or 1. **8 bits = 1 byte**.
+A **bit** is a 0 or 1. **8 bits = 1 byte**. Divide a link speed in bits per second by 8 to get bytes per second.
 
-Link speeds use bits per second (bps), not bytes per second.
+A **100 Mbps** link can carry at most **12.5 MB/s** before protocol overhead.
 
 | Unit | Bits per second |
 | --- | ---: |
@@ -51,7 +51,7 @@ At **1/10 Gbps** over the copper standards above, all four pairs carry traffic i
 
 ### Straight-through vs crossover
 
-The sender’s transmit pair must reach the other device’s receive pair.
+Follow pins **1 and 2** from a PC. A switch receives on those pins, so a straight-through cable works. A router transmits on them, so a crossover cable must connect them to **3 and 6** instead.
 
 | 10/100 Mbps connection | Cable without Auto MDI-X | Why |
 | --- | --- | --- |
@@ -86,4 +86,4 @@ In the cable, the **core** carries light, the **cladding** keeps it in the core,
 | 10GBASE-LR | 802.3ae | 10 Gbps | Single-mode | 10 km |
 | 10GBASE-ER | 802.3ae | 10 Gbps | Single-mode | 40 km |
 
-Actual reach depends on the optics and fiber grade. **1000BASE-LX** is a useful example: the same standard supports different distances on different fiber types.
+**Example:** For a 2 km link at 1 Gbps, 1000BASE-LX works over single-mode fiber. Its 550 m multimode limit falls short. Check both the optics and fiber grade when comparing distances.

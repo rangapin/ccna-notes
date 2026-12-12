@@ -6,11 +6,9 @@ The **CLI (Command-Line Interface)** uses text commands rather than the graphica
 
 ## Connect to the console
 
-Use a terminal emulator such as PuTTY.
+The console gives you local access even before the device has an IP address. Connect with a terminal emulator such as PuTTY.
 
-Common Cisco console ports include **RJ-45** and **USB Mini-B**.
-
-An RJ-45 console connection uses a **rollover cable**, not an Ethernet patch cable.
+Cisco console ports include **USB Mini-B** and **RJ-45**. The RJ-45 console port looks like an Ethernet port but uses a **rollover cable**.
 
 | Speed | Data bits | Parity | Stop bits | Flow control |
 | --- | --- | --- | --- | --- |
@@ -28,18 +26,7 @@ Type only the command after the prompt.
 | `Router#` | Privileged EXEC | Inspect and save configurations, enter configuration mode |
 | `Router(config)#` | Global configuration | Change device settings |
 
-```text
-Router> enable
-Router# configure terminal
-Router(config)# exit
-Router#
-```
-
-**`enable`** changes your access level.
-
-**`configure terminal`** lets you change the running configuration.
-
-**`exit`** goes back one mode; it doesn’t save changes.
+**`enable`** moves from `>` to `#`. **`configure terminal`** enters `(config)#`. **`exit`** returns one level without saving.
 
 ## Find a command
 
@@ -82,10 +69,12 @@ The hash type depends on the IOS version and configuration.
 
 | Configuration | When it matters | View it |
 | --- | --- | --- |
-| Running-config | Active now; changes take effect immediately | `show running-config` |
+| Running-config | Active now. Changes take effect immediately | `show running-config` |
 | Startup-config | Saved settings loaded at startup | `show startup-config` |
 
 ```text
+Router> enable
+Router# configure terminal
 Router(config)# enable secret PASSWORD
 Router(config)# do show running-config
 Router(config)# exit
@@ -95,7 +84,7 @@ Router# show startup-config
 
 **`do`** runs an EXEC command without leaving configuration mode.
 
-**`copy running-config startup-config`** saves the active settings for the next restart.
+Read `copy` as **source → destination**. Here the running configuration is copied to startup. If you skip this step, the new secret works immediately but disappears after a reboot.
 
 Other save commands are `write memory` and `write`.
 

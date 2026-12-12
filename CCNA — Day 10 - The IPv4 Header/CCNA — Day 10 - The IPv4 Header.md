@@ -32,11 +32,11 @@ The Version field is `0100` for IPv4 and `0110` for IPv6.
 | IHL (Internet Header Length) | Header only | 4-byte words | 5–15 words = 20–60 bytes |
 | Total Length | Header + encapsulated data | Bytes | 20–65,535 bytes |
 
-**IHL = 5** means 5 × 4 = **20 bytes**, not 5 bytes.
+**Payload bytes = Total Length − (IHL × 4)**
 
-An IHL above 5 indicates additional header space for **Options**.
+For a 1,500-byte packet with IHL 5, the header takes 20 bytes and the payload takes **1,480 bytes**. At the same total length, IHL 6 leaves **1,476 bytes** because the header takes 24 bytes.
 
-Options are rarely used and occupy up to 320 bits (40 bytes).
+An IHL above 5 indicates space for options and any padding.
 
 ## DSCP and ECN
 
@@ -50,15 +50,9 @@ It requires support from both endpoints and the underlying network infrastructur
 
 ## Fragmentation
 
-Packets can be fragmented when they are larger than the **MTU (Maximum Transmission Unit)**.
+The **MTU (Maximum Transmission Unit)** limits the IP packet size on a link, commonly 1,500 bytes on Ethernet. If an IPv4 packet is too large for the next link, a router can fragment it when **DF = 0**. With **DF = 1**, it must drop the oversized packet.
 
-The MTU is usually **1500 bytes**.
-
-The receiving host reassembles the fragments.
-
-### Identification
-
-All fragments from the same original packet carry the same **Identification** value.
+The destination reassembles the fragments. They share the original packet’s **Identification** value.
 
 ### Flags
 
@@ -70,13 +64,16 @@ The 3-bit Flags field contains:
 | 1 | **DF — Don't Fragment** | Indicates the packet should not be fragmented |
 | 2 | **MF — More Fragments** | `1` if more fragments follow; `0` for the final fragment |
 
-An unfragmented packet has **MF = 0**.
+### Read MF and Fragment Offset together
 
-### Fragment Offset
+**Fragment Offset** tells the receiver where the fragment’s data belongs, in units of 8 bytes. An offset of 185 means the data starts 1,480 bytes into the original payload.
 
-The **Fragment Offset** identifies a fragment's position in the original packet.
-
-This allows fragments to be reassembled correctly even if they arrive out of order.
+| Offset | MF | Meaning |
+| --- | --- | --- |
+| 0 | 0 | Unfragmented packet |
+| 0 | 1 | First fragment |
+| Greater than 0 | 1 | Middle fragment |
+| Greater than 0 | 0 | Last fragment |
 
 ## Time To Live
 
@@ -106,6 +103,4 @@ The **Protocol** field identifies the encapsulated upper-layer protocol.
 
 A router checks the **IPv4 header** for errors and drops the packet if the checksum fails.
 
-The IPv4 checksum does **not** cover the encapsulated data.
-
-TCP and UDP have their own checksum fields.
+**Why the checksum changes at each hop:** the router reduces TTL, which changes the header. It updates the header checksum before forwarding. The payload is outside this check. TCP and UDP have separate checksum fields.
