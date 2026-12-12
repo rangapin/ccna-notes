@@ -17,13 +17,16 @@ The default reference bandwidth is **100 Mbps**.
 | 1 Gbps | **1** |
 | 10 Gbps | **1** |
 
-**Why change the reference bandwidth?**
+Costs are whole numbers with a minimum of **1**. With the default reference, even a 10 Gbps link can’t score lower than Fast Ethernet.
 
-With the default setting, OSPF assigns the same cost to a 100 Mbps link and a 10 Gbps link.
+### Compare two paths to the same router
 
-Increase the reference bandwidth to distinguish faster links.
+| Path | Default reference | 10,000 Mbps reference |
+| --- | ---: | ---: |
+| One 100 Mbps link | 1 | 100 |
+| Two 1 Gbps links | 1 + 1 = 2 | 10 + 10 = 20 |
 
-Use the same reference bandwidth on all OSPF routers.
+The direct link wins by default. After `auto-cost reference-bandwidth 10000` on all routers, the two gigabit links win. **Add the outgoing interface costs along the path** and choose the lowest total.
 
 ## Change how OSPF calculates cost
 
@@ -68,19 +71,15 @@ At **Full**, their link-state databases (LSDBs) are synchronised.
 | **Loading** | Routers request missing LSAs with LSRs and receive them in LSUs |
 | **Full** | The adjacency is complete and the databases match |
 
-**Exchange** compares summaries.
+## OSPF message types
 
-**Loading** retrieves the missing information.
-
-## OSPF Message Types
-
-| Type | Message |
-| ---: | --- |
-| **1** | Hello |
-| **2** | Database Description (**DBD**) |
-| **3** | Link State Request (**LSR**) |
-| **4** | Link State Update (**LSU**) |
-| **5** | Link State Acknowledgement (**LSAck**) |
+| Type | Message | Job |
+| ---: | --- | --- |
+| 1 | Hello | Discover and maintain neighbours |
+| 2 | Database Description (DBD) | Summarise available LSAs |
+| 3 | Link State Request (LSR) | Ask for missing or newer LSAs |
+| 4 | Link State Update (LSU) | Carry the requested LSAs or flood changes |
+| 5 | Link State Acknowledgement (LSAck) | Confirm receipt of LSAs |
 
 ## Enabling OSPF Directly on an Interface
 
@@ -90,10 +89,9 @@ OSPF can be enabled without a router-level `network` command:
 R1(config-if)# ip ospf PROCESS-ID area AREA-ID
 ```
 
-Make all OSPF interfaces passive by default:
+To send Hellos only on G0/0, make all interfaces passive first, then make an exception for the router link.
 
 ```text
 R1(config-router)# passive-interface default
+R1(config-router)# no passive-interface g0/0
 ```
-
-Specific interfaces that should form neighbors can then be made non-passive.

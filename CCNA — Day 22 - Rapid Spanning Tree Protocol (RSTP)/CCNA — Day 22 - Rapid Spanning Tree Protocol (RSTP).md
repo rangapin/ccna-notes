@@ -42,23 +42,13 @@ The expanded path-cost scale below supports higher interface speeds.
 
 RSTP reduces the five classic STP states to three.
 
-| RSTP state | Sends / receives BPDUs | Forwards normal traffic | Learns MAC addresses |
+| RSTP state | Learns source MACs | Forwards user frames | Classic STP equivalent |
 | --- | --- | --- | --- |
-| **Discarding** | No / Yes | No | No |
-| **Learning** | Yes / Yes | No | Yes |
-| **Forwarding** | Yes / Yes | Yes | Yes |
+| **Discarding** | No | No | Disabled, Blocking or Listening |
+| **Learning** | Yes | No | Learning |
+| **Forwarding** | Yes | Yes | Forwarding |
 
-The classic **Blocking** and **Disabled** states are represented by **Discarding**.
-
-The classic **Listening** state is removed.
-
-```text
-Discarding
-    ↓
- Learning
-    ↓
-Forwarding
-```
+A discarding port can still process BPDUs. This is how an alternate port keeps track of a usable path without forwarding user traffic.
 
 ## RSTP Port Roles
 
@@ -77,13 +67,9 @@ Both alternate and backup ports normally stay in **Discarding**.
 
 ### Alternate vs backup
 
-An **alternate** provides another path to the root bridge.
+**Alternate:** SW3 reaches the root through SW1. A second uplink receives BPDUs from SW2. If the root port fails, the alternate uplink can become SW3’s new root port.
 
-If the root port fails, the best alternate can take over immediately.
-
-A **backup** protects a designated port on the same shared segment.
-
-This can happen when two ports on one switch connect to the same hub.
+**Backup:** two SW3 ports connect to the same hub. One hears SW3’s own better BPDU through the hub. It backs up the designated port on that shared segment.
 
 ## UplinkFast, BackboneFast, and PortFast
 
@@ -134,8 +120,12 @@ Point-to-point and shared links are normally detected from duplex settings.
 
 ## Rapid PVST+ Configuration
 
-Enable Rapid PVST+:
+Enable Rapid PVST+ and check VLAN 10.
 
 ```text
 SW1(config)# spanning-tree mode rapid-pvst
+SW1(config)# end
+SW1# show spanning-tree vlan 10
 ```
+
+In the interface table, `Altn BLK` means the port has the **alternate role** and is **discarding** user traffic. IOS uses `BLK` in this display even with RSTP.

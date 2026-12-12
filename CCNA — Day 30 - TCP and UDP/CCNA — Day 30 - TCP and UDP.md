@@ -10,15 +10,14 @@ Different combinations of IP addresses and ports let a host handle multiple conv
 
 ## Source and Destination Ports
 
-The **destination port** identifies the server-side application being contacted.
+For an HTTPS connection over TCP, the client chooses a temporary source port. The server listens on 443.
 
-The **source port** is normally selected dynamically by the host that initiates the communication.
+| Direction | Source port | Destination port |
+| --- | ---: | ---: |
+| Client → server | 53000 | 443 |
+| Server → client | 443 | 53000 |
 
-```text
-Client                                      Server
-Source port: 53000  -------------------->   Destination port: 443
-                                            HTTPS
-```
+A second connection to the same server can use 53001. The client uses the returning traffic’s destination port to distinguish the two connections.
 
 ## Port Number Ranges
 
@@ -106,32 +105,21 @@ TCP uses **sequence numbers** to identify data and put received segments in the 
 
 A **forward acknowledgement** tells the sender the sequence number of the **next data the receiver expects**.
 
-**One-byte example:**
+**Count bytes, not segments.** Assume the connection is established and the next expected byte is 1001.
 
-```text
-Sender                            Receiver
-  |──── Seq 1 (one byte) ────────────→|
-  |←─── ACK 2 (expect byte 2 next) ───|
-  |──── Seq 2 (one byte) ────────────→|
-  |←─── ACK 3 (expect byte 3 next) ───|
-```
+| What arrives | Bytes carried | Receiver replies |
+| --- | --- | --- |
+| SEQ 1001, 500 bytes | 1001–1500 | ACK 1501 |
+| SEQ 2001, 500 bytes, arriving early | 2001–2500 | ACK 1501 again |
+| Missing segment arrives | 1501–2000 | ACK 2501 if the later bytes were buffered |
 
-**ACK 3 means “I expect byte 3 next”, not “I received byte 3”.**
-
-If expected data is not received, TCP can retransmit the missing data.
+The acknowledgement stays at the first gap. Once TCP fills that gap, one cumulative ACK can cover several segments.
 
 ## Flow Control
 
 TCP uses the **Window Size** field for flow control.
 
-The receiving host advertises how much data it is prepared to accept before requiring further acknowledgement.
-
-A **sliding window** dynamically adjusts the amount of unacknowledged data that can be sent.
-
-```text
-Small receive capacity → smaller window
-Large receive capacity → larger window
-```
+If the receiver advertises a **4,000-byte window** and 1,500 bytes remain unacknowledged, the sender has room for another **2,500 bytes** under that limit. As ACKs arrive, the **sliding window** advances. The receiver can also change the advertised size as its buffer fills or empties.
 
 ## UDP
 

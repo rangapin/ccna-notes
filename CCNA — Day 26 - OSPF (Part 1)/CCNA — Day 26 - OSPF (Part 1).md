@@ -61,38 +61,27 @@ An **interarea route** reaches a destination in another OSPF area.
 
 A single-area OSPF deployment does **not** have to use Area 0.
 
-## Basic OSPF Configuration
+## Enable OSPF on the right interfaces
 
-**Process ID** identifies the OSPF process on the local router.
-
-Neighbouring routers do not need to use the same process ID.
+R1’s G0/0 (`10.0.12.1/30`) faces R2. G0/1 (`192.168.1.1/24`) faces the user LAN.
 
 ```text
-R1(config)# router ospf PROCESS-ID
-R1(config-router)# network IP-ADDRESS WILDCARD-MASK area AREA-ID
-```
-
-The `network` command selects local interfaces and assigns them to an area.
-
-```text
+R1(config)# router ospf 1
 R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
-```
-
-Here, **10.0.12.0 0.0.0.3** selects interfaces in the /30 subnet.
-
-**area 0** places those interfaces in the backbone.
-
-## Passive Interfaces
-
-Use a passive interface on an end-host LAN where no OSPF neighbour is expected.
-
-```text
+R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
 R1(config-router)# passive-interface g0/1
 ```
 
-**What stops:** OSPF messages and neighbour formation on G0/1.
+The `network` statements select **local interfaces** by IP address and assign them to Area 0. Process ID 1 is local. R2 can use process ID 20 as long as both ends agree on the area and other neighbour requirements.
 
-**What continues:** the connected network can still be advertised through OSPF.
+## Passive interfaces
+
+| Interface | Sends Hellos? | Network advertised? |
+| --- | --- | --- |
+| G0/0 towards R2 | Yes | Yes |
+| G0/1 towards users | No | Yes |
+
+Check `show ip ospf neighbor` on R1 for R2 on G0/0. On R2, look for `O 192.168.1.0/24` in `show ip route`. R2 can learn the LAN even though R1 sends no Hellos to users.
 
 ## Default Route Advertisement
 
@@ -120,7 +109,7 @@ Configure it manually:
 R1(config-router)# router-id 1.1.1.1
 ```
 
-If the OSPF process is already running, reset it for a newly selected router ID to take effect:
+In the lab, restarting a running OSPF process applies a changed router ID. This temporarily drops its adjacencies.
 
 ```text
 R1# clear ip ospf process

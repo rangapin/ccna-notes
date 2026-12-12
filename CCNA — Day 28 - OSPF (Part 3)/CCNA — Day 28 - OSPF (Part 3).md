@@ -2,11 +2,7 @@
 
 ## Loopback Interfaces
 
-A **loopback interface** is a virtual interface in a router.
-
-It remains **up/up** unless it is manually shut down and is not dependent on any physical interface.
-
-This makes a loopback useful as a consistent IP address for reaching or identifying a router even if a physical interface fails.
+A **loopback** is a virtual interface that stays up independently of physical links unless shut down. Its address makes a stable router ID. Reaching it from another router still requires a working path.
 
 ## OSPF Network Types
 
@@ -24,7 +20,7 @@ Ethernet interfaces use the **broadcast** network type by default.
 
 Routers dynamically discover neighbors and elect a **DR (Designated Router)** and **BDR (Backup Designated Router)**.
 
-The remaining routers are called **DROthers**.
+The remaining routers are **DROthers**. Electing a DR and BDR reduces the number of Full adjacencies needed on a shared LAN. Each DROther synchronises with both elected routers.
 
 | Neighbour pair | Expected state |
 | --- | --- |
@@ -43,11 +39,15 @@ The election uses this order:
 1. highest **OSPF interface priority**
 2. highest **OSPF router ID**
 
-The default interface priority is **1**.
+Default priority is **1**. Priority **0** makes that interface ineligible for either role.
 
-DR/BDR elections are **non-preemptive**.
+### A higher-priority router joins late
 
-Once elected, a new router with a better priority or router ID does not automatically replace the current DR or BDR.
+| Event | DR | BDR | Why |
+| --- | --- | --- | --- |
+| R1 and R2 already elected | R1 | R2 | Both have priority 1 |
+| R3 joins with priority 100 | R1 | R2 | Elections are **non-preemptive** |
+| R1 fails | R2 | R3 | The BDR takes over first. The remaining eligible routers elect a new BDR. |
 
 ## OSPF Point-to-Point Networks
 
@@ -94,7 +94,7 @@ Dead  = 120 seconds
 | Router IDs | Must be **unique** |
 | Process IDs | May differ because they are locally significant |
 
-**Neighbours appear but never reach Full:** check for a mismatch in maximum transmission unit (MTU).
+**Stuck in ExStart or Exchange:** compare the maximum transmission unit (MTU) on both interfaces. In `show ip ospf neighbor`, check the roles before treating 2-Way as a fault.
 
 **Adjacency forms but routes are missing:** check whether the OSPF network types differ.
 
@@ -122,8 +122,8 @@ R1(config-router)# shutdown
 
 ## OSPF LSA Types
 
-| Type | Name | What it describes |
-| ---: | --- | --- |
-| **1** | Router LSA | A router and its links |
-| **2** | Network LSA | A multi-access network with a DR |
-| **5** | AS-External LSA | A route from outside the OSPF autonomous system |
+| Type | Name | Originator | Describes |
+| ---: | --- | --- | --- |
+| 1 | Router | Each OSPF router | Its links in the area |
+| 2 | Network | DR | A transit network and the routers attached to it |
+| 5 | AS-External | ASBR | An external route introduced into OSPF |
