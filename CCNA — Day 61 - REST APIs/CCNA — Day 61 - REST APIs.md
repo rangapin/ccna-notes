@@ -39,7 +39,17 @@ REST Client                     REST Server
 | **Update** | `PUT` / `PATCH` | Modify a resource |
 | **Delete** | `DELETE` | Remove a resource |
 
-`PUT` and `PATCH` are both used for updates, although their exact behavior depends on the API.
+### Update one interface
+
+Suppose a lab API exposes Day 60’s second interface at `/interfaces/2`.
+
+| Request | Intended result |
+| --- | --- |
+| `GET /interfaces/2` | Read the current interface settings. |
+| `PATCH /interfaces/2` with `{"enabled":true}` | Change one field if this API accepts partial JSON updates. |
+| `PUT /interfaces/2` with `{"name":"Gi0/2","enabled":true}` | Replace the resource with its complete representation. |
+
+Check the API’s contract before using PUT. Omitting a field can reset it.
 
 ---
 
@@ -85,7 +95,9 @@ Common examples:
 | **200** | OK |
 | **201** | Created |
 | **301** | Moved Permanently |
-| **401** | Unauthorized |
+| **204** | No Content. The request succeeded with no response body. |
+| **401** | Unauthorized. Check credentials or token expiry. |
+| **403** | Forbidden. Check permissions for this action. |
 | **404** | Not Found |
 | **500** | Internal Server Error |
 
