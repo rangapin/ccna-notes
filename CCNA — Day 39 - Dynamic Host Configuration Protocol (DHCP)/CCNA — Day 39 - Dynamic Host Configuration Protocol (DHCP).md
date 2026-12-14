@@ -64,6 +64,8 @@ R1(config-if)# ip helper-address 192.0.2.10
 
 R1 forwards the request by unicast. It includes its client-facing interface address (`192.168.10.1`) so the server can choose the correct subnet pool and send the reply back to R1.
 
+On a multilayer switch, enter `ip helper-address DHCP-SERVER-IP` on the SVI for each client VLAN that needs a relay. In the HSRP lab, configure the helper on both routers’ client-facing SVIs. Use `show ip interface INTERFACE` to verify the helper address.
+
 ## Cisco IOS DHCP Server Configuration
 
 On a separate IOS router acting as the server, exclude the addresses reserved for infrastructure.
@@ -83,6 +85,26 @@ R2# show ip dhcp binding
 - **Leasable range** is `.21–.254`. Clients use R1’s `.1` address as their gateway.
 - **Lease** uses days, hours and minutes. `1 0 0` means one day. `lease infinite` removes the expiry.
 - **Bindings** show which client holds each leased address. The pool also accepts `network 192.168.10.0 /24`.
+
+### Command reference
+
+| Task | IOS mode | Command |
+| --- | --- | --- |
+| Exclude one address or an inclusive range | Global configuration | `ip dhcp excluded-address LOW-ADDRESS [HIGH-ADDRESS]` |
+| Create or select a pool | Global configuration | `ip dhcp pool POOL-NAME` |
+| Set the client subnet | DHCP pool | `network NETWORK-ADDRESS SUBNET-MASK` or `network NETWORK-ADDRESS /PREFIX-LENGTH` |
+| Set the client gateway | DHCP pool | `default-router GATEWAY-IP` |
+| Set the DNS server | DHCP pool | `dns-server DNS-SERVER-IP` |
+| Set the domain name | DHCP pool | `domain-name DOMAIN-NAME` |
+| Set the lease duration | DHCP pool | `lease DAYS [HOURS [MINUTES]]` or `lease infinite` |
+
+For a single reserved address, omit the upper bound. For example, `ip dhcp excluded-address 192.168.10.50` reserves only `.50`.
+
+### Verify a lease
+
+1. On R2, run `show running-config | section dhcp` to check the exclusions and pool settings.
+2. On the Windows client, run `ipconfig /renew`, then `ipconfig /all`. In this lab, check for a `192.168.10.x` address, mask `255.255.255.0`, gateway `192.168.10.1`, and DNS server `192.0.2.53`. The output also lists the DHCP server, DNS suffix, and lease times.
+3. On R2, run `show ip dhcp binding` and find the client’s leased address.
 
 ## Cisco IOS DHCP Client
 
