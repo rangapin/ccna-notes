@@ -19,19 +19,6 @@ Use `show clock detail` to see the software clock and its time source.
 
 An asterisk `*` beside the time means IOS doesn’t consider it authoritative.
 
-## Copy time between clocks
-
-| Privileged EXEC command | Direction |
-| --- | --- |
-| `clock read-calendar` | Hardware → Software |
-| `clock update-calendar` | Software → Hardware |
-
-> **Memory aid:** Treat the hardware calendar like a file. **Read** pulls time from it. **Update** writes time back to it.
-
-**Read** takes the time from the calendar.
-
-**Update** writes the time to the calendar.
-
 The default time zone is **UTC (Coordinated Universal Time)**.
 
 ## Time Zones and Daylight Saving Time
@@ -45,14 +32,6 @@ R1(config)# clock timezone NAME HOURS-OFFSET [MINUTES-OFFSET]
 The configured time zone changes how the local clock is displayed.
 
 **NTP itself uses UTC**.
-
-Configure recurring daylight saving / summer time:
-
-```text
-R1(config)# clock summer-time NAME recurring START END [OFFSET]
-```
-
-The start and end parameters identify the week, weekday, month, and time at which the adjustment occurs.
 
 ## Network Time Protocol
 
@@ -110,25 +89,6 @@ R1(config)# ntp master [STRATUM]
 
 The default stratum configured by `ntp master` is **8**.
 
-## NTP Symmetric Active Mode
-
-Two NTP servers can peer with each other so that either device can synchronize to the other when appropriate.
-
-```text
-R1(config)# ntp peer IP-ADDRESS
-```
-
-This is called **symmetric active mode**.
-
 ## NTP Authentication
 
-Enable authentication, define a key, trust it and associate it with the server.
-
-```text
-R1(config)# ntp authenticate
-R1(config)# ntp authentication-key KEY-NUMBER md5 KEY
-R1(config)# ntp trusted-key KEY-NUMBER
-R1(config)# ntp server IP-ADDRESS key KEY-NUMBER
-```
-
-The same **key number** links the last three commands.
+NTP can use authentication to verify trusted time sources. Both devices must use matching authentication settings.
