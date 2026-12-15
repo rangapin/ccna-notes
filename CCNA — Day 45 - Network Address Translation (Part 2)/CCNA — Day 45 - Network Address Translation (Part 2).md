@@ -43,13 +43,13 @@ R1(config)# access-list 1 permit 192.168.0.0 0.0.0.255
 Create the pool using **one** of the two equivalent mask formats:
 
 ```text
-R1(config)# ip nat pool POOL1 100.0.0.0 100.0.0.255 prefix-length 24
+R1(config)# ip nat pool POOL1 100.0.0.1 100.0.0.254 prefix-length 24
 ```
 
 Alternatively, use the dotted-decimal mask:
 
 ```text
-R1(config)# ip nat pool POOL1 100.0.0.0 100.0.0.255 netmask 255.255.255.0
+R1(config)# ip nat pool POOL1 100.0.0.1 100.0.0.254 netmask 255.255.255.0
 ```
 
 Connect the two components: **list 1** selects the traffic and **POOL1** supplies the addresses:
@@ -94,7 +94,7 @@ This is an alternative to the dynamic NAT example, not another step in the same 
 Use the same interface roles and ACL, then create the pool:
 
 ```text
-R1(config)# ip nat pool POOL1 100.0.0.0 100.0.0.3 prefix-length 24
+R1(config)# ip nat pool POOL1 100.0.0.1 100.0.0.3 prefix-length 24
 ```
 
 Enable overload when mapping the ACL to the pool:
