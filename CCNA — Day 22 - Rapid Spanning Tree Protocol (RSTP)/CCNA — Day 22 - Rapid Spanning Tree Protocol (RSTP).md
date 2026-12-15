@@ -24,19 +24,17 @@ Classic STP can take up to **50 seconds** in some failure scenarios.
 
 RSTP normally converges in a few seconds.
 
-## RSTP Port Costs
+## Long STP Path Costs
 
 The expanded path-cost scale below supports higher interface speeds.
 
-| Speed | RSTP cost |
+| Speed | Long path cost |
 | ---: | ---: |
 | **10 Mbps** | **2,000,000** |
 | **100 Mbps** | **200,000** |
 | **1 Gbps** | **20,000** |
 | **10 Gbps** | **2,000** |
 | **100 Gbps** | **200** |
-| **1 Tbps** | **20** |
-| **10 Tbps** | **2** |
 
 > **Memory aid:** Anchor the long cost at **1 Gbps = 20,000**. Ten times the speed means one fewer zero.
 
@@ -77,13 +75,7 @@ Both alternate and backup ports normally stay in **Discarding**.
 
 ## UplinkFast, BackboneFast, and PortFast
 
-Three optional classic-STP behaviors are built into RSTP:
-
-- **UplinkFast** — allows a backup path toward the root to move rapidly to forwarding.
-- **BackboneFast** — helps a switch react quickly when it learns that a path toward the root has failed elsewhere in the topology.
-- **PortFast** — allows an edge port connected to an end host to move directly to forwarding.
-
-These behaviors help RSTP converge without waiting through the classic STP timer sequence.
+RSTP incorporates rapid recovery mechanisms similar to classic STP’s UplinkFast and BackboneFast. Edge ports use PortFast to enter forwarding immediately.
 
 ## RSTP BPDUs
 
@@ -94,11 +86,6 @@ In RSTP, **every switch originates its own BPDUs** from designated ports every *
 A switch considers a neighbor lost after missing **3 BPDUs**, which is normally **6 seconds**.
 
 MAC addresses learned on that interface are then flushed.
-
-| BPDU version | Protocol version identifier |
-| --- | ---: |
-| Classic STP | **0** |
-| RSTP | **2** |
 
 RSTP is compatible with classic STP.
 
