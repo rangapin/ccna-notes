@@ -28,10 +28,6 @@ Assume both switches support DTP and negotiation is enabled.
 
 > **Memory aid:** **Desirable asks. Auto waits.** Two waiting ports stay in access mode.
 
-Older Cisco switches commonly default to **dynamic desirable**.
-
-Newer switches commonly default to **dynamic auto**.
-
 **Auto + auto stays access** because neither end initiates trunking.
 
 ## Control DTP negotiation
@@ -46,33 +42,16 @@ SW1(config-if)# switchport mode trunk
 SW1(config-if)# switchport nonegotiate
 ```
 
-Where both ISL and 802.1Q are supported, DTP can negotiate trunk encapsulation.
-
-The default negotiation setting is:
-
-```text
-switchport trunk encapsulation negotiate
-```
-
-If both devices support ISL, **ISL is preferred over 802.1Q** during this negotiation.
-
-DTP frames are sent:
-
-- in **VLAN 1** when ISL is used
-- in the **native VLAN** when 802.1Q is used
-
 ## VTP modes
 
 A server advertises its VLAN database over trunks so clients in the same VTP domain can synchronise.
 
 **Example:** if the server creates VLAN 20 (HR), a synchronised client learns its ID and name. Gi0/3 stays in its current VLAN until you assign it locally.
 
-The default settings in these notes are **server mode** and **VTP version 1**.
-
-| Mode | Local VLAN changes | Synchronises its database? | Stores database in NVRAM? |
-| --- | --- | --- | --- |
-| Server | Yes | Yes, can learn a newer database | Yes |
-| Client | No | Yes | No in v1/v2; yes in v3 |
+| Mode | Local VLAN changes | Synchronises its database? |
+| --- | --- | --- |
+| Server | Yes | Yes, can learn a newer database |
+| Client | No |
 | Transparent | Yes, locally only | No | Yes |
 
 > **Memory aid:** **Server edits and shares. Client learns. Transparent edits locally and passes advertisements along.**
@@ -81,23 +60,15 @@ The default settings in these notes are **server mode** and **VTP version 1**.
 
 **Client:** learns the highest applicable revision in the domain and forwards VTP information over trunks.
 
-**Transparent:** forwards same-domain advertisements without advertising its own local VLAN changes.
+**Transparent:** forwards VTP advertisements without advertising its own local VLAN changes.
 
 ## VTP Versions and Extended VLANs
 
-| Version | Extended VLANs 1006–4094 |
-| --- | --- |
-| VTPv1 | No |
-| VTPv2 | No |
-| VTPv3 | Yes |
-
-The major additional feature introduced by **VTPv2** is support for **Token Ring VLANs**.
+VTPv3 supports extended VLANs (1006–4094); VTPv1/v2 do not.
 
 ## VTP Domains and Revision Numbers
 
-A switch with no VTP domain configured has a **NULL domain**.
-
-If it receives a VTP advertisement with a domain name, it can automatically join that domain.
+A switch without a configured VTP domain can learn one from a received advertisement.
 
 For **VTPv1/v2**, check `show vtp status` for the domain, operating mode and configuration revision. In the same domain, participating switches treat a higher revision as newer.
 
