@@ -97,7 +97,7 @@ A **dictionary attack** tries passwords from a list of common words and known pa
 
 A **brute-force attack** tries every possible combination until the password is found.
 
-Prefer long, unique passwords and change them if compromise is suspected. Password policies can enforce length, complexity and reuse restrictions. Alternatives include MFA, certificates and biometrics.
+Prefer long, unique passwords and change them if compromise is suspected. Password policies can enforce length, complexity and reuse restrictions. Alternatives include MFA, certificates and biometrics. Password policies can enforce length, complexity and reuse restrictions. Alternatives include MFA, certificates and biometrics.
 
 ## Multi-Factor Authentication
 
