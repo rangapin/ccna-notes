@@ -35,22 +35,11 @@ The **root bridge's timer values** determine the timers used throughout the STP 
 | Direct link failure, replacement selected immediately | Listening 15 s + Learning 15 s = **30 s** |
 | Link stays up but expected BPDUs stop | Up to 20 s for old information to expire, then 30 s = **up to 50 s** |
 
-## BPDU Forwarding and Destination MAC Addresses
+## BPDU Forwarding
 
 After STP converges, the root bridge originates Hello BPDUs.
 
 Other switches forward those BPDUs through their **designated ports**.
-
-BPDU destination MAC addresses differ by STP implementation:
-
-| STP type | Destination MAC |
-| --- | --- |
-| Standard STP | `0180.c200.0000` |
-| Cisco PVST+ | `0100.0ccc.cccd` |
-
-**PVST** supports ISL trunks.
-
-**PVST+** supports 802.1Q trunks.
 
 ## Configure the root bridge
 
