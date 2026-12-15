@@ -32,8 +32,6 @@ Routers in the same area build matching link-state databases.
 
 Each router calculates paths from **its own position** in that map.
 
-**Timer clarification:** the standard 30-minute interval is for refreshing self-originated LSAs, not for expiring them.
-
 ## OSPF Areas
 
 An **OSPF area** is a set of routers and links that share the same LSDB.
@@ -52,10 +50,6 @@ In a multi-area design, other areas connect to the backbone.
 | **ASBR** | Autonomous System Boundary Router; connects the OSPF domain to an external network |
 
 > **Memory aid:** **ABR** crosses an area border. **ASBR** introduces routes from outside the OSPF domain.
-
-The lesson recommends connecting an ABR to **two areas**.
-
-This is a design recommendation, not a protocol limit.
 
 An **intra-area route** reaches a destination inside the same OSPF area.
 
