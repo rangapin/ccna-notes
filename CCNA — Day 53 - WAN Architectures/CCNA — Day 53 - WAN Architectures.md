@@ -14,15 +14,6 @@ A **leased line** is a dedicated physical point-to-point connection, typically b
 
 Traditional leased lines use serial connections with encapsulation such as **PPP** or **HDLC**.
 
-| Standard | Bandwidth |
-| --- | ---: |
-| **T1** | **1.544 Mbps** |
-| **T2** | **6.312 Mbps** |
-| **T3** | **44.736 Mbps** |
-| **E1** | **2.048 Mbps** |
-| **E2** | **8.448 Mbps** |
-| **E3** | **34.368 Mbps** |
-
 Modern provider connections can also use Ethernet over fiber rather than traditional serial links.
 
 ## MPLS VPNs
@@ -108,17 +99,11 @@ In this design, IPsec carries unicast traffic but doesn’t directly carry broad
 
 **GRE over IPsec** combines GRE's flexibility with IPsec encryption.
 
-## DMVPN
-
-**DMVPN (Dynamic Multipoint VPN)** is a Cisco-developed solution that allows routers to dynamically create a full mesh of IPsec tunnels without manually configuring every tunnel.
-
-Spoke routers can initially connect to a hub and then dynamically establish direct spoke-to-spoke tunnels when needed.
-
 ## Remote-Access VPNs
 
 A **remote-access VPN** provides secure, on-demand access for an individual end device such as a laptop or phone.
 
-Remote-access VPNs typically use **TLS (Transport Layer Security)**.
+Remote-access VPNs can use **TLS (Transport Layer Security)** or IPsec.
 
 **Terminology clarification:** TLS succeeded SSL (Secure Sockets Layer).
 
@@ -128,6 +113,6 @@ VPN client software establishes a secure tunnel to a company router or firewall 
 
 | Feature | Site-to-Site | Remote Access |
 | --- | --- | --- |
-| Typical protocol | **IPsec** | **TLS** |
+| Typical protocol | **IPsec** | **TLS or IPsec** |
 | Connects | Entire sites | Individual end device |
 | Typical use | Permanent inter-site connectivity | On-demand employee access |
