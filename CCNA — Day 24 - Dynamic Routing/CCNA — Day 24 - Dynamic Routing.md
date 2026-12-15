@@ -58,7 +58,7 @@ Lower metrics are preferred.
 | RIP | **Hop count** |
 | EIGRP | Calculated mainly from **bandwidth and delay** |
 | OSPF | **Cost**, based on interface bandwidth |
-| IS-IS | Links use a default cost of **10** |
+| IS-IS | Link cost |
 
 > **Memory aid:** **RIP counts hops. OSPF adds costs. EIGRP uses the slowest bandwidth and cumulative delay** with default settings.
 
@@ -91,7 +91,6 @@ A lower AD is preferred.
 | Static | **1** |
 | eBGP | **20** |
 | Internal EIGRP | **90** |
-| IGRP | **100** |
 | OSPF | **110** |
 | IS-IS | **115** |
 | RIP | **120** |
@@ -99,7 +98,7 @@ A lower AD is preferred.
 | iBGP | **200** |
 | Unusable | **255** |
 
-> **Memory aid:** **0–1–20** for connected, static, eBGP. Then count by tens — **90** internal EIGRP, **100** IGRP, **110** OSPF, **120** RIP. IS-IS sits halfway between OSPF and RIP at **115**.
+> **Memory aid:** **0–1–20** for connected, static, eBGP. Then remember **90** internal EIGRP, **110** OSPF, **120** RIP. IS-IS sits halfway between OSPF and RIP at **115**.
 >
 > Finish with **170** external EIGRP, **200** iBGP and **255** unusable.
 
