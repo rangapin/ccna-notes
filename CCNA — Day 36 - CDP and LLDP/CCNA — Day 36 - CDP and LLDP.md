@@ -24,7 +24,6 @@ These details can expose network information on links where discovery isn’t ne
 | --- | --- | --- |
 | Standard | Cisco proprietary | IEEE 802.1AB |
 | Cisco default in these notes | Enabled globally and on interfaces | Usually disabled |
-| Destination MAC | `0100.0CCC.CCCC` | `0180.C200.000E` |
 | Advertisement interval | **60 seconds** | **30 seconds** |
 | Holdtime | **180 seconds** | **120 seconds** |
 
@@ -34,12 +33,6 @@ These details can expose network information on links where discovery isn’t ne
 
 **Holdtime:** how long a neighbour entry is kept without a fresh advertisement.
 
-CDP uses **version 2** by default.
-
-LLDP’s **reinitialisation delay** is **2 seconds** by default.
-
-This controls how long LLDP waits before initialising after it is enabled.
-
 ## Configure CDP
 
 | Scope | Enable | Disable |
@@ -47,12 +40,11 @@ This controls how long LLDP waits before initialising after it is enabled.
 | Global | `cdp run` | `no cdp run` |
 | Interface | `cdp enable` | `no cdp enable` |
 
-Set the advertisement interval, holdtime and version in global configuration mode:
+Set the advertisement interval and holdtime in global configuration mode:
 
 ```text
 R1(config)# cdp timer SECONDS
 R1(config)# cdp holdtime SECONDS
-R1(config)# cdp advertise-v2
 ```
 
 ## Configure LLDP
@@ -69,12 +61,11 @@ R1(config-if)# exit
 
 **One-way discovery:** R1 sees SW1, but SW1 can’t see R1. The working direction proves SW1 transmits and R1 receives. Check **R1 transmit** and **SW1 receive** for the missing direction. Old entries can remain until their holdtime expires.
 
-Configure the three timers in global configuration mode:
+Configure the advertisement interval and holdtime in global configuration mode:
 
 ```text
 R1(config)# lldp timer SECONDS
 R1(config)# lldp holdtime SECONDS
-R1(config)# lldp reinit SECONDS
 ```
 
 ## Verify discovery
