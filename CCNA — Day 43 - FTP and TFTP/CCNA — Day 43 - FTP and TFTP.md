@@ -38,23 +38,6 @@ If the expected message is not received before a timer expires, the previous mes
 
 This alternating send-and-wait behavior is called **lock-step communication**.
 
-A TFTP file transfer has three phases:
-
-1. **Connection** — the client sends a request and the server responds.
-2. **Data transfer** — data and ACK messages are exchanged.
-3. **Connection termination** — the final data message is acknowledged.
-
-## TFTP Transfer IDs
-
-A **TID (Transfer ID)** is the UDP port used by a TFTP endpoint during a transfer.
-
-| Phase | Client port | Server port |
-| --- | --- | --- |
-| Initial request | Client’s chosen TID | **69** |
-| Data and acknowledgements | Same client TID | Server’s newly chosen TID |
-
-**Example download:** the client sends its read request from UDP 51000 to 69. The server replies from 52000 to 51000. The client sends its ACK to **52000**, the server’s chosen transfer ID.
-
 ## FTP
 
 FTP provides more functionality than TFTP and uses **TCP** for reliable transport.
@@ -96,26 +79,7 @@ The client opens the control connection to **TCP 21** in both modes. Follow the 
 
 ## IOS File Systems
 
-A **file system** controls how data is stored and retrieved.
-
-Display the file systems available on an IOS device:
-
-```text
-R1# show file systems
-```
-
-Important IOS file-system types include:
-
-| Type | Purpose |
-| --- | --- |
-| **disk** | Storage devices such as flash memory |
-| **opaque** | Internal IOS functions |
-| **nvram** | Internal NVRAM; stores the startup configuration |
-| **network** | External file systems such as FTP or TFTP servers |
-
-Use `show flash` to see which files are stored.
-
-Use `show version` to see which IOS version is running.
+Use `show flash` to see stored files and `show version` to check the running IOS version.
 
 ## Copy a file to flash
 
