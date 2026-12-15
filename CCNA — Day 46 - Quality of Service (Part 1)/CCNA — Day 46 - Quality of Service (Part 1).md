@@ -6,11 +6,6 @@
 
 VoIP carries voice traffic over an IP network rather than using a separate traditional telephone network.
 
-Traditional telephone terms include:
-
-- **PSTN** — Public Switched Telephone Network
-- **POTS** — Plain Old Telephone Service
-
 A PC can connect to the switch through the IP phone’s Ethernet pass-through port.
 
 ```text
@@ -58,31 +53,16 @@ PoE allows devices such as IP phones, wireless access points, and cameras to rec
 
 **Standards clarification:** the table uses maximum power at the switch (PSE), not the lower power available at the device (PD).
 
-| Type | Name | IEEE standard | Maximum at PSE | Pairs at maximum |
-| --- | --- | --- | ---: | ---: |
-| Cisco pre-standard | Cisco ILP | — | **7 W** | 2 |
-| Type 1 | PoE | **802.3af** | **15.4 W** | 2 |
-| Type 2 | PoE+ | **802.3at** | **30 W** | 2 |
-| Type 3 | UPoE | **802.3bt** | **60 W** | 4 |
-| Type 4 | UPoE+ | **802.3bt** | **90 W** | 4 |
+| Type | Name | IEEE standard | Maximum at PSE |
+| --- | --- | --- | ---: |
+| Type 1 | PoE | **802.3af** | **15.4 W** |
+| Type 2 | PoE+ | **802.3at** | **30 W** |
+| Type 3 | UPoE | **802.3bt** | **60 W** |
+| Type 4 | UPoE+ | **802.3bt** | **90 W** |
 
-> **Memory aid:** At the switch, Types 1–4 go **15.4 → 30 → 60 → 90 W**. Remember **af, at, bt, bt**. The last two use four pairs at maximum power.
+> **Memory aid:** At the switch, Types 1–4 go **15.4 → 30 → 60 → 90 W**. Remember **af, at, bt, bt**.
 
-**Cisco ILP** stands for **Cisco Inline Power**.
-
-The original notes listed 15 W for Type 1 and 100 W for Type 4.
-
-## PoE Power Policing
-
-Power policing can prevent a powered device from drawing more power than allowed.
-
-Both actions generate a Syslog message when the powered device draws too much power.
-
-| Interface command | Action in the lesson example |
-| --- | --- |
-| `power inline police` | Disable the interface |
-| `power inline police action errdisable` | Explicitly select the same default action |
-| `power inline police action log` | Restart the interface and log the event |
+PoE power policing protects the switch from devices exceeding their permitted power draw.
 
 ## Quality of Service
 
