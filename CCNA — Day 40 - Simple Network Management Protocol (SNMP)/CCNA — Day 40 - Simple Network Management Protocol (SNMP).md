@@ -23,7 +23,7 @@ A **MIB (Management Information Base)** is the structure containing the variable
 
 Each variable is identified by an **OID (Object ID)**.
 
-OIDs form a hierarchy. To graph traffic on G0/1, the manager reads that interface’s incoming byte counter twice. If it rises by 600,000 bytes in 60 seconds, the average rate is **600,000 × 8 ÷ 60 = 80,000 bps**.
+OIDs form a hierarchy. For example, an SNMP manager can periodically read an interface’s byte counters to monitor traffic rates.
 
 ## SNMP Versions
 
@@ -59,25 +59,8 @@ A periodic poll can miss a brief outage between readings. An agent configured fo
 
 > **Memory aid:** **161** is where the agent listens for questions. **162** is where the manager listens for news. An Inform expects confirmation, a Trap doesn’t.
 
-## Basic SNMPv2c Configuration
+## SNMP Access and Notifications
 
-Set the device’s contact and location:
+SNMPv1 and SNMPv2c use community strings for access. These strings are not encrypted. SNMPv3 supports authenticated and encrypted communication.
 
-```text
-R1(config)# snmp-server contact CONTACT-INFO
-R1(config)# snmp-server location LOCATION
-```
-
-Choose the access level for the community string:
-
-| Global configuration command | Access |
-| --- | --- |
-| `snmp-server community PASSWORD ro` | Read-only |
-| `snmp-server community PASSWORD rw` | Read-write |
-
-Set the notification destination, then select which traps to send:
-
-```text
-R1(config)# snmp-server host IP-ADDRESS version 2c COMMUNITY-STRING
-R1(config)# snmp-server enable traps TRAP-TYPES
-```
+Configure the manager’s address on the agent when event notifications are required. Prefer read-only access for monitoring when configuration changes are not needed.
