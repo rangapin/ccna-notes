@@ -6,55 +6,41 @@ The IPv4 header tells routers where to forward a packet and tells the receiver h
 
 ## IPv4 Header Fields
 
-| Field | Length | Purpose |
-| --- | ---: | --- |
-| **Version** | 4 bits | Identifies the IP version |
-| **IHL** | 4 bits | Identifies IPv4 header length |
-| **DSCP** | 6 bits | QoS marking / traffic prioritization |
-| **ECN** | 2 bits | Congestion notification |
-| **Total Length** | 16 bits | Total packet length in bytes |
-| **Identification** | 16 bits | Identifies fragments belonging to the same original packet |
-| **Flags** | 3 bits | Controls and identifies fragmentation |
-| **Fragment Offset** | 13 bits | Position of a fragment in the original packet |
-| **TTL** | 8 bits | Limits packet lifetime / hop count |
-| **Protocol** | 8 bits | Identifies the encapsulated protocol |
-| **Header Checksum** | 16 bits | Detects errors in the IPv4 header |
-| **Source IP Address** | 32 bits | Sender's IPv4 address |
-| **Destination IP Address** | 32 bits | Intended receiver's IPv4 address |
-| **Options** | 0–320 bits | Optional additional header information |
-
-> **Memory aid:** Picture the minimum IPv4 header as **five 32-bit rows = 20 bytes**. Read each row left to right.
->
-> 1. **Size and service** — Version + IHL (4 + 4), DSCP + ECN (6 + 2), Total Length (16).
->
-> 2. **Fragments** — Identification (16), Flags (3), Offset (13).
->
-> 3. **Forwarding and checks** — TTL (8), Protocol (8), Checksum (16).
->
-> 4. **Source IP** (32).
->
-> 5. **Destination IP** (32).
->
-> Options and padding can add **40 bytes**, giving a maximum of **60 bytes**.
+| Field | Purpose |
+| --- | --- |
+| **Version** | Identifies the IP version |
+| **IHL** | Identifies IPv4 header length |
+| **DSCP** | QoS marking / traffic prioritization |
+| **ECN** | Congestion notification |
+| **Total Length** | Total packet length in bytes |
+| **Identification** | Identifies fragments belonging to the same original packet |
+| **Flags** | Controls and identifies fragmentation |
+| **Fragment Offset** | Position of a fragment in the original packet |
+| **TTL** | Limits packet lifetime / hop count |
+| **Protocol** | Identifies the encapsulated protocol |
+| **Header Checksum** | Detects errors in the IPv4 header |
+| **Source IP Address** | Sender's IPv4 address |
+| **Destination IP Address** | Intended receiver's IPv4 address |
+| **Options** | Optional additional header information |
 
 ## Read the version and length fields
 
-The Version field is `0100` for IPv4 and `0110` for IPv6.
+The Version field identifies IPv4 or IPv6.
 
 | Field | What it counts | Units | Range |
 | --- | --- | --- | --- |
 | IHL (Internet Header Length) | Header only | 4-byte words | 5–15 words = 20–60 bytes |
-| Total Length | Header + encapsulated data | Bytes | 20–65,535 bytes |
+| Total Length | Header + encapsulated data | Bytes | Header plus payload |
 
 **Payload bytes = Total Length − (IHL × 4)**
 
-For a 1,500-byte packet with IHL 5, the header takes 20 bytes and the payload takes **1,480 bytes**. At the same total length, IHL 6 leaves **1,476 bytes** because the header takes 24 bytes.
+For a 1,500-byte packet with IHL 5, the header takes 20 bytes and the payload takes **1,480 bytes**.
 
 An IHL above 5 indicates space for options and any padding.
 
 ## DSCP and ECN
 
-**DSCP (Differentiated Services Code Point)** is used for **QoS (Quality of Service)**.
+**DSCP (Differentiated Services Code Point)** is a 6-bit field used for **QoS (Quality of Service)**.
 
 It can prioritize delay-sensitive traffic such as voice and video.
 
@@ -70,17 +56,14 @@ The destination reassembles the fragments. They share the original packet’s **
 
 ### Flags
 
-The 3-bit Flags field contains:
-
-| Bit | Name | Purpose |
-| ---: | --- | --- |
-| 0 | Reserved | Always `0` |
-| 1 | **DF — Don't Fragment** | Indicates the packet should not be fragmented |
-| 2 | **MF — More Fragments** | `1` if more fragments follow; `0` for the final fragment |
+| Flag | Purpose |
+| --- | --- |
+| **DF — Don't Fragment** | Prevents fragmentation |
+| **MF — More Fragments** | Indicates that more fragments follow |
 
 ### Read MF and Fragment Offset together
 
-**Fragment Offset** tells the receiver where the fragment’s data belongs, in units of 8 bytes. An offset of 185 means the data starts 1,480 bytes into the original payload.
+**Fragment Offset** tells the receiver where the fragment’s data belongs.
 
 | Offset | MF | Meaning |
 | --- | --- | --- |
