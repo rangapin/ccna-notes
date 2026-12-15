@@ -10,12 +10,10 @@ The maximum valid RIP hop count is **15**.
 
 A route at 16 hops is considered unreachable.
 
-RIP uses two message types: **Request** and **Response**.
-
 | Version | Address family | Key behavior |
 | --- | --- | --- |
 | **RIPv1** | IPv4 | Classful; does not support VLSM/CIDR; broadcasts updates |
-| **RIPv2** | IPv4 | Classless; supports VLSM/CIDR; multicasts to **224.0.0.9** |
+| **RIPv2** | IPv4 | Classless; supports VLSM/CIDR; multicasts updates |
 | **RIPng** | IPv6 | RIP Next Generation |
 
 ## RIPv2 Configuration
@@ -28,15 +26,7 @@ R1(config-router)# version 2
 R1(config-router)# no auto-summary
 ```
 
-The RIP `network` command matches interfaces by **classful network**, even when RIPv2 carries classless route information.
-
-| Router configuration command | Purpose |
-| --- | --- |
-| `network IP-ADDRESS` | Enable RIP on interfaces in the classful network |
-| `passive-interface INTERFACE-ID` | Stop sending updates on that interface while still advertising its network elsewhere |
-| `default-information originate` | Advertise a default route |
-| `distance AD` | Change RIP’s administrative distance |
-| `maximum-paths NUMBER` | Limit the number of equal-cost paths |
+Use `network IP-ADDRESS` to enable RIP on interfaces in the matching classful network.
 
 Check the active routing protocols with `show ip protocols` in privileged EXEC mode.
 
@@ -44,18 +34,14 @@ Check the active routing protocols with `show ip protocols` in privileged EXEC m
 
 **EIGRP** stands for **Enhanced Interior Gateway Routing Protocol**.
 
-EIGRP multicasts IPv4 messages to **224.0.0.10**.
-
 Neighboring EIGRP routers must use the same **AS number**.
 
 EIGRP calculates its metric using several possible values.
 
-With the default K-values, the important inputs are:
+By default, the important inputs are:
 
 - the bandwidth of the **slowest link** in the path
 - the sum of the **delay of all links** in the path
-
-Default K-values: **K1 = 1, K2 = 0, K3 = 1, K4 = 0, K5 = 0**.
 
 ## EIGRP configuration
 
@@ -70,17 +56,6 @@ R1(config-router)# passive-interface loopback 1
 The first `network` matches local interfaces in `10.0.12.0/30`. The second matches only `1.1.1.1`, assigned here to Loopback1. Its network is advertised while neighbour discovery stays off on the loopback.
 
 The wildcard is optional. `no auto-summary` disables automatic summarisation.
-
-| Router configuration command | Purpose |
-| --- | --- |
-| `passive-interface INTERFACE-ID` | Stop sending EIGRP messages on the interface |
-| `eigrp router-id A.B.C.D` | Set the router ID manually |
-
-EIGRP router-ID selection follows this order:
-
-1. manually configured router ID
-2. highest IP address on a loopback interface
-3. highest IP address on a physical interface
 
 ## Wildcard Masks
 
@@ -113,17 +88,6 @@ To match a subnet, subtract each subnet mask octet from **255**.
 | **Successor** | The best route to the destination |
 | **Feasible Successor** | A loop-free alternate route that satisfies the feasibility condition |
 
-### Feasibility condition
-
-**Neighbour’s RD < successor’s FD**
-
-Suppose the current FD is **100**.
-
-| Alternate via | Neighbour’s RD | Total metric via neighbour | Eligible backup? |
-| --- | ---: | ---: | --- |
-| R2 | 80 | 140 | Yes, 80 < 100 |
-| R3 | 100 | 120 | No, equality fails |
-
-R3 offers the cheaper alternate, but only R2 passes the loop-free test. EIGRP can use unequal-cost paths with `variance` when they meet the feasibility and metric requirements.
+A feasible successor provides a loop-free backup when the neighbour’s reported distance is lower than the current feasible distance. EIGRP can also use unequal-cost paths with `variance` when the required conditions are met.
 
 RIP and OSPF do not perform unequal-cost load balancing.
