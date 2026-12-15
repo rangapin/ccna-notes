@@ -44,15 +44,13 @@ Work left to right. If a bit value fits into the remainder, write 1 and subtract
 
 The leading bits of the first octet identify the historical address class. **When a prefix is given, use it** to find the network boundary. For example, `10.1.2.3/24` has 24 network bits even though Class A defaults to `/8`.
 
-| Class | First bits | First-octet range | Default prefix |
-| --- | --- | ---: | ---: |
-| **A** | `0xxxxxxx` | 0–127 | `/8` |
-| **B** | `10xxxxxx` | 128–191 | `/16` |
-| **C** | `110xxxxx` | 192–223 | `/24` |
-| **D** | `1110xxxx` | 224–239 | — |
-| **E** | `1111xxxx` | 240–255 | — |
-
-> **Memory aid:** Count the leading ones. Classes A through E start with **0, 10, 110, 1110, 1111**.
+| Class | First-octet range | Default prefix |
+| --- | ---: | ---: |
+| **A** | 0–127 | `/8` |
+| **B** | 128–191 | `/16` |
+| **C** | 192–223 | `/24` |
+| **D** | 224–239 | — |
+| **E** | 240–255 | — |
 
 **Class D** addresses are used for **multicast**.
 
