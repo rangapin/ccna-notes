@@ -60,18 +60,11 @@ HSRP has preemption disabled by default.
 
 ## HSRP, VRRP, and GLBP
 
-| Protocol | Roles | Multicast IPv4 | Virtual MAC format | Cisco proprietary |
-| --- | --- | --- | --- | --- |
-| **HSRP v1** | Active / Standby | `224.0.0.2` | `0000.0c07.acXX` | Yes |
-| **HSRP v2** | Active / Standby | `224.0.0.102` | `0000.0c9f.fXXX` | Yes |
-| **VRRP** | Master / Backup | `224.0.0.18` | `0000.5e00.01XX` | No |
-| **GLBP** | AVG / AVFs | `224.0.0.102` | `0007.b400.XXYY` | Yes |
-
-> **Memory aid:** For `224.0.0.x`, HSRP goes from **2** in v1 to **102** in v2. GLBP shares **102**. VRRP stands alone at **18**.
-
-`XX` or `XXX` identifies the FHRP group.
-
-For GLBP, `XX` is the GLBP group and `YY` identifies the AVF.
+| Protocol | Roles | Cisco proprietary |
+| --- | --- | --- |
+| **HSRP** | Active / Standby | Yes |
+| **VRRP** | Master / Backup | No |
+| **GLBP** | AVG / AVFs | Yes |
 
 ## HSRP
 
@@ -134,7 +127,7 @@ Unlike HSRP and VRRP, GLBP can load balance among multiple routers **within the 
 
 One **AVG (Active Virtual Gateway)** is elected.
 
-The AVG assigns up to **four AVFs (Active Virtual Forwarders)**.
+The AVG assigns **AVFs (Active Virtual Forwarders)**.
 
 Each AVF acts as the default gateway for a portion of the hosts.
 
