@@ -9,13 +9,11 @@ The IPv6 base header is a fixed **40 bytes** long.
 | **Version** | Identifies IPv6 |
 | **Traffic Class** | QoS marking |
 | **Flow Label** | Identifies a specific traffic flow |
-| **Payload Length** | Length of the encapsulated Layer 4 segment / payload |
+| **Payload Length** | Length of everything following the base header, including any extension headers |
 | **Next Header** | Identifies the next header or encapsulated Layer 4 protocol |
 | **Hop Limit** | Prevents packets circulating indefinitely; equivalent to IPv4 TTL |
 | **Source Address** | 128-bit source IPv6 address |
 | **Destination Address** | 128-bit destination IPv6 address |
-
-> **Memory aid:** **8 + 16 + 16 = 40 bytes.** The first eight bytes hold the control fields. Each IPv6 address takes another 16 bytes.
 
 Compared with IPv4, the base IPv6 header is simplified and has a fixed size.
 
@@ -43,14 +41,14 @@ For Day 32’s address ending in `FE78:9ABC`, keep `78:9ABC`. The group is **`FF
 
 **NS and NA** resolve neighbours and check whether an address is already in use.
 
-| Message | ICMPv6 type | Purpose |
-| --- | ---: | --- |
-| **RS — Router Solicitation** | **133** | Host requests router information |
-| **RA — Router Advertisement** | **134** | Router advertises network information |
-| **NS — Neighbor Solicitation** | **135** | Finds a neighbor or checks address use |
-| **NA — Neighbor Advertisement** | **136** | Responds with neighbor information |
+| Message | Purpose |
+| --- | --- |
+| **RS — Router Solicitation** | Host requests router information |
+| **RA — Router Advertisement** | Router advertises network information |
+| **NS — Neighbor Solicitation** | Finds a neighbor or checks address use |
+| **NA — Neighbor Advertisement** | Responds with neighbor information |
 
-> **Memory aid:** **R** for routers, **N** for neighbours. **S** solicits, **A** advertises. Count in pairs — **133/134** RS/RA, **135/136** NS/NA.
+> **Memory aid:** **R** for routers, **N** for neighbours. **S** solicits, **A** advertises.
 
 ## IPv6 Neighbor Resolution
 
@@ -127,3 +125,17 @@ In this example, reach `2001:DB8:2::/64` through **G0/0** using **FE80::2** as t
 ```text
 R1(config)# ipv6 route 2001:DB8:2::/64 g0/0 FE80::2
 ```
+
+## Default, Host and Floating Static Routes
+
+```text
+R1(config)# ipv6 route ::/0 g0/0 FE80::2
+R1(config)# ipv6 route 2001:DB8:2::10/128 g0/0 FE80::2
+R1(config)# ipv6 route 2001:DB8:2::/64 g0/1 FE80::3 115
+```
+
+- **Default route:** `::/0` matches any destination not covered by a more specific route.
+- **Host route:** `/128` matches exactly one IPv6 address.
+- **Floating static route:** the final value, `115`, is the administrative distance. Choose a value higher than that of the preferred route to the same prefix.
+
+Verify with `show ipv6 route`.
