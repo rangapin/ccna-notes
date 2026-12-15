@@ -50,8 +50,6 @@ Fewer physical servers reduce hardware, space, power and cooling costs.
 
 Deploying a VM is also faster than installing a new physical server.
 
-Cisco **UCS** stands for **Unified Computing System**.
-
 ## Virtual Networking
 
 VMs connect to each other and to external networks through a **virtual switch (vSwitch)** running on the hypervisor.
