@@ -94,41 +94,15 @@ Read **AFxy** as two separate decisions.
 
 **AF33 vs AF43:** the second digit is equal, but the queues can have different policies. You need the scheduling policy to know which goes first.
 
-### Convert AF to decimal
-
-**DSCP = 8x + 2y**
-
-For **AF33**, calculate (8 × 3) + (2 × 3) = **30**.
-
-| | Drop 1 | Drop 2 | Drop 3 |
-| --- | ---: | ---: | ---: |
-| **AF4x** | AF41 = 34 | AF42 = 36 | AF43 = 38 |
-| **AF3x** | AF31 = 26 | AF32 = 28 | AF33 = 30 |
-| **AF2x** | AF21 = 18 | AF22 = 20 | AF23 = 22 |
-| **AF1x** | AF11 = 10 | AF12 = 12 | AF13 = 14 |
-
-> **Memory aid:** **Increase the class by one, add 8. Increase drop precedence by one, add 2.** Start at AF11 = 10. AF33 = 10 + 16 + 4 = **30**.
-
 ## Class Selector
 
 **CS (Class Selector)** provides backward compatibility with IP Precedence.
 
-The additional DSCP bits are set to 0, preserving the original three IPP bits.
-
-| CS value | DSCP decimal |
-| --- | ---: |
-| CS0 | 0 |
-| CS1 | 8 |
-| CS2 | 16 |
-| CS3 | 24 |
-| CS4 | 32 |
-| CS5 | 40 |
-| CS6 | 48 |
-| CS7 | 56 |
+CS0–CS7 preserve the original IP Precedence values. CS0 is equivalent to default forwarding.
 
 ## Common DSCP Recommendations
 
-**RFC 4594** provides recommendations for standard QoS markings, including:
+Common recommended QoS markings include:
 
 | Traffic | Marking |
 | --- | --- |
