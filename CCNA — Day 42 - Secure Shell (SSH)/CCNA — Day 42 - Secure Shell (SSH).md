@@ -96,12 +96,6 @@ In this lab example, only **192.168.2.1** can connect and the idle timeout is **
 | `show version` | IOS image name, including the K9 cryptography indicator |
 | `show ip ssh` | SSH status and supported version |
 
-A version of **1.99** indicates support for both SSHv1 and SSHv2.
-
-**IOS clarification:** NPE means No Payload Encryption.
-
-That label alone doesn’t rule out SSH management support.
-
 ## RSA keys and the FQDN
 
 The **FQDN (Fully Qualified Domain Name)** combines the hostname and domain name.
@@ -111,8 +105,6 @@ In the example below, `R1` and `example.com` form **R1.example.com**.
 IOS uses this name for the RSA public/private key pair, so set both values before generating the keys.
 
 `crypto key generate rsa modulus LENGTH` specifies the key size directly.
-
-The **768-bit** minimum in the older IOS example is device-specific, not a current security recommendation.
 
 ## Configure SSH access
 
