@@ -91,10 +91,8 @@ Common examples:
 
 | Code | Meaning |
 | ---: | --- |
-| **102** | Processing |
 | **200** | OK |
 | **201** | Created |
-| **301** | Moved Permanently |
 | **204** | No Content. The request succeeded with no response body. |
 | **401** | Unauthorized. Check credentials or token expiry. |
 | **403** | Forbidden. Check permissions for this action. |
@@ -129,7 +127,7 @@ Authorization: Bearer <token>
 ```
 
 <br>
-Bearer tokens normally expire after a defined period of time.
+Bearer tokens may expire or be revoked; their lifetime depends on the API.
 
 ---
 
@@ -137,9 +135,9 @@ Bearer tokens normally expire after a defined period of time.
 
 With **API key authentication**, the API provider issues a static key that identifies or authorizes the client.
 
-The key can be sent in different locations depending on the API. The recommended method is normally the HTTP **Authorization** header.
+The key can be sent in different locations depending on the API. Use the header or other location specified by the API documentation.
 
-Unlike temporary bearer tokens, API keys are commonly static and non-expiring until revoked or replaced.
+API keys may be long-lived, rotated, revoked or time-limited.
 
 ---
 
