@@ -2,21 +2,7 @@
 
 ## 802.11 Frame Structure
 
-An 802.11 wireless frame can contain the following fields:
-
-| Field | Size |
-| --- | ---: |
-| Frame Control | 2 bytes |
-| Duration / ID | 2 bytes |
-| Address 1 | 6 bytes |
-| Address 2 | 6 bytes |
-| Address 3 | 6 bytes |
-| Sequence Control | 2 bytes |
-| Address 4 | 6 bytes |
-| QoS Control | 2 bytes |
-| HT Control | 4 bytes |
-| Frame Body | Variable |
-| FCS | 4 bytes |
+Unlike Ethernet, an 802.11 wireless frame can contain up to four address fields.
 
 The **Frame Control** field identifies the frame type and subtype.
 
@@ -32,8 +18,6 @@ The address fields can represent different roles depending on how the frame is f
 > **Memory aid:** **SA/DA** follow the original sender and final destination. **TA/RA** follow the radios transmitting and receiving this wireless hop.
 
 **Sequence Control** helps identify fragments and duplicate frames.
-
-**HT Control** supports high-throughput operation beginning with 802.11n.
 
 **FCS (Frame Check Sequence)** detects transmission errors.
 
@@ -130,8 +114,6 @@ The AP and WLC authenticate each other using **X.509 certificates**.
 
 **CAPWAP** stands for **Control and Provisioning of Wireless Access Points**.
 
-It is based on the older **LWAPP (Lightweight Access Point Protocol)**.
-
 CAPWAP creates two tunnels between each lightweight AP and its WLC.
 
 | Tunnel | UDP port | Encryption |
@@ -179,11 +161,4 @@ Client ---- AP ---- Local network
 
 ## WLC Deployment Options
 
-These are approximate capacities for the examples in the notes, not universal controller limits.
-
-| Deployment | Approximate AP capacity |
-| --- | ---: |
-| Centralized hardware controller | ~6000 APs |
-| Virtual/cloud-based controller | ~3000 APs |
-| Controller embedded in a switch | ~200 APs |
-| Mobility Express controller in an AP | ~100 APs |
+A WLC can be deployed as a dedicated hardware appliance, a virtual controller, or a controller embedded in a switch or AP.
