@@ -19,7 +19,7 @@ Client VLANs ---- SW1 ---+---- AP2
 <br>
 A WLC can connect to a switch using a **LAG (Link Aggregation Group)** for additional bandwidth and redundancy.
 
-WLCs support **static LAG only**. PAgP and LACP are not used.
+The AireOS WLC in this example uses **static LAG** rather than PAgP or LACP. Controller capabilities vary by platform.
 
 Example switch-side EtherChannel configuration:
 
@@ -136,7 +136,7 @@ A WLAN configuration associates an SSID with a WLC interface/VLAN and a security
 
 1. Create a WLAN profile, choose an unused WLAN ID and set the visible SSID to `Guest`.
 2. Select the **Guest dynamic interface** mapped to **VLAN 200**. The WLAN ID and VLAN ID are separate settings.
-3. Configure the security policy, enable the WLAN and apply the changes.
+3. Under the WLAN security settings, select Layer 2 WPA2 with AES and PSK authentication for a WPA2-Personal lab. Enter the shared password, enable the WLAN and apply the changes.
 4. Connect a client. Expect a lease in **10.1.0.0/24**.
 
 A lease in `10.0.0.0/24` points to the Internal network. Check the WLAN mapping first. If association succeeds but there’s no lease, check that VLAN 200 crosses the WLC trunk and has a working DHCP path.
@@ -147,21 +147,9 @@ A WPA2-Personal WLAN uses a **PSK (Pre-Shared Key)**. The PSK can be entered as 
 
 ## Layer 2 and Layer 3 WLAN Security
 
-Examples of WLC **Layer 2 security** mechanisms include:
+**Layer 2 security** protects wireless access, for example WPA2 and 802.1X.
 
-- WPA/WPA2
-- 802.1X
-- static WEP
-- static WEP with 802.1X
-- **CKIP (Cisco Key Integrity Protocol)**
-- EAP passthrough
-
-Examples of **Layer 3 security** mechanisms include:
-
-- Web Authentication
-- Web Passthrough
-- Conditional Web Redirect
-- Splash Page Web Redirect
+**Layer 3 security** can include web authentication, such as a guest captive portal.
 
 ---
 
