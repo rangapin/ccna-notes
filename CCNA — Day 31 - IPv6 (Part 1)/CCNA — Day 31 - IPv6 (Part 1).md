@@ -10,24 +10,6 @@ Techniques such as private IPv4 addressing and NAT extended IPv4's useful life, 
 
 An IPv6 address is **128 bits** long.
 
-Regional Internet Registries (**RIRs**) manage IP address allocation in different regions:
-
-| RIR | Region |
-| --- | --- |
-| **AFRINIC** | Africa |
-| **APNIC** | Asia-Pacific |
-| **ARIN** | Canada, the US, and many Caribbean/North Atlantic islands |
-| **LACNIC** | Latin America and the Caribbean |
-| **RIPE NCC** | Europe, the Middle East, and parts of Central Asia |
-
-## What Happened to IPv5?
-
-An experimental **Internet Stream Protocol** was developed in the late 1970s.
-
-It was never introduced for public use and was not actually called IPv5, but it used **5** in the IP header Version field.
-
-The successor to IPv4 was therefore named **IPv6**.
-
 ## Hexadecimal
 
 IPv6 uses **hexadecimal (base 16)** notation.
