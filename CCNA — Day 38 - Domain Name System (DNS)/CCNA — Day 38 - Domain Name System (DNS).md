@@ -23,7 +23,7 @@ Two important DNS record types are:
 
 Normal queries and replies typically use **UDP port 53**.
 
-If a UDP reply is truncated, the client can retry over **TCP port 53**. DNS extensions allow UDP replies larger than the original 512-byte limit.
+If a UDP reply is truncated, the client can retry over **TCP port 53**.
 
 ## Check DNS on Windows
 
