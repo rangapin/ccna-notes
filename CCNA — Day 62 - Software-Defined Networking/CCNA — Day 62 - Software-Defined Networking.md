@@ -96,15 +96,9 @@ SD-Access defines three important switch roles:
 
 The underlay exists to provide reliable IP connectivity for the overlay's VXLAN tunnels.
 
-A new **greenfield** deployment can be configured with an optimized underlay in which:
+The underlay commonly uses routed Layer 3 links. Routing protocols provide IP reachability between fabric nodes.
 
-- switches operate at Layer 3
-- links between switches are routed links
-- **IS-IS** is used as the routing protocol
-- STP is not required between the Layer 3 links
-- edge nodes can act as the default gateways for connected endpoints
-
-A **brownfield** deployment adds SD-Access to an existing compatible network. The existing underlay does not necessarily have to be rebuilt by the controller.
+A **greenfield** deployment starts with a new network; a **brownfield** deployment adapts an existing network.
 
 ---
 
