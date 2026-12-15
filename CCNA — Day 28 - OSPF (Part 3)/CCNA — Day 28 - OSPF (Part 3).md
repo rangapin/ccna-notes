@@ -10,9 +10,9 @@ OSPF behavior depends on the network type of an interface.
 
 | OSPF network type | Typical default interfaces | Dynamic neighbor discovery | DR/BDR election |
 | --- | --- | --- | --- |
-| **Broadcast** | Ethernet, FDDI | Yes | Yes |
+| **Broadcast** | Ethernet | Yes | Yes |
 | **Point-to-point** | PPP, HDLC | Yes | No |
-| **Non-broadcast** | Frame Relay, X.25 | No | Yes |
+| **Non-broadcast** | Legacy non-broadcast networks | No | Yes |
 
 ## OSPF Broadcast Networks
 
@@ -57,20 +57,6 @@ Point-to-point links dynamically discover their neighbor but do **not** elect a 
 
 PPP and HDLC serial interfaces use the OSPF point-to-point network type by default.
 
-## Serial Interfaces
-
-Cisco serial interfaces use **HDLC (cHDLC)** encapsulation by default.
-
-A serial link has a **DCE (Data Communications Equipment)** side and a **DTE (Data Terminal Equipment)** side.
-
-**The DCE side supplies the clock rate.**
-
-| Command | Purpose |
-| --- | --- |
-| `R1# show controllers INTERFACE-ID` | Identify the DCE or DTE side |
-| `R1(config-if)# clock rate BITS-PER-SECOND` | Set the clock rate on the DCE side |
-| `R1(config-if)# encapsulation ppp` | Change the encapsulation to PPP |
-
 ## Manually Configuring OSPF Network Type
 
 ```text
@@ -78,13 +64,6 @@ R1(config-if)# ip ospf network TYPE
 ```
 
 Examples of `TYPE` include `broadcast`, `point-to-point`, and `non-broadcast`.
-
-The default Hello and Dead timers on OSPF non-broadcast networks are:
-
-```text
-Hello = 30 seconds
-Dead  = 120 seconds
-```
 
 ## OSPF Neighbor Requirements
 
@@ -99,20 +78,6 @@ Dead  = 120 seconds
 **Stuck in ExStart or Exchange:** compare the maximum transmission unit (MTU) on both interfaces. In `show ip ospf neighbor`, check the roles before treating 2-Way as a fault.
 
 **Adjacency forms but routes are missing:** check whether the OSPF network types differ.
-
-## OSPF Authentication
-
-Enable authentication on an interface:
-
-```text
-R1(config-if)# ip ospf authentication
-```
-
-Configure the authentication password:
-
-```text
-R1(config-if)# ip ospf authentication-key PASSWORD
-```
 
 ## Disabling the OSPF Process
 
@@ -130,4 +95,3 @@ R1(config-router)# shutdown
 | 2 | Network | DR | A transit network and the routers attached to it |
 | 5 | AS-External | ASBR | An external route introduced into OSPF |
 
-> **Memory aid:** **1 router, 2 network, 5 external.** Their originators are each router, the DR and the ASBR, respectively.
