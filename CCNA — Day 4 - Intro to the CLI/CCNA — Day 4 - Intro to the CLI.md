@@ -8,7 +8,7 @@ The **CLI (Command-Line Interface)** uses text commands rather than the graphica
 
 The console gives you local access even before the device has an IP address. Connect with a terminal emulator such as PuTTY.
 
-Cisco console ports include **USB Mini-B** and **RJ-45**. The RJ-45 console port looks like an Ethernet port but uses a **rollover cable**.
+Cisco console ports include **USB** and **RJ-45**. The RJ-45 console port looks like an Ethernet port but uses a **rollover cable**.
 
 | Speed | Data bits | Parity | Stop bits | Flow control |
 | --- | --- | --- | --- | --- |
