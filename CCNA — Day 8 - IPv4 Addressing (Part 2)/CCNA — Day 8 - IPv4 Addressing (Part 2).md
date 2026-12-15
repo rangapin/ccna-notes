@@ -14,8 +14,6 @@ For a normal subnet, subtract one address for the network and one for the broadc
 | **B** | `/16` | 16 | 65,536 | **65,534** |
 | **C** | `/24` | 8 | 256 | **254** |
 
-The classful system provides **128 Class A**, **16,384 Class B**, and **2,097,152 Class C** network values.
-
 ## Find the first and last usable addresses
 
 **First usable** = network address + 1.
@@ -65,3 +63,13 @@ GigabitEthernet0/0     10.255.255.254  YES manual up      up
 > **Memory aid:** Read **up/down** left to right — Layer **1** has a link, Layer **2** has a problem. **Administratively down** points to configuration first.
 
 `no shutdown` enables the interface. An **up/up** result also requires a working link.
+
+## Verify IP settings on an end host
+
+| Operating system | Commands |
+| --- | --- |
+| Windows | `ipconfig /all` |
+| Linux | `ip addr`, `ip route` |
+| macOS | `ifconfig`, `netstat -rn` |
+
+Check the IP address, subnet mask or prefix, default gateway and DNS settings. On Linux systems using systemd-resolved, use `resolvectl status` for DNS. On macOS, use `scutil --dns`.
