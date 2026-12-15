@@ -18,12 +18,7 @@ A **MIC (Message Integrity Check)** provides integrity protection for wireless f
 
 **WEP** stands for **Wired Equivalent Privacy**.
 
-WEP uses the **RC4** encryption algorithm and combines a shared key with a **24-bit IV (Initialization Vector)**.
-
-| WEP key | Shared-key portion | IV | Total |
-| --- | ---: | ---: | ---: |
-| WEP-64 | 40 bits | 24 bits | 64 bits |
-| WEP-128 | 104 bits | 24 bits | 128 bits |
+WEP uses RC4 encryption and a short initialization vector, making it vulnerable to attacks.
 
 WEP is insecure and has been replaced by newer wireless security standards.
 
@@ -57,23 +52,12 @@ Three main roles are involved:
 
 ## EAP Methods
 
-### LEAP
-
-**LEAP** stands for **Lightweight EAP**. It uses mutual challenge/response authentication and dynamically generated WEP keys.
-
-### EAP-FAST
-
-**EAP-FAST** stands for **EAP Flexible Authentication via Secure Tunneling**.
-
-A **PAC (Protected Access Credential)** is supplied to the client and used to establish a protected TLS tunnel. User authentication then occurs inside the tunnel.
-
-### PEAP
-
-**PEAP (Protected EAP)** uses a certificate on the authentication server to establish a TLS tunnel. The client then authenticates inside the protected tunnel, for example using **MS-CHAP (Microsoft Challenge-Handshake Authentication Protocol)**.
-
-### EAP-TLS
-
-**EAP-TLS** stands for **EAP Transport Layer Security**. It uses certificates on both the authentication server and the supplicant, providing mutual certificate-based authentication.
+| Method | Main characteristic |
+| --- | --- |
+| LEAP | Legacy Cisco method; insecure by modern standards |
+| EAP-FAST | Uses a protected tunnel |
+| PEAP | Server certificate protects client authentication in a TLS tunnel |
+| EAP-TLS | Client and server certificates provide mutual authentication |
 
 ---
 
@@ -83,19 +67,9 @@ A **PAC (Protected Access Credential)** is supplied to the client and used to es
 | --- | --- |
 | **WPA** | TKIP |
 | **WPA2** | CCMP |
-| **WPA3** | GCMP |
+| **WPA3** | Stronger AES-based protection; SAE in Personal mode |
 
-### TKIP
-
-**TKIP** stands for **Temporal Key Integrity Protocol**. It was designed as an improvement to WEP while retaining compatibility with older hardware and is associated with WPA.
-
-### CCMP
-
-**CCMP** stands for **Counter/CBC-MAC Protocol**. It uses **AES** counter mode for encryption and **CBC-MAC (Cipher Block Chaining Message Authentication Code)** for integrity. It is associated with WPA2.
-
-### GCMP
-
-**GCMP** stands for **Galois/Counter Mode Protocol**. It uses AES counter-mode encryption with **GMAC (Galois Message Authentication Code)** integrity protection and is associated with WPA3.
+TKIP is associated with legacy WPA. WPA2 uses AES-CCMP. WPA3 strengthens authentication and requires protected management frames; supported encryption suites depend on the mode.
 
 ---
 
