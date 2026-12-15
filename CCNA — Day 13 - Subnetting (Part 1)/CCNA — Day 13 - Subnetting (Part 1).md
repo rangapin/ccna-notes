@@ -31,7 +31,7 @@ A company needing about **5,000 hosts** also could not fit in a Class C `/24`, s
 
 ## CIDR and subnetting
 
-**CIDR (Classless Inter-Domain Routing)** lets the prefix specify the network boundary independently of the address class. The IETF introduced it in 1993.
+**CIDR (Classless Inter-Domain Routing)** lets the prefix specify the network boundary independently of the address class.
 
 **Subnetting** divides a network into smaller blocks by extending its prefix. Every extra network bit halves the block size. A /24 splits into two /25s or four /26s.
 
