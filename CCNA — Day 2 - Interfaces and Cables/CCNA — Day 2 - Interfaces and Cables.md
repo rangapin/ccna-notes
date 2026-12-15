@@ -2,7 +2,7 @@
 
 **Ethernet** is a family of networking standards.
 
-The **IEEE (Institute of Electrical and Electronics Engineers)** first standardised Ethernet as **802.3** in 1983.
+The **IEEE (Institute of Electrical and Electronics Engineers)** first standardised Ethernet as **802.3**.
 
 Shared specifications let equipment from different vendors work together.
 
@@ -25,14 +25,14 @@ A **100 Mbps** link can carry at most **12.5 MB/s** before protocol overhead.
 
 The RJ-45 connector has eight pins.
 
-| Ethernet standard | IEEE | Speed | Maximum reach* |
-| --- | --- | ---: | ---: |
-| 10BASE-T | 802.3i | 10 Mbps | 100 m |
-| 100BASE-TX (Fast Ethernet) | 802.3u | 100 Mbps | 100 m |
-| 1000BASE-T (Gigabit Ethernet) | 802.3ab | 1 Gbps | 100 m |
-| 10GBASE-T | 802.3an | 10 Gbps | 100 m |
+| Ethernet standard | Speed | Maximum reach* |
+| --- | ---: | ---: |
+| 10BASE-T | 10 Mbps | 100 m |
+| 100BASE-TX (Fast Ethernet) | 100 Mbps | 100 m |
+| 1000BASE-T (Gigabit Ethernet) | 1 Gbps | 100 m |
+| 10GBASE-T | 10 Gbps | 100 m |
 
-> **Memory aid:** Copper speeds climb **10 → 100 → 1,000 → 10,000 Mbps**. The distance stays **100 m** with suitable cable. The IEEE suffixes follow **i → u → ab → an**.
+> **Memory aid:** Copper speeds climb **10 → 100 → 1,000 → 10,000 Mbps**. The distance stays **100 m** with suitable cable.
 
 *Assumes suitable cabling for the speed.*
 
@@ -40,20 +40,15 @@ The RJ-45 connector has eight pins.
 
 At **10/100 Mbps**, two pairs carry traffic.
 
-Without automatic pair detection, the usual assignments are:
+Without automatic pair detection, PCs and routers transmit on different pairs from switches.
 
-| Device | Transmit pins | Receive pins |
-| --- | --- | --- |
-| PC, router, firewall | 1 and 2 | 3 and 6 |
-| Switch | 3 and 6 | 1 and 2 |
-
-At **1/10 Gbps** over the copper standards above, all four pairs carry traffic in both directions: 1–2, 3–6, 4–5 and 7–8.
+At **1/10 Gbps**, all four pairs carry traffic in both directions.
 
 **Full duplex** means both ends can send and receive at the same time.
 
 ### Straight-through vs crossover
 
-Follow pins **1 and 2** from a PC. A switch receives on those pins, so a straight-through cable works. A router transmits on them, so a crossover cable must connect them to **3 and 6** instead.
+Straight-through cables connect complementary transmit and receive pairs. Crossover cables swap the pairs for devices with matching assignments.
 
 | 10/100 Mbps connection | Cable without Auto MDI-X | Why |
 | --- | --- | --- |
@@ -80,16 +75,20 @@ In the cable, the **core** carries light, the **cladding** keeps it in the core,
 
 ### Common fiber standards
 
-| Standard | IEEE | Speed | Fiber | Maximum reach |
-| --- | --- | ---: | --- | ---: |
-| 1000BASE-LX | 802.3z | 1 Gbps | Multimode | 550 m |
-| 1000BASE-LX | 802.3z | 1 Gbps | Single-mode | 5 km |
-| 10GBASE-SR | 802.3ae | 10 Gbps | Multimode | 400 m |
-| 10GBASE-LR | 802.3ae | 10 Gbps | Single-mode | 10 km |
-| 10GBASE-ER | 802.3ae | 10 Gbps | Single-mode | 40 km |
+| Standard | Speed | Fiber | Maximum reach |
+| --- | ---: | --- | ---: |
+| 1000BASE-LX | 1 Gbps | Multimode | 550 m |
+| 1000BASE-LX | 1 Gbps | Single-mode | 5 km |
+| 10GBASE-SR | 10 Gbps | Multimode | 400 m |
+| 10GBASE-LR | 10 Gbps | Single-mode | 10 km |
+| 10GBASE-ER | 10 Gbps | Single-mode | 40 km |
 
 > **Memory aid:** **1G LX has two reaches** — multimode **550 m**, single-mode **5 km**.
 >
 > **10G SR → LR → ER** goes short **400 m**, long **10 km**, extended **40 km**. In this trio only SR uses multimode.
 
 **Example:** For a 2 km link at 1 Gbps, 1000BASE-LX works over single-mode fiber. Its 550 m multimode limit falls short. Check both the optics and fiber grade when comparing distances.
+
+## Shared media vs point-to-point
+
+A hub provides shared Ethernet media. A switched Ethernet link connects two interfaces directly and normally operates in full duplex.
