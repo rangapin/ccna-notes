@@ -75,15 +75,15 @@ At **Full**, their link-state databases (LSDBs) are synchronised.
 
 ## OSPF message types
 
-| Type | Message | Job |
-| ---: | --- | --- |
-| 1 | Hello | Discover and maintain neighbours |
-| 2 | Database Description (DBD) | Summarise available LSAs |
-| 3 | Link State Request (LSR) | Ask for missing or newer LSAs |
-| 4 | Link State Update (LSU) | Carry the requested LSAs or flood changes |
-| 5 | Link State Acknowledgement (LSAck) | Confirm receipt of LSAs |
+| Message | Job |
+| --- | --- |
+| Hello | Discover and maintain neighbours |
+| Database Description (DBD) | Summarise available LSAs |
+| Link State Request (LSR) | Ask for missing or newer LSAs |
+| Link State Update (LSU) | Carry the requested LSAs or flood changes |
+| Link State Acknowledgement (LSAck) | Confirm receipt of LSAs |
 
-> **Memory aid:** Packets **1–5** follow a conversation — **Hello**, here’s my **summary**, I **request**, you **update**, I **acknowledge**.
+> **Memory aid:** The messages follow a conversation — **Hello**, here’s my **summary**, I **request**, you **update**, I **acknowledge**.
 
 ## Enabling OSPF Directly on an Interface
 
