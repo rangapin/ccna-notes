@@ -35,11 +35,11 @@ The switch with the **lowest Bridge ID** becomes the root bridge.
 
 In the topology below, all active ports on the root bridge are **designated ports** and operate in the forwarding state.
 
-| Bridge ID field | Size | Meaning |
-| --- | ---: | --- |
-| Bridge priority | 4 bits | Configurable part of the priority |
-| Extended System ID | 12 bits | VLAN ID |
-| MAC address | 48 bits | Breaks a tie when priorities match |
+| Bridge ID field | Meaning |
+| --- | --- |
+| Bridge priority | Configurable part of the priority |
+| Extended System ID | VLAN ID |
+| MAC address | Breaks a tie when priorities match |
 
 Cisco switches use **PVST — Per-VLAN Spanning Tree**, which runs a separate STP instance for each VLAN.
 
@@ -55,7 +55,7 @@ Because the VLAN ID is added as the Extended System ID, VLAN 1 has a default tot
 32768 + 1 = 32769
 ```
 
-Set the priority in steps of **4096**, from **0** to **61440**.
+Set the priority in steps of **4096**.
 
 If switches have the same bridge priority and VLAN ID, the **lowest MAC address** breaks the tie.
 
