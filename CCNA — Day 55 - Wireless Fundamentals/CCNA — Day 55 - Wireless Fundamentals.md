@@ -12,27 +12,6 @@ A device cannot transmit and receive on the same channel at the same time.
 
 Wi-Fi uses **CSMA/CA (Carrier-Sense Multiple Access with Collision Avoidance)** to reduce the chance of collisions on the shared wireless medium.
 
-## Radio Frequency
-
-Wireless LANs use radio-frequency electromagnetic waves.
-
-Important characteristics include:
-
-- **Amplitude:** the strength of the signal.
-- **Frequency:** the number of cycles per second, measured in **hertz (Hz)**.
-- **Period:** the time required to complete one cycle.
-
-Frequency units:
-
-```text
-1 kHz = 1,000 Hz
-1 MHz = 1,000,000 Hz
-1 GHz = 1,000,000,000 Hz
-1 THz = 1,000,000,000,000 Hz
-```
-
-The radio-frequency spectrum spans roughly **30 Hz to 300 GHz**.
-
 ## Wireless Signal Behavior
 
 Wireless signals can change as they travel through an environment.
@@ -51,7 +30,6 @@ These effects influence signal strength and coverage.
 
 | Feature | 2.4 GHz | 5 GHz |
 | --- | --- | --- |
-| Approximate range in the notes | 2.400–2.4835 GHz | 5.150–5.825 GHz |
 | Coverage | Longer range | Shorter range |
 | Penetration through obstacles | Better | Weaker |
 | Interference | Generally more | Generally less |
@@ -59,7 +37,7 @@ These effects influence signal strength and coverage.
 
 ## 2.4 GHz channels
 
-Adjacent channels overlap in the lesson’s approximately **22 MHz** channel example.
+Adjacent 2.4 GHz channels overlap.
 
 Use **1, 6 and 11** for three neighbouring access points (APs) to avoid overlapping channels.
 
@@ -70,19 +48,13 @@ Channel 1        Channel 6        Channel 11
 
 ## Common 802.11 Standards
 
-| Standard | Band | Maximum data rate | Wi-Fi generation |
-| --- | --- | ---: | --- |
-| **802.11** | 2.4 GHz | 2 Mbps | — |
-| **802.11b** | 2.4 GHz | 11 Mbps | — |
-| **802.11a** | 5 GHz | 54 Mbps | — |
-| **802.11g** | 2.4 GHz | 54 Mbps | — |
-| **802.11n** | 2.4 / 5 GHz | 600 Mbps | Wi-Fi 4 |
-| **802.11ac** | 5 GHz | 6.93 Gbps | Wi-Fi 5 |
-| **802.11ax** | 2.4 / 5 GHz; 6 GHz with 6E | 9.6 Gbps | Wi-Fi 6 / 6E |
-
-> **Memory aid:** **a and g share 54 Mbps** but use 5 and 2.4 GHz respectively. Then **n → ac → ax** maps to **Wi-Fi 4 → 5 → 6**. Both **a** and **ac** use 5 GHz.
-
-**Standards clarification:** the original “about 4×” comparison refers to throughput gains in dense deployments, not four times the theoretical peak rate of 802.11ac.
+| Standard | Band | Wi-Fi generation |
+| --- | --- | --- |
+| **802.11b/g** | 2.4 GHz | — |
+| **802.11a** | 5 GHz | — |
+| **802.11n** | 2.4 / 5 GHz | Wi-Fi 4 |
+| **802.11ac** | 5 GHz | Wi-Fi 5 |
+| **802.11ax** | 2.4 / 5 GHz; 6 GHz with 6E | Wi-Fi 6 / 6E |
 
 Wi-Fi 6E extends 802.11ax into the 6 GHz band where supported.
 
@@ -150,8 +122,6 @@ Clients ---- AP1 ---- DS ---- AP2 ---- Clients
 | 2.4 GHz channel | 1 | 6 |
 
 The client keeps the network name but changes its association to a different BSSID. **Coverage overlaps** so the client can hear the next AP before losing the first. **Channels are separated** to limit interference.
-
-The lesson suggests 10–15% coverage overlap as a starting point.
 
 ## Mesh BSS
 
