@@ -97,11 +97,7 @@ A **dictionary attack** tries passwords from a list of common words and known pa
 
 A **brute-force attack** tries every possible combination until the password is found.
 
-**Password guidance in the original notes:** at least eight characters, preferably more, with mixed case, numbers, special characters and regular changes.
-
-**Practice clarification:** don’t treat eight characters or routine rotation as universal rules.
-
-Prefer long, unique passwords and change them if compromise is suspected.
+Prefer long, unique passwords and change them if compromise is suspected. Password policies can enforce length, complexity and reuse restrictions. Alternatives include MFA, certificates and biometrics.
 
 ## Multi-Factor Authentication
 
