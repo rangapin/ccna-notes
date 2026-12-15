@@ -29,10 +29,6 @@ After:   00010000  = 10 in hex
 
 **Shortcut:** flip the bit worth 2 in the first byte. `12` becomes `10` in hex, while `00` becomes `02`. The result above supplies only the last 64 bits.
 
-A MAC address with U/L bit **0** is a **UAA (Universally Administered Address)**.
-
-A U/L bit of **1** indicates an **LAA (Locally Administered Address)**.
-
 On a second router with the MAC above, use Day 31’s LAN prefix.
 
 ```text
@@ -66,12 +62,6 @@ IPv6 **unique local addresses** are comparable to private IPv4 addresses.
 The reserved block is **FC00::/7**.
 
 Locally generated unique-local addresses begin with **FD**.
-
-A unique-local address contains:
-
-```text
-FD | 40-bit Global ID | Subnet ID | 64-bit Interface ID
-```
 
 ## Link-Local Addresses
 
@@ -109,22 +99,9 @@ IPv6 multicast addresses use **FF00::/8**.
 | All routers | `224.0.0.2` | `FF02::2` |
 | All OSPF routers | `224.0.0.5` | `FF02::5` |
 | OSPF DR/BDR | `224.0.0.6` | `FF02::6` |
-| RIP routers | `224.0.0.9` | `FF02::9` |
-| EIGRP routers | `224.0.0.10` | `FF02::A` |
 
-> **Memory aid:** Keep the **group number** and swap `224.0.0.` for `FF02::` in this table. Learn three pairs — **1/2** nodes/routers, **5/6** OSPF/DR+BDR, **9/A** RIP/EIGRP. Decimal **10** becomes hex **A**.
 
-### Multicast Scope
-
-| Prefix | Scope |
-| --- | --- |
-| `FF01` | Interface-local |
-| `FF02` | Link-local |
-| `FF05` | Site-local |
-| `FF08` | Organization-local |
-| `FF0E` | Global |
-
-> **Memory aid:** Read the last hex digit here as the scope. **1** interface → **2** link → **5** site → **8** organisation → **E** global.
+`FF02` identifies link-local multicast scope. Other scopes allow multicast to reach different areas, including the global scope.
 
 ## Anycast
 
