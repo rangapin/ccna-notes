@@ -42,6 +42,7 @@ A second connection to the same server can use 53001. The client uses the return
 | TFTP | UDP | **69** |
 | HTTP | TCP | **80** |
 | POP3 | TCP | **110** |
+| NTP | UDP | **123** |
 | SNMP agent | UDP | **161** |
 | SNMP manager | UDP | **162** |
 | HTTPS | TCP | **443** |
@@ -121,7 +122,7 @@ The acknowledgement stays at the first gap. Once TCP fills that gap, one cumulat
 
 TCP uses the **Window Size** field for flow control.
 
-If the receiver advertises a **4,000-byte window** and 1,500 bytes remain unacknowledged, the sender has room for another **2,500 bytes** under that limit. As ACKs arrive, the **sliding window** advances. The receiver can also change the advertised size as its buffer fills or empties.
+The advertised window limits the amount of unacknowledged data the sender can transmit. As ACKs arrive, the sliding window advances. The receiver can adjust the window according to available buffer space.
 
 ## UDP
 
