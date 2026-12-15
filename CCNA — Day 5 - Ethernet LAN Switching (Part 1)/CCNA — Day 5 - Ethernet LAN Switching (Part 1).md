@@ -16,20 +16,17 @@ Preamble | SFD | Destination MAC | Source MAC | Type/Length | Payload | FCS
 
 | Field | Size | Purpose |
 | --- | ---: | --- |
-| Preamble | 7 bytes | Repeats `10101010` seven times to synchronise the receiver’s clock |
-| SFD (Start Frame Delimiter) | 1 byte | `10101011` marks the start of the frame |
+| Preamble | 7 bytes | Synchronises the receiver’s clock |
+| SFD (Start Frame Delimiter) | 1 byte | Marks the start of the frame |
 | Destination MAC | 6 bytes | Receiving interface on this link |
 | Source MAC | 6 bytes | Sending interface on this link |
 | Type/Length | 2 bytes | Identifies the payload protocol or gives its length |
 | Payload | Variable | Carries the encapsulated data, such as an IP packet |
 | FCS (Frame Check Sequence) | 4 bytes | Detects corruption using a CRC (Cyclic Redundancy Check) |
 
-> **Memory aid:** **7 + 1** gets the receiver ready. **6 + 6 + 2** gives the 14-byte Ethernet header. The **4-byte FCS** comes last.
-
 ### Type or length?
 
-- **1500 or less:** payload length in bytes.
-- **1536 or more:** EtherType identifying the protocol. IPv4 = `0x0800`; IPv6 = `0x86DD`.
+The field can indicate payload length or identify the protocol using an EtherType. IPv4 = `0x0800`; IPv6 = `0x86DD`.
 
 ## Read a MAC address
 
