@@ -147,7 +147,6 @@ Examples of southbound technologies include:
 
 - OpenFlow
 - Cisco OpFlex
-- Cisco onePK
 - NETCONF
 
 ---
@@ -191,15 +190,6 @@ In networking, predictive techniques can be used to anticipate problems such as 
 
 ---
 
-## AI in Cisco Catalyst Center
+## AI in Network Operations
 
-Cisco Catalyst Center includes several AI-assisted capabilities:
-
-| Feature | Function |
-| --- | --- |
-| **AI Network Analytics** | Establishes network baselines and provides optimization recommendations |
-| **Machine Reasoning Engine (MRE)** | Performs root-cause analysis and recommends or takes corrective actions |
-| **AI Endpoint Analytics** | Identifies and classifies endpoints connected to the network |
-| **AI-enhanced RRM** | Optimizes wireless performance by adjusting radio settings |
-
-**RRM** stands for **Radio Resource Management**.
+AI-assisted network management can establish performance baselines, detect anomalies, identify endpoints, suggest root causes and optimize wireless radio settings. Predictive AI can anticipate failures; generative AI can summarize incidents or propose configuration changes that engineers validate before applying.
