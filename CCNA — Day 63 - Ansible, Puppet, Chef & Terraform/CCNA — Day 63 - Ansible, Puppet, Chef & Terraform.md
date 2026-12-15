@@ -49,7 +49,7 @@ They can be used to:
 
 ## Ansible
 
-**Ansible** is a configuration-management tool written in **Python**.
+**Ansible** is a configuration-management and automation tool.
 
 It is **agentless**, meaning no special Ansible software is required on the managed network devices.
 
@@ -76,50 +76,9 @@ Ansible Control Node
 
 ---
 
-## Puppet
+## Puppet and Chef
 
-**Puppet** is a configuration-management tool written in **Ruby**.
-
-Puppet is typically **agent-based**, meaning a Puppet agent is installed on each managed device. It can also operate with an external proxy agent for devices that do not support a native Puppet agent.
-
-The Puppet server is called the **Puppet master**.
-
-Puppet uses a **pull model**: managed clients request their configuration from the Puppet master.
-
-```text
-Puppet Master
-     ^
-     | HTTPS / REST API
-     | TCP 8140
-     |
-Managed Devices
-    pull
-```
-
-<br>
-Puppet uses a proprietary language commonly called **Puppet DSL**.
-
-Important Puppet files include:
-
-- **Manifest:** defines the desired configuration state of a device.
-- **Templates:** help generate manifests for individual devices.
-
----
-
-## Chef
-
-**Chef** is a configuration-management tool written in **Ruby**.
-
-Chef is **agent-based** and uses a **pull model**. Managed systems communicate with the Chef server using **HTTPS**, and TCP port **10002** is an important Chef port in this material.
-
-Chef files use a **DSL (Domain-Specific Language)** based on Ruby.
-
-| Chef component | Function |
-| --- | --- |
-| **Resource** | Configuration object managed by Chef |
-| **Recipe** | Logic and actions performed on resources |
-| **Cookbook** | Collection of related recipes |
-| **Run-list** | Ordered list of recipes executed to reach the desired state |
+Puppet and Chef are configuration-management tools typically using agents that pull configurations from a central server. Puppet uses manifests; Chef uses recipes and cookbooks.
 
 ---
 
@@ -165,8 +124,8 @@ A **declarative** approach defines the desired final state and allows the tool t
 
 | Approach | Focus | Tools in this material |
 | --- | --- | --- |
-| **Procedural** | How to make the change | Ansible, Chef |
-| **Declarative** | What the final state should be | Puppet, Terraform |
+| **Procedural** | How to make the change | Ordered automation tasks |
+| **Declarative** | What the final state should be | Terraform, Puppet and desired-state modules |
 
 ---
 
@@ -196,7 +155,7 @@ Terraform communicates with providers through their APIs.
 | **State file** | Maps configured resources to real objects and stores their last known attributes |
 | **Providers** | Plugins/interfaces used to manage infrastructure platforms |
 
-Terraform Core is written in **Go**. Terraform configuration files use **HCL (HashiCorp Configuration Language)**.
+Terraform configuration files use **HCL (HashiCorp Configuration Language)**.
 
 ---
 
@@ -220,28 +179,15 @@ All four tools support **Infrastructure as Code (IaC)**. Terraform typically pro
 
 | Tool | Approach | Model | Architecture |
 | --- | --- | --- | --- |
-| **Ansible** | Procedural | Push | Agentless |
+| **Ansible** | Ordered tasks, often declarative modules | Push | Agentless |
 | **Puppet** | Declarative | Pull | Agent-based |
-| **Chef** | Procedural | Pull | Agent-based |
+| **Chef** | Recipes describing desired resource state | Pull | Agent-based |
 | **Terraform** | Declarative | Push | Agentless |
 
 - **Procedural** specifies ordered steps. **Declarative** specifies the desired end state.
 - With **push**, the management system initiates changes. With **pull**, an agent retrieves its configuration.
 
 > **Memory aid:** In the typical setups covered here, Ansible and Terraform push without agents. Puppet and Chef use agents that pull.
-
-### Languages and communication
-
-| Tool | Written in | Configuration | Communication |
-| --- | --- | --- | --- |
-| **Ansible** | Python | YAML | SSH · TCP 22 |
-| **Puppet** | Ruby | Puppet DSL | HTTPS · TCP 8140 |
-| **Chef** | Ruby | Ruby-based DSL | HTTPS · TCP 443 (API) |
-| **Terraform** | Go | HCL | Provider APIs · port varies |
-
-> **Memory aid:** **Puppet and Chef share Ruby.** Pair Ansible with **Python/YAML** and Terraform with **Go/HCL**.
-
-The lecture also mentions **TCP 10002** for Chef. The table shows the usual HTTPS port for the Chef Infra Server API.
 
 ### Recognising each tool
 
