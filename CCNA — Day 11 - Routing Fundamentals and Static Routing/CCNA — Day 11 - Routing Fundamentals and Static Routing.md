@@ -101,6 +101,14 @@ R2(config)# ip route 192.168.4.0 255.255.255.0 g0/1 192.168.24.4
 
 Forward through G0/1 to `192.168.24.4`.
 
+### Host route
+
+A `/32` static route matches one exact destination address.
+
+```text
+R1(config)# ip route 192.168.4.10 255.255.255.255 192.168.13.3
+```
+
 ## Check the return path
 
 A ping from `192.168.1.10` reaches `192.168.4.10`, but the reply never comes back. Trace the reply separately. Each router on the return path needs a route matching **192.168.1.10**. A default route can cover it.
