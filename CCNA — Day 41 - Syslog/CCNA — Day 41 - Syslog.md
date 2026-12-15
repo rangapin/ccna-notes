@@ -98,20 +98,6 @@ Syslog messages can interrupt a command being typed on the console or VTY line.
 R1(config-line)# logging synchronous
 ```
 
-## Timestamps and Sequence Numbers
-
-Configure timestamps using either the event date/time or device uptime:
-
-```text
-R1(config)# service timestamps log [datetime | uptime]
-```
-
-Add sequence numbers:
-
-```text
-R1(config)# service sequence-numbers
-```
-
 Accurate time from NTP makes Syslog timestamps useful across multiple devices.
 
 ## Syslog vs SNMP
