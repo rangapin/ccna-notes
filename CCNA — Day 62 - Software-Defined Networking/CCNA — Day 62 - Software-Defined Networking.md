@@ -1,164 +1,75 @@
-# CCNA — Day 62: Software-Defined Networking
+# SDN and Cisco SD-Access
 
-## SDN Architecture
+## 1. Controller-based networking
 
-Software-defined networking separates network functions into layers and allows software to centrally control and automate network behavior.
+Software-Defined Networking (SDN) separates forwarding from network control and uses a programmable controller.
 
-A common SDN architecture has three layers:
+Applications communicate with the controller through **northbound APIs**. The controller communicates with network devices through **southbound interfaces**.
 
-| Layer | Contains |
+| Cisco architecture | Environment |
 | --- | --- |
-| **Application layer** | Applications and scripts that interact with the controller |
-| **Control layer** | SDN controller |
-| **Infrastructure layer** | Physical and virtual network devices |
+| SD-Access | Campus LAN/WLAN |
+| ACI (Application Centric Infrastructure) | Data center |
+| SD-WAN | Wide area network |
 
-```text
-Application Layer
-Apps / Scripts
-      |
- Northbound API
-      |
-Control Layer
-SDN Controller
-      |
- Southbound Interface
-      |
-Infrastructure Layer
-Network Devices
-```
+## 2. Underlay, overlay and fabric
 
----
-
-## Cisco SDN Solutions
-
-Cisco uses different SDN platforms for different parts of the network:
-
-| Environment | Cisco solution |
+| Term | Meaning |
 | --- | --- |
-| Campus LAN | **SD-Access** |
-| Data center | **ACI** |
-| WAN | **SD-WAN** |
+| Underlay | Physical network and IP connectivity between infrastructure devices |
+| Overlay | Logical network built using tunnels across the underlay |
+| Fabric | The combined network architecture providing connectivity and policy |
 
-**Cisco DNA** stands for **Digital Network Architecture**.
+The underlay transports encapsulated packets. The overlay supplies logical segmentation independently of the physical topology.
 
-**Cisco ACI** stands for **Application-Centric Infrastructure**.
+Example: two hosts in the same logical network may attach to different switches connected by a routed underlay.
 
----
+## 3. Cisco SD-Access
 
-## Cisco SD-Access
+SD-Access uses routed infrastructure, tunneling and centralized policy to simplify campus networks.
 
-**Cisco SD-Access** is Cisco's SDN solution for automating campus LANs.
-
-Cisco DNA Center acts as the controller in an SD-Access deployment and can centrally manage configuration, policy, software versions, and monitoring.
-
-SD-Access separates the network into an **underlay** and an **overlay**.
-
----
-
-## Underlay, Overlay, and Fabric
-
-The **underlay** is the physical network of devices and connections that provides IP connectivity.
-
-The **overlay** is the virtual network built on top of the underlay.
-
-The **fabric** is the combination of the underlay and overlay.
-
-```text
-        Overlay
-   VXLAN virtual tunnels
-  ========================
-   SW1                SW2
-     \                /
-      \   Underlay   /
-       Physical IP network
-
-Underlay + Overlay = Fabric
-```
-
-<br>
-SD-Access uses **VXLAN (Virtual Extensible LAN)** tunnels for its overlay.
-
----
-
-## SD-Access Switch Roles
-
-SD-Access defines three important switch roles:
-
-| Role | Function |
+| Component | Purpose |
 | --- | --- |
-| **Edge node** | Connects end hosts to the fabric |
-| **Border node** | Connects the SD-Access domain to external networks such as the WAN |
-| **Control node** | Uses LISP for control-plane functions and endpoint-location information |
+| IS-IS | Routing within the Layer 3 underlay |
+| LISP (Locator/ID Separation Protocol) | Overlay control plane |
+| VXLAN (Virtual Extensible LAN) | Overlay data plane |
+| Cisco TrustSec (CTS) | Group-based access policy |
+| Catalyst Center | Management, automation and assurance |
+| ISE (Identity Services Engine) | Identity and policy services |
 
----
+The underlay uses routed links rather than relying on a large Layer 2 spanning-tree domain. LAN automation can build the IS-IS underlay, using point-to-point IP links.
 
-## SD-Access Underlay
+### LISP and VXLAN
 
-The underlay exists to provide reliable IP connectivity for the overlay's VXLAN tunnels.
+LISP separates an endpoint's identity (EID) from its routing location (RLOC). A fabric edge can learn where a destination endpoint is attached without flooding traffic throughout the campus.
 
-The underlay commonly uses routed Layer 3 links. Routing protocols provide IP reachability between fabric nodes.
+VXLAN encapsulates original Ethernet frames in UDP/IP packets (UDP 4789). Its 24-bit VXLAN Network Identifier (VNI) allows many logical segments, compared with the 12-bit VLAN ID.
 
-A **greenfield** deployment starts with a new network; a **brownfield** deployment adapts an existing network.
+LISP identifies **where** to forward; VXLAN provides the tunnel that **carries** the traffic.
 
----
+## 4. Fabric node roles
 
-## SD-Access Overlay
-
-Three technologies provide key functions in the SD-Access overlay:
-
-| Function | Technology |
+| Node | Role |
 | --- | --- |
-| **Control plane** | **LISP** |
-| **Data plane** | **VXLAN** |
-| **Policy control** | **Cisco TrustSec** |
+| Fabric edge | Connects endpoints; encapsulates/decapsulates overlay traffic |
+| Control plane node | Maintains endpoint-to-location mappings using LISP |
+| Border node | Connects fabric to external networks |
+| Intermediate node | Provides underlay IP transport |
 
-> **Memory aid:** **LISP locates, VXLAN carries, TrustSec controls access.**
+<!-- Diagram suggestion: two edge nodes, control node and border node over a small routed underlay. -->
 
-**LISP** stands for **Locator ID Separation Protocol**. It maps endpoint identifiers to routing locators so the fabric can determine where an endpoint is reachable.
+In an example path, the source edge resolves the destination endpoint's location, encapsulates the frame in VXLAN and sends it across the routed underlay to the destination edge.
 
-**VXLAN** carries traffic between fabric nodes. **CTS (Cisco TrustSec)** applies group-based access policy.
+## 5. Policy and management
 
-### Follow a packet between two edge nodes
+**Security Group Tags (SGTs)** identify groups of users/devices. TrustSec applies access policies between groups independently of their physical connection or IP address.
 
-1. A laptop sends traffic to a printer on another edge node. If the mapping isn’t cached, the ingress edge uses **LISP** to find the printer’s edge node through the control plane.
-2. The ingress edge wraps the frame in **VXLAN**. The routed underlay forwards it to the remote edge.
-3. The remote edge removes the encapsulation and delivers the frame if policy permits.
+Cisco ISE provides identity and policy information. Catalyst Center (formerly DNA Center) provides centralized design, provisioning, automation and assurance.
 
-The control node supplies location information. A **border node** is needed when traffic leaves the fabric, for example to reach the WAN.
+| Traditional management | Controller-based management |
+| --- | --- |
+| Configure individual devices | Express policy/intent centrally |
+| Monitor individual devices | Collect telemetry and analyze network-wide behavior |
+| Repeated manual changes | Automated, consistent provisioning |
 
----
-
-## Cisco DNA Center
-
-Cisco DNA Center can serve two major roles:
-
-- the SDN controller in an SD-Access network
-- a centralized network-management platform in a traditional network
-
-It provides a **REST API** for applications and scripts.
-
-Its southbound communications can use protocols such as **NETCONF** and **RESTCONF**, as well as traditional management protocols such as SSH, Telnet, and SNMP.
-
----
-
-## Intent-Based Networking
-
-**IBN** stands for **Intent-Based Networking**.
-
-Instead of manually configuring each device, the administrator defines the desired network behavior or policy. The controller then determines and applies the device-level configurations needed to implement that intent.
-
-```text
-Administrator intent
-        |
-        v
-   DNA Center
-        |
-  Device-specific
- configurations
-        |
-        v
- Network devices
-```
-
-<br>
-Centralized management can reduce manual configuration, improve policy consistency, automate software management, and speed up deployment of new devices.
+SD-Access still uses distributed device functions such as IP routing in the underlay; the controller does not forward every packet.

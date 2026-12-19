@@ -1,93 +1,105 @@
-# CCNA — Day 25: RIP and EIGRP
+# RIP and EIGRP
 
-## RIP
+RIP and EIGRP are distance-vector interior gateway protocols. OSPF is the main CCNA dynamic-routing configuration topic, but understand how these protocols select routes.
 
-**RIP** stands for **Routing Information Protocol**.
+## 1. Routing Information Protocol (RIP)
 
-It is a distance-vector IGP that uses **hop count** as its metric.
+RIP uses **hop count** as its metric. Maximum usable metric: 15 hops; 16 means unreachable. Request messages ask for routes; Response messages advertise routes (periodic updates by default every 30 seconds).
 
-The maximum valid RIP hop count is **15**.
-
-A route at 16 hops is considered unreachable.
-
-| Version | Address family | Key behavior |
+| Version | Addressing | Updates |
 | --- | --- | --- |
-| **RIPv1** | IPv4 | Classful; does not support VLSM/CIDR; broadcasts updates |
-| **RIPv2** | IPv4 | Classless; supports VLSM/CIDR; multicasts updates |
-| **RIPng** | IPv6 | RIP Next Generation |
+| RIPv1 | Classful; no subnet mask, VLSM unsupported | Broadcast |
+| RIPv2 | Classless; supports CIDR/VLSM | 224.0.0.9 multicast |
+| RIPng | IPv6 | IPv6 multicast |
 
-## RIPv2 Configuration
+### Configure RIPv2
 
-Enter RIP configuration mode and use RIPv2:
-
-```text
+```
 R1(config)# router rip
 R1(config-router)# version 2
 R1(config-router)# no auto-summary
+R1(config-router)# network 10.0.0.0
+R1(config-router)# network 192.168.1.0
+R1(config-router)# passive-interface g0/0
 ```
 
-Use `network IP-ADDRESS` to enable RIP on interfaces in the matching classful network.
+- `network` enables RIP on interfaces in the specified **classful** major network. It does not configure interface IPs.
+- `no auto-summary` disables automatic classful summarization.
+- `passive-interface` stops sending RIP updates out the selected interface; its network is still advertised through other RIP interfaces.
 
-Check the active routing protocols with `show ip protocols` in privileged EXEC mode.
+If R1 has a default route to an upstream router, `default-information originate` under RIP advertises a default into RIP.
 
-## EIGRP
+## 2. Enhanced Interior Gateway Routing Protocol (EIGRP)
 
-**EIGRP** stands for **Enhanced Interior Gateway Routing Protocol**.
+Originally Cisco proprietary; parts were later published openly. Uses IP protocol 88 and IPv4 multicast 224.0.0.10.
 
-Neighboring EIGRP routers must use the same **AS number**.
+Default composite metric: bandwidth of the **slowest link** plus cumulative delay of the path.
 
-EIGRP calculates its metric using several possible values.
+| K-value | Default |
+| --- | ---: |
+| K1 (bandwidth) | 1 |
+| K3 (delay) | 1 |
+| K2, K4, K5 | 0 |
 
-By default, the important inputs are:
+Internal EIGRP AD = 90; external EIGRP AD = 170.
 
-- the bandwidth of the **slowest link** in the path
-- the sum of the **delay of all links** in the path
+### Configure EIGRP
 
-## EIGRP configuration
+Example R1: G0/0 LAN 192.168.1.0/24, G0/1 transit 10.0.12.0/30, Loopback0 1.1.1.1/32.
 
-```text
+```
+R1(config)# interface loopback0
+R1(config-if)# ip address 1.1.1.1 255.255.255.255
+R1(config-if)# exit
 R1(config)# router eigrp 100
 R1(config-router)# no auto-summary
+R1(config-router)# network 192.168.1.0 0.0.0.255
 R1(config-router)# network 10.0.12.0 0.0.0.3
 R1(config-router)# network 1.1.1.1 0.0.0.0
-R1(config-router)# passive-interface loopback 1
+R1(config-router)# passive-interface g0/0
+R1(config-router)# passive-interface loopback0
+R1(config-router)# eigrp router-id 1.1.1.1
 ```
 
-The first `network` matches local interfaces in `10.0.12.0/30`. The second matches only `1.1.1.1`, assigned here to Loopback1. Its network is advertised while neighbour discovery stays off on the loopback.
+Both neighboring routers must use the same EIGRP AS number (100 here) and compatible K-values. Passive interfaces advertise their connected networks but do not form EIGRP adjacencies.
 
-The wildcard is optional. `no auto-summary` disables automatic summarisation.
+**Wildcard mask** = inverse of subnet mask. A 0 bit must match; a 1 bit can vary. 0.0.0.0 matches one exact interface IP. Omitting the wildcard in classic EIGRP enables the classful network.
 
-## Wildcard Masks
+Router ID election: manually configured → highest loopback IP → highest active physical interface IP.
 
-EIGRP can use a **wildcard mask** with the `network` command.
-
-To match a subnet, subtract each subnet mask octet from **255**.
-
-```text
-  255.255.255.255
-− 255.255.255.0     /24 subnet mask
-=   0.  0.  0.255   wildcard mask
-```
-
-| Prefix | Subnet mask | Wildcard mask |
-| ---: | --- | --- |
-| `/24` | `255.255.255.0` | `0.0.0.255` |
-| `/28` | `255.255.255.240` | `0.0.0.15` |
-| `/25` | `255.255.255.128` | `0.0.0.127` |
-| `/19` | `255.255.224.0` | `0.0.31.255` |
-| `/21` | `255.255.248.0` | `0.0.7.255` |
-
-> **Memory aid:** Each mask octet and its wildcard add up to **255**. For /21, **248 + 7 = 255**, so the wildcard is `0.0.7.255`.
-
-## EIGRP Route Terms
+## 3. EIGRP path selection
 
 | Term | Meaning |
 | --- | --- |
-| **Feasible Distance (FD)** | This router's metric to the destination |
-| **Reported Distance (RD)** | A neighbor's metric to the destination; also called Advertised Distance |
-| **Successor** | The best route to the destination |
-| **Feasible Successor** | A loop-free alternate route that satisfies the feasibility condition |
+| Feasible distance (FD) | Local best path metric to destination (simplified course definition) |
+| Reported distance (RD) | Neighbor's advertised metric to destination |
+| Successor | Best route |
+| Feasible successor | Loop-free backup meeting feasibility condition |
 
-A feasible successor provides a loop-free backup when the neighbour’s reported distance is lower than the current feasible distance. EIGRP can also use unequal-cost paths with `variance` when the required conditions are met.
+**Feasibility condition:** neighbor's RD must be lower than the successor's FD. This identifies a safe backup path.
 
-RIP and OSPF do not perform unequal-cost load balancing.
+EIGRP supports unequal-cost load balancing using `variance`.
+
+| Path | Total metric | RD | Eligible? |
+| --- | ---: | ---: | --- |
+| Successor | 100 | 60 | Yes |
+| Alternate A | 150 | 80 | Yes |
+| Alternate B | 180 | 110 | No (RD too high) |
+
+```
+R1(config-router)# variance 2
+```
+
+With variance 2, the metric threshold is twice the best metric (200); A can be included, B cannot because it fails feasibility. Default variance = 1 (equal-cost only). Traffic is balanced in proportion to path metrics.
+
+## 4. Verify routing
+
+| Command | Check |
+| --- | --- |
+| `show ip protocols` | Protocol settings, router ID, networks, passive interfaces |
+| `show ip route` | R (RIP), D (EIGRP), D EX (external EIGRP) |
+| `show ip eigrp neighbors` | Adjacencies |
+| `show ip eigrp topology` | FD, RD and feasible successors |
+| `show ip route 192.168.4.0` | Installed next hops |
+
+Under the routing process, `distance value` adjusts AD and `maximum-paths number` controls how many routes can be installed for load balancing.

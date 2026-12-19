@@ -1,118 +1,98 @@
-# CCNA — Day 53: WAN Architectures
+# WAN Architectures
 
-## WANs
+A **Wide Area Network (WAN)** connects geographically separated networks. An Internet service provider (ISP) often supplies the transport.
 
-**WAN** stands for **Wide Area Network**.
+## 1. WAN services
 
-A WAN extends over a large geographic area and is commonly used to connect geographically separate LANs.
-
-Enterprise WAN connectivity can use dedicated connections, service-provider shared infrastructure, or the public Internet.
-
-## Leased Lines
-
-A **leased line** is a dedicated physical point-to-point connection, typically between two sites.
-
-Traditional leased lines use serial connections with encapsulation such as **PPP** or **HDLC**.
-
-Modern provider connections can also use Ethernet over fiber rather than traditional serial links.
-
-## MPLS VPNs
-
-**MPLS** stands for **Multi Protocol Label Switching**.
-
-An MPLS provider network is shared infrastructure used by multiple customers.
-
-Customer traffic is kept logically separate through MPLS mechanisms.
-
-Three router roles are used:
-
-| Router | Meaning |
+| Service | Characteristics |
 | --- | --- |
-| **CE** | Customer Edge |
-| **PE** | Provider Edge |
-| **P** | Provider / core |
+| Leased line | Dedicated point-to-point connection, predictable bandwidth |
+| Ethernet WAN | Ethernet service over provider infrastructure, often fiber |
+| MPLS VPN | Provider separates customer traffic using labels |
+| Internet broadband | Shared public infrastructure; VPN can protect private traffic |
 
-In this design, the CE sends ordinary customer traffic to the PE. The provider’s PE and P routers handle MPLS labels. **Traffic separation doesn’t imply encryption.**
+Traditional leased-line standards:
 
-### Which routers exchange routes?
+| North America | Mbps | Europe | Mbps |
+| --- | ---: | --- | ---: |
+| T1 | 1.544 | E1 | 2.048 |
+| T2 | 6.312 | E2 | 8.448 |
+| T3 | 44.736 | E3 | 34.368 |
 
-```text
-Site A          Provider network          Site B
-  CE ────── PE ────── P ────── PE ────── CE
+DSL uses telephone wiring; cable Internet uses coaxial cable with shared local capacity. A modem adapts signals for the access medium. Fiber access typically uses an optical network terminal (ONT).
+
+## 2. MPLS
+
+**Multiprotocol Label Switching (MPLS)** forwards traffic using short labels within the provider network.
+
+| Device | Role |
+| --- | --- |
+| CE (customer edge) | Customer router |
+| PE (provider edge) | Provider router connecting to customers |
+| P (provider) | Internal provider router |
+
+| VPN type | Routing relationship |
+| --- | --- |
+| Layer 2 MPLS VPN | Appears as a Layer 2 connection; CE routers can peer directly |
+| Layer 3 MPLS VPN | CE routers exchange routes with their PE routers; provider distributes routes |
+
+A private MPLS service or leased line does not automatically provide encryption.
+
+## 3. WAN redundancy
+
+| Connection design | Links/providers |
+| --- | --- |
+| Single-homed | One link to one ISP |
+| Dual-homed | Multiple links to one ISP |
+| Single-multihomed | One link to each of multiple ISPs |
+| Dual-multihomed | Multiple links to multiple ISPs |
+
+Redundant links to the same ISP do not protect against a complete ISP outage.
+
+## 4. VPNs
+
+A **Virtual Private Network (VPN)** creates a logical private connection across another network.
+
+| Technology | Purpose |
+| --- | --- |
+| IPsec | Protects IP traffic with confidentiality, integrity and authentication when configured accordingly |
+| GRE (Generic Routing Encapsulation) | Creates an IP tunnel that can carry multicast and other traffic; no encryption |
+| GRE over IPsec | Combines GRE's flexibility with IPsec protection |
+| DMVPN | Dynamic Multipoint VPN; dynamically establishes spoke-to-spoke tunnels |
+
+Traditional policy-based site-to-site IPsec does not directly transport routing-protocol multicast; GRE over IPsec solves this. Other route-based IPsec implementations also exist.
+
+**Site-to-site VPN:** links networks through VPN gateways. **Remote-access VPN:** connects an individual device to a network, commonly using TLS or IPsec.
+
+## 5. Configure a GRE tunnel
+
+R1 and R2 have reachable WAN addresses 203.0.113.1 and 198.51.100.1. The tunnel has its own /30 network.
+
+```
+R1(config)# interface tunnel 0
+R1(config-if)# ip address 10.0.0.1 255.255.255.252
+R1(config-if)# tunnel source g0/0
+R1(config-if)# tunnel destination 198.51.100.1
+R1(config-if)# tunnel mode gre ip
+R1(config-if)# no shutdown
+R1(config-if)# ip ospf 1 area 0
+
+R2(config)# interface tunnel 0
+R2(config-if)# ip address 10.0.0.2 255.255.255.252
+R2(config-if)# tunnel source g0/0
+R2(config-if)# tunnel destination 203.0.113.1
+R2(config-if)# tunnel mode gre ip
+R2(config-if)# no shutdown
+R2(config-if)# ip ospf 1 area 0
 ```
 
-| VPN | Routing neighbours | What the customer sees |
-| --- | --- | --- |
-| Layer 3 MPLS VPN | **CE ↔ PE** | The customer router exchanges routes with the provider |
-| Layer 2 MPLS VPN | **CE ↔ CE** | The provider network behaves like a direct link between the customer routers |
+Advertise each local LAN in OSPF as well. The physical network must already reach the remote **WAN address**, independently of the tunnel. Do not route the tunnel destination through the tunnel itself.
 
-**Example:** Branch A advertises `10.10.0.0/16` over a Layer 3 MPLS VPN. Its CE sends the route to the local PE. At Branch B, the CE learns the route from **its own PE**. The two CE routers never need to form a direct adjacency.
-
-## Internet Access Technologies
-
-A **modem (modulator-demodulator)** converts data into a form suitable for the access network.
-
-| Technology | Infrastructure |
-| --- | --- |
-| DSL (Digital Subscriber Line) | Telephone lines |
-| Cable Internet | CATV (Cable Television) network |
-
-## Redundant Internet Connections
-
-| Design | Connections |
-| --- | --- |
-| **Single homed** | 1 connection to 1 ISP |
-| **Dual homed** | 2 connections to 1 ISP |
-| **Multihomed** | 1 connection to each of 2 ISPs |
-| **Dual multihomed** | 2 connections to each of 2 ISPs |
-
-> **Memory aid:** In this table, **multi** counts providers and **dual** doubles links per provider. Dual multihomed means **2 × 2 = 4** links.
-
-## Internet VPNs
-
-Private WAN services provide traffic separation through dedicated links or provider mechanisms.
-
-The public Internet does not provide this security by default, so **VPNs (Virtual Private Networks)** can be used to secure communication.
-
-A **site-to-site VPN** connects networks.
-
-A **remote-access VPN** connects an individual device to a network.
-
-## Site-to-Site VPNs
-
-A **site-to-site VPN** permanently connects two sites across the Internet.
-
-The VPN tunnel exists between the tunnel endpoints, such as the Internet-facing routers or firewalls.
-
-### How the IPsec tunnel carries a packet
-
-```text
-Site A → Encrypt and add tunnel headers → Internet
-Internet → Decrypt and recover original packet → Site B
+```
+show interfaces tunnel 0
+show ip ospf neighbor
+show ip route
+ping 10.0.0.2
 ```
 
-In this design, IPsec carries unicast traffic but doesn’t directly carry broadcast or multicast traffic.
-
-## GRE over IPsec
-
-**GRE (Generic Routing Encapsulation)** can tunnel many Layer 3 protocols and supports broadcast and multicast traffic, but GRE does **not** encrypt traffic.
-
-**GRE over IPsec** combines GRE's flexibility with IPsec encryption.
-
-## Remote-Access VPNs
-
-A **remote-access VPN** provides secure, on-demand access for an individual end device such as a laptop or phone.
-
-Remote-access VPNs can use **TLS (Transport Layer Security)** or IPsec.
-
-**Terminology clarification:** TLS succeeded SSL (Secure Sockets Layer).
-
-VPN client software establishes a secure tunnel to a company router or firewall so the remote device can access internal resources.
-
-## Site-to-Site vs Remote Access
-
-| Feature | Site-to-Site | Remote Access |
-| --- | --- | --- |
-| Typical protocol | **IPsec** | **TLS or IPsec** |
-| Connects | Entire sites | Individual end device |
-| Typical use | Permanent inter-site connectivity | On-demand employee access |
+An operational GRE interface is not proof of encryption or end-to-end reachability.

@@ -1,94 +1,74 @@
-# CCNA — Day 57: Wireless Security
+# Wireless Security
 
-## Wireless Security Requirements
-
-Wireless security depends on three main functions:
-
-- **Authentication:** verifies who is allowed to access the network.
-- **Encryption:** protects data from being read by unauthorized parties.
-- **Integrity:** detects whether data has been altered.
-
-Wireless networks also use a **group key** to protect broadcast and multicast traffic sent by the AP.
-
-A **MIC (Message Integrity Check)** provides integrity protection for wireless frames.
-
----
-
-## WEP
-
-**WEP** stands for **Wired Equivalent Privacy**.
-
-WEP uses RC4 encryption and a short initialization vector, making it vulnerable to attacks.
-
-WEP is insecure and has been replaced by newer wireless security standards.
-
----
-
-## Open Authentication
-
-**Open authentication** does not verify the client's identity. Any client can complete the authentication process.
-
-Authentication and encryption are separate concepts, so an open authentication method does not itself provide data confidentiality.
-
----
-
-## 802.1X and EAP
-
-Enterprise wireless networks can use **802.1X** with **EAP (Extensible Authentication Protocol)**.
-
-Three main roles are involved:
-
-| Role | Function |
+| Security function | Purpose |
 | --- | --- |
-| **Supplicant** | Client requesting access |
-| **Authenticator** | Device providing access, such as an AP or switch |
-| **Authentication server** | Validates credentials, commonly using RADIUS |
+| Authentication | Verify the identity of a device or user |
+| Encryption | Prevent unauthorized reading of traffic |
+| Integrity | Detect modification of messages |
 
-> **Memory aid:** **Supplicant asks. Authenticator controls access. Authentication server decides.** Think laptop → AP or controller → RADIUS server.
+A Message Integrity Code (MIC) helps validate message integrity. Unicast traffic normally uses a per-client key; broadcast/multicast traffic uses a group key.
 
-**Example:** a laptop requests access to the staff SSID. The AP or controller relays the laptop’s EAP exchange to the RADIUS server. The server returns its decision. The authenticator controls whether the laptop can send normal traffic.
+## 1. Original 802.11 authentication
 
----
-
-## EAP Methods
-
-| Method | Main characteristic |
+| Method | Behavior |
 | --- | --- |
-| LEAP | Legacy Cisco method; insecure by modern standards |
-| EAP-FAST | Uses a protected tunnel |
-| PEAP | Server certificate protects client authentication in a TLS tunnel |
-| EAP-TLS | Client and server certificates provide mutual authentication |
+| Open System | No identity verification at this authentication stage |
+| Shared Key | WEP challenge-response using a shared secret |
 
----
+Open System authentication can precede modern WPA security; it does not necessarily mean the WLAN has no encryption.
 
-## WPA, WPA2, and WPA3
+**WEP (Wired Equivalent Privacy)** uses RC4 with a 40- or 104-bit key plus a 24-bit initialization vector (IV). Its weaknesses make it unsuitable for secure networks.
 
-| Standard | Primary protection |
+## 2. 802.1X and EAP
+
+**802.1X** provides port-based network access control. **EAP (Extensible Authentication Protocol)** supports multiple authentication methods.
+
+| Role | Device |
 | --- | --- |
-| **WPA** | TKIP |
-| **WPA2** | CCMP |
-| **WPA3** | Stronger AES-based protection; SAE in Personal mode |
+| Supplicant | Client requesting access |
+| Authenticator | AP/WLC or access switch controlling access |
+| Authentication server | Typically a RADIUS server validating credentials |
 
-TKIP is associated with legacy WPA. WPA2 uses AES-CCMP. WPA3 strengthens authentication and requires protected management frames; supported encryption suites depend on the mode.
+The authenticator relays authentication messages; the RADIUS server determines whether the client is allowed access.
 
----
-
-## Personal and Enterprise Modes
-
-| Mode | How the client proves its identity |
+| EAP method | How it authenticates |
 | --- | --- |
-| WPA2-Personal | Uses a pre-shared key (PSK) shared by the WLAN’s users |
-| WPA3-Personal | Uses a password with SAE |
-| Enterprise | Uses 802.1X/EAP, often with individual credentials or certificates |
+| LEAP | Cisco legacy mutual password-based authentication; vulnerable |
+| EAP-FAST | Protected Access Credential (PAC) can establish a protected tunnel |
+| PEAP | Server certificate establishes TLS tunnel; client commonly uses password inside |
+| EAP-TLS | Client and server authenticate using certificates |
 
-**When an employee leaves**, IT can revoke an individual Enterprise account or certificate. With one shared WPA2 password, removing that person’s access requires changing the password on the remaining devices too.
+EAP-TLS provides strong mutual authentication but requires certificate management.
 
----
+## 3. Encryption and integrity protocols
 
-## WPA3 Improvements
+| Protocol | Encryption/integrity |
+| --- | --- |
+| WEP | RC4; insecure integrity mechanism |
+| TKIP | RC4 with key mixing and MIC; obsolete |
+| CCMP | AES counter-mode encryption + CBC-MAC integrity |
+| GCMP | AES counter-mode encryption + Galois MAC integrity |
 
-WPA3 adds stronger security mechanisms, including:
+TKIP (Temporal Key Integrity Protocol) was designed as an improvement over WEP for existing hardware.
 
-- **PMF (Protected Management Frames)** to protect important management traffic.
-- **SAE (Simultaneous Authentication of Equals)** for WPA3-Personal instead of the older PSK handshake process.
-- **Forward secrecy**, which prevents previously captured traffic from being decrypted later if a key is compromised.
+CCMP means Counter Mode with Cipher Block Chaining Message Authentication Code Protocol. GCMP means Galois/Counter Mode Protocol.
+
+## 4. WPA security generations
+
+| Generation | Personal authentication | Enterprise authentication | Cipher association |
+| --- | --- | --- | --- |
+| WPA | PSK | 802.1X/EAP | TKIP |
+| WPA2 | PSK | 802.1X/EAP | CCMP (AES) |
+| WPA3 | SAE | 802.1X/EAP | Modern AES ciphers, including GCMP |
+
+**PSK (Pre-Shared Key):** clients share a configured secret. No RADIUS server is needed for Personal mode.
+
+**Enterprise:** users/devices authenticate individually through 802.1X/EAP and RADIUS.
+
+**SAE (Simultaneous Authentication of Equals)** replaces WPA2's PSK authentication mechanism in WPA3-Personal. It resists offline password guessing from captured handshakes and provides forward secrecy.
+
+WPA3 requires Protected Management Frames (PMF), which protect certain management frames against forgery.
+
+The course associates GCMP with WPA3. WPA3 does not universally require GCMP: CCMP-128 can be used in WPA3-Personal, while the 192-bit Enterprise security suite uses GCMP-256.
+
+Avoid WEP, WPA/TKIP and deprecated EAP methods in modern deployments.

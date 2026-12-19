@@ -1,143 +1,87 @@
-# CCNA — Day 24: Dynamic Routing
+# Dynamic Routing
 
-**Dynamic routing protocols** let routers advertise known routes and learn routes from neighbours.
+Dynamic routing protocols allow routers to advertise known networks and automatically adapt when routes change. A /32 route is a host route; a route to a subnet is a network route.
 
-A **host route** identifies one exact /32 destination.
+## 1. Types of routing protocols
 
-A **network route** identifies a network or subnet.
+An **Autonomous System (AS)** is a network or collection of networks under one administrative authority.
 
-| Method | How routes are maintained |
+| Category | Purpose |
 | --- | --- |
-| Static | An administrator configures routes manually |
-| Dynamic | Routers exchange information and recalculate paths when the topology changes |
+| IGP (Interior Gateway Protocol) | Routing within an AS |
+| EGP (Exterior Gateway Protocol) | Routing between ASes |
 
-## IGPs and EGPs
-
-An **autonomous system (AS)** is a collection of networks under a single administrative control.
-
-| Type | Meaning | Used for |
+| Type | Protocols | Operation |
 | --- | --- | --- |
-| **IGP** | Interior Gateway Protocol | Routing within one AS |
-| **EGP** | Exterior Gateway Protocol | Routing between different ASes |
+| Distance vector (IGP) | RIP, EIGRP | Shares destinations and distance information with neighbors (“routing by rumor”) |
+| Link state (IGP) | OSPF, IS-IS | Builds a map of network links and calculates best paths |
+| Path vector (EGP) | BGP | Uses AS path and other attributes to select routes |
 
-IGPs are divided into two main types:
+Link-state protocols generally converge faster than traditional distance vector protocols but require more topology information and CPU processing. EIGRP is an advanced distance-vector protocol.
 
-| IGP type | Protocols | General behavior |
+## 2. Metric vs administrative distance
+
+| Value | Compares | Preferred |
 | --- | --- | --- |
-| **Distance vector** | RIP, EIGRP | Routers advertise known destinations and metrics to neighbors |
-| **Link state** | OSPF, IS-IS | Routers build a map of the network and calculate best paths |
+| Administrative Distance (AD) | Different sources for same prefix | Lowest |
+| Metric | Paths from same routing protocol | Lowest |
 
-**BGP** is a **path-vector EGP** used between autonomous systems.
-
-### Protocol Names
-
-- **RIP** — Routing Information Protocol
-- **EIGRP** — Enhanced Interior Gateway Routing Protocol
-- **OSPF** — Open Shortest Path First
-- **IS-IS** — Intermediate System to Intermediate System
-- **BGP** — Border Gateway Protocol
-
-## Distance vector vs link state
-
-**Distance vector** is sometimes called *routing by rumour*.
-
-Each router relies on its neighbours to report destinations and their metrics.
-
-**Link state** gives each router a topology map so it can calculate its own best paths.
-
-This generally requires more CPU resources but can allow faster reactions to changes.
-
-## Routing Metrics
-
-A **metric** is a protocol-specific value used to compare routes learned by the **same routing protocol**.
-
-Lower metrics are preferred.
-
-| Protocol | Metric |
-| --- | --- |
-| RIP | **Hop count** |
-| EIGRP | Calculated mainly from **bandwidth and delay** |
-| OSPF | **Cost**, based on interface bandwidth |
-| IS-IS | Link cost |
-
-> **Memory aid:** **RIP counts hops. OSPF adds costs. EIGRP uses the slowest bandwidth and cumulative delay** with default settings.
-
-A routing-table entry can display both administrative distance and metric:
-
-```text
+```
 O 192.168.4.0/24 [110/3] via 10.0.12.2
-                    │  │
-                    │  └─ metric = 3
-                    └──── AD = 110
 ```
 
-## Equal-Cost Multi-Path
+O = OSPF; 110 = AD; 3 = metric.
 
-**ECMP** stands for **Equal-Cost Multi-Path**.
+| Protocol | Full name | Metric |
+| --- | --- | --- |
+| RIP | Routing Information Protocol | Hop count |
+| EIGRP | Enhanced Interior Gateway Routing Protocol | Bandwidth and delay (default) |
+| OSPF | Open Shortest Path First | Cost based on bandwidth |
+| IS-IS | Intermediate System to Intermediate System | Cost (10 by default in course) |
+| BGP | Border Gateway Protocol | Path attributes, not a single IGP-style metric |
 
-If a router learns multiple paths to the same destination through the same routing protocol and the routes have the same metric, multiple routes can be installed in the routing table and traffic can be load balanced across them.
+Metrics from different protocols are not directly comparable.
 
-Static routes can also be configured with equal costs to provide ECMP.
+## 3. Administrative distances
 
-## Administrative Distance
-
-**Administrative Distance (AD)** is used to compare routes to the same destination learned from **different sources or routing protocols**.
-
-A lower AD is preferred.
-
-| Route source | AD |
+| Route source | Default AD |
 | --- | ---: |
-| Directly connected | **0** |
-| Static | **1** |
-| eBGP | **20** |
-| Internal EIGRP | **90** |
-| OSPF | **110** |
-| IS-IS | **115** |
-| RIP | **120** |
-| External EIGRP | **170** |
-| iBGP | **200** |
-| Unusable | **255** |
+| Connected / local | 0 |
+| Static | 1 |
+| External BGP | 20 |
+| Internal EIGRP | 90 |
+| IGRP (legacy) | 100 |
+| OSPF | 110 |
+| IS-IS | 115 |
+| RIP | 120 |
+| External EIGRP | 170 |
+| Internal BGP | 200 |
+| Unusable | 255 |
 
-> **Memory aid:** **0–1–20** for connected, static, eBGP. Then remember **90** internal EIGRP, **110** OSPF, **120** RIP. IS-IS sits halfway between OSPF and RIP at **115**.
->
-> Finish with **170** external EIGRP, **200** iBGP and **255** unusable.
+For the same /24 prefix learned by EIGRP and OSPF, the EIGRP route wins (90 vs 110) even if OSPF's metric is numerically lower.
 
-A route with AD **255** is never installed in the routing table.
+**Longest prefix match comes first when forwarding.** AD helps select routes to the same prefix before they are installed in the routing table. An installed /24 wins over an installed /16 for a matching destination regardless of AD.
 
-## Decide which route wins
+## 4. Equal-cost multi-path (ECMP)
 
-For competing routes to the **same network and prefix length**, identify what you’re comparing.
+When multiple eligible routes from the same protocol have equal cost, the router can install multiple next hops and load balance.
 
-| Comparison | Decision |
-| --- | --- |
-| Different route sources | Prefer the lower administrative distance |
-| Paths within one protocol | Prefer the lower metric |
-| Equal metrics within one protocol | ECMP may install multiple paths |
+Static routes to the same prefix with equal AD can also use ECMP.
 
-In `[110/3]`, **110** is the administrative distance and **3** is the OSPF cost.
-
-### Installing a route vs forwarding a packet
-
-| Candidate | AD | Result |
-| --- | ---: | --- |
-| OSPF `10.0.0.0/8` | 110 | Installed |
-| RIP `10.0.0.0/8` | 120 | Loses to OSPF for the same prefix |
-| RIP `10.1.0.0/16` | 120 | Installed separately |
-
-A packet for **10.1.2.3** follows RIP’s /16 because it is the longest match. A packet for **10.2.2.3** follows OSPF’s /8. AD settled the competition between the two /8s before any packet arrived.
-
-## Floating Static Routes
-
-A **floating static route** is a static route configured with a higher AD than the preferred dynamically learned route.
-
-It remains available as a backup if the dynamic route disappears.
-
-Set the backup AD at the end of the command.
-
-```text
-R1(config)# ip route 10.0.0.0 255.0.0.0 10.0.13.2 115
+```
+R1(config)# ip route 192.168.4.0 255.255.255.0 10.0.12.2
+R1(config)# ip route 192.168.4.0 255.255.255.0 10.0.13.3
 ```
 
-**Worked comparison using the AD table:** if OSPF supplies the same `10.0.0.0/8` route, its AD of 110 beats the static route’s 115.
+## 5. Floating static routes
 
-If that OSPF route disappears, the static route can take over.
+A **floating static route** is a backup static route with a higher AD than the preferred route. It becomes active if the preferred route is removed.
+
+```
+R1(config)# ip route 192.168.4.0 255.255.255.0 10.0.12.2
+R1(config)# ip route 192.168.4.0 255.255.255.0 10.0.13.3 10
+```
+
+Here the first static route has AD 1; the second has AD 10. For an OSPF backup, choose an AD greater than 110, e.g. 115.
+
+Check `show ip route` before and after shutting down the primary link; ping the remote host. The next hop must be resolvable. A remote failure that does not remove the primary route may require tracking rather than a simple floating static route.

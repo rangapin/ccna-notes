@@ -1,132 +1,135 @@
-# CCNA — Day 49: Port Security
+# Port Security
 
-## Port Security
+**Port security** limits which source MAC addresses may enter a switch port and/or how many addresses it may learn. It reduces unauthorized device connections and MAC-table flooding.
 
-**Port security** is a Cisco switch security feature that controls which source MAC addresses are allowed to enter a switchport and how many MAC addresses are allowed.
+It is not strong device authentication; a permitted MAC address can be spoofed.
 
-If an unauthorized source MAC address is received, the configured violation action is taken.
+## 1. Enable port security
 
-## Defaults once port security is enabled
+Supported on statically configured access or trunk ports, not dynamic auto/desirable ports.
 
-| Setting | Default |
-| --- | --- |
-| Maximum secure MAC addresses | **1** |
-| Violation mode | **Shutdown** |
-| Aging time | **0 minutes** (disabled) |
-| Aging type | Absolute |
-| Aging of static secure addresses | Disabled |
-
-A port can use a combination of statically configured and dynamically learned secure MAC addresses.
-
-## Why Use Port Security?
-
-Port security can limit which devices access a port, but MAC addresses can be spoofed easily.
-
-A particularly useful function is limiting the **number of MAC addresses** that can appear on an interface.
-
-This can reduce the impact of attacks that generate many spoofed source MAC addresses, such as DHCP starvation or attempts to fill the switch MAC address table.
-
-## Enabling Port Security
-
-Port security can be enabled on **statically configured access or trunk ports**.
-
-It cannot be enabled while the port is using dynamic auto or dynamic desirable mode.
-
-```text
-SW1(config)# interface g0/1
+```
+SW1(config)# interface f0/1
 SW1(config-if)# switchport mode access
 SW1(config-if)# switchport port-security
-SW1(config-if)# switchport port-security maximum 2
+SW1(config-if)# switchport port-security maximum 1
+```
+
+| Default | Value |
+| --- | --- |
+| Port security | Disabled |
+| Maximum secure MAC addresses after enabling | 1 |
+| Violation mode | Shutdown |
+| Learning | Dynamic secure |
+| Aging time | 0 (disabled) |
+| Aging type | Absolute |
+
+A violation occurs if an unauthorized source arrives after the maximum is reached, or if a secure MAC learned on one secure port appears on another secure port in the same VLAN.
+
+For a phone and attached PC, allow enough secure MAC addresses for both.
+
+## 2. Secure MAC address types
+
+| Type | How learned | Persists after reboot? |
+| --- | --- | --- |
+| Static secure | Manually configured | If configuration saved |
+| Dynamic secure | Automatically learned | No |
+| Sticky secure | Automatically learned and added to running config | If configuration saved |
+
+```
+SW1(config-if)# switchport port-security mac-address 0011.2233.4455
+```
+
+Static and dynamic secure addresses can coexist within the maximum.
+
+### Sticky learning
+
+```
 SW1(config-if)# switchport port-security mac-address sticky
+```
+
+Existing dynamic secure addresses become sticky; learned sticky addresses appear in running configuration (e.g. `switchport port-security mac-address sticky 0011.2233.4455`).
+
+Save the configuration if they should survive reboot. Disabling sticky learning with `no switchport port-security mac-address sticky` converts existing sticky addresses to dynamic secure entries on the course platform.
+
+## 3. Violation modes
+
+| Mode | Unauthorized frames | Port disabled | Syslog/SNMP | Violation counter |
+| --- | --- | --- | --- | --- |
+| Shutdown (default) | Dropped | Yes (err-disabled) | Yes | Increments |
+| Restrict | Dropped | No | Yes | Increments |
+| Protect | Dropped | No | No | No increment |
+
+Restrict and Protect continue forwarding traffic from allowed MAC addresses.
+
+```
 SW1(config-if)# switchport port-security violation restrict
 ```
 
-**Day 46’s phone and PC** can each supply a source MAC on G0/1. The default maximum of one is too small. With both learned, a third unfamiliar source triggers a violation. Save the running configuration **after learning** to retain sticky entries across a reload.
+### Recover an err-disabled port
 
-## Secure MAC Addresses
+Fix the cause first (disconnect unauthorized device or adjust allowed addresses).
 
-| Method | Where does the secure address come from? |
-| --- | --- |
-| Static | The administrator enters the MAC address |
-| Dynamic | The switch learns the MAC address |
-| Sticky | The switch learns the address and adds it to the running configuration |
-
-### Enter an address manually
-
-```text
-SW1(config-if)# switchport port-security mac-address MAC-ADDRESS
 ```
-
-## Violation Modes
-
-Configure the violation mode:
-
-```text
-SW1(config-if)# switchport port-security violation {shutdown | restrict | protect}
-```
-
-| Mode | Unauthorized frames | Interface disabled | Violation counter | Syslog/SNMP |
-| --- | --- | --- | --- | --- |
-| **shutdown** | Dropped | Yes, err-disabled | Incremented | Generated |
-| **restrict** | Dropped | No | Incremented | Generated |
-| **protect** | Dropped | No | Not incremented | Not generated |
-
-> **Memory aid:** All three drop violations. **Protect** stays quiet. **Restrict** reports. **Shutdown** reports and disables the port.
-
-With the example above, a third source is dropped but the phone and PC keep working. `show port-security interface g0/1` should show **Restrict**, a maximum of **2** and an increased violation counter. In protect mode the counter wouldn’t rise.
-
-## Recovering an Err-Disabled Port
-
-After removing the unauthorized device, manually recover the interface:
-
-```text
-SW1(config)# interface g0/1
 SW1(config-if)# shutdown
 SW1(config-if)# no shutdown
 ```
 
-ErrDisable Recovery can automatically restore the interface:
+Automatic recovery, if desired:
 
-```text
+```
 SW1(config)# errdisable recovery cause psecure-violation
-SW1(config)# errdisable recovery interval SECONDS
+SW1(config)# errdisable recovery interval 300
 ```
 
-The default recovery timer is **300 seconds / 5 minutes**, but errdisable recovery is **disabled by default** for all causes.
+Recovery is disabled by default; default interval is 300 seconds. An unresolved violation can disable the port again.
 
-Display recovery settings:
+## 4. Secure MAC aging
 
-```text
-SW1# show errdisable recovery
+| Type | Behavior |
+| --- | --- |
+| Absolute | Removed after configured time, even if active |
+| Inactivity | Removed only after the configured idle time |
+
 ```
-
-## Secure MAC Address Aging
-
-Configure the aging time:
-
-```text
-SW1(config-if)# switchport port-security aging time MINUTES
-```
-
-Configure the aging method:
-
-```text
-SW1(config-if)# switchport port-security aging type {absolute | inactivity}
-```
-
-- **absolute** — secure MAC addresses age out after the configured time regardless of activity
-- **inactivity** — addresses age out only after being inactive for the configured time
-
-Allow statically configured secure MAC addresses to age:
-
-```text
+SW1(config-if)# switchport port-security aging time 60
+SW1(config-if)# switchport port-security aging type inactivity
 SW1(config-if)# switchport port-security aging static
 ```
 
-## Verify
+Aging time is in minutes. Static secure addresses do not age by default; `aging static` enables it. Sticky addresses do not age on the course platform.
 
-| Privileged EXEC command | What to check |
+## 5. Lab configurations
+
+Host ports on SW1: max 1, shutdown, dynamic learning, age 60 minutes.
+
+```
+SW1(config)# interface range f0/1 - 3
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport port-security
+SW1(config-if-range)# switchport port-security maximum 1
+SW1(config-if-range)# switchport port-security violation shutdown
+SW1(config-if-range)# switchport port-security aging time 60
+```
+
+SW2's port: max 4, restrict, sticky. Make sure the port is explicitly set to access or trunk as appropriate before enabling port security.
+
+```
+SW2(config)# interface g0/1
+SW2(config-if)# switchport port-security
+SW2(config-if)# switchport port-security maximum 4
+SW2(config-if)# switchport port-security violation restrict
+SW2(config-if)# switchport port-security mac-address sticky
+```
+
+## 6. Verify
+
+| Command | Check |
 | --- | --- |
-| `show mac address-table secure` | Secure MAC addresses |
-| `show port-security` | Summary of ports using port security |
-| `show port-security interface g0/1` | Detailed port settings and violation counter |
+| `show port-security` | All enabled ports, max/current addresses, violations |
+| `show port-security interface f0/1` | Mode, status, secure MAC counts and aging |
+| `show mac address-table secure` | Learned secure addresses |
+| `show interfaces status` | Err-disabled ports |
+| `show errdisable recovery` | Recovery causes and timer |
+
+Dynamic secure addresses appear as DYNAMIC in the MAC table; static and sticky may appear as STATIC. Secure addresses are not necessarily permanently stored.

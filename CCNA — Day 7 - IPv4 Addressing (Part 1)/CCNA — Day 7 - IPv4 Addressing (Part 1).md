@@ -1,86 +1,93 @@
-# CCNA — Day 7: IPv4 Addressing (Part 1)
+# IPv4 Addressing (Part 1)
 
-The **Network layer (Layer 3)** uses IP addresses to identify hosts across networks.
+An **IP address** is a logical Layer 3 address used to identify an interface and deliver packets across networks. Routers use destination IP addresses to choose paths.
 
-Routers operate at Layer 3 and select a path towards the destination.
+Unlike MAC addresses, IP addresses have a network portion and a host portion. This allows routers to identify entire destination networks instead of maintaining an entry for every individual host.
 
-## IPv4 address format
+## 1. IPv4 address structure
 
-An IPv4 address contains **32 bits = 4 bytes = 4 octets**.
+An IPv4 address is 32 bits (4 bytes), written as four decimal numbers separated by dots. Each group of eight bits is called an **octet** and ranges from 0 to 255.
 
-Each octet has 8 bits and ranges from **0** (`00000000`) to **255** (`11111111`).
-
-```text
-Decimal:  192        168        1          254
-Binary:   11000000   10101000   00000001   11111110
-```
-
-## Binary to decimal
-
-Add the values of the positions containing a `1`.
+Example:
 
 ```text
-Bit value    128  64  32  16   8   4   2   1
-10001111       1   0   0   0   1   1   1   1
-11101100       1   1   1   0   1   1   0   0
+192      .168      .1        .254
+11000000  10101000  00000001  11111110
 ```
 
-**10001111** → 128 + 8 + 4 + 2 + 1 = **143**
+### Binary to decimal
 
-**11101100** → 128 + 64 + 32 + 8 + 4 = **236**
+Each bit position represents a power of two.
 
-## Decimal to binary
-
-Work left to right. If a bit value fits into the remainder, write 1 and subtract it. Otherwise write 0 and keep the remainder.
-
-| Bit value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+| Bit position | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Bit chosen for 221 | 1 | 1 | 0 | 1 | 1 | 1 | 0 | 1 |
-| Remainder | 93 | 29 | 29 | 13 | 5 | 1 | 1 | 0 |
+| Decimal value | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+| Example binary | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
 
-**221 = `11011101`**. A quick check is to subtract the missing values from an all-ones octet. Here, 255 − 32 − 2 = 221.
+Add the values whose bits are 1: 128 + 32 + 8 = 168.
 
-## IPv4 address classes
+### Decimal to binary
 
-The leading bits of the first octet identify the historical address class. **When a prefix is given, use it** to find the network boundary. For example, `10.1.2.3/24` has 24 network bits even though Class A defaults to `/8`.
+Convert 221 by starting at 128 and working down through the powers of two. If a value fits in the remaining number, write 1 and subtract it; otherwise write 0.
 
-| Class | First-octet range | Default prefix |
-| --- | ---: | ---: |
-| **A** | 0–127 | `/8` |
-| **B** | 128–191 | `/16` |
-| **C** | 192–223 | `/24` |
-| **D** | 224–239 | — |
-| **E** | 240–255 | — |
+221 = 128 + 64 + 16 + 8 + 4 + 1 = `11011101`.
 
-**Class D** addresses are used for **multicast**.
+## 2. Network and host portions
 
-**Class E** is reserved for experimental purposes.
+The network portion identifies the network; the host portion identifies an individual interface within that network.
 
-The `127.0.0.0–127.255.255.255` range is reserved for **loopback addresses**, so the usable Class A first-octet range is normally considered to end at **126**.
+The **prefix length** specifies the number of bits in the network portion, starting from the left.
 
-A loopback address tests the local device's network software stack without sending traffic to another device.
+For example, `192.168.1.254/24`:
 
-## Network and host portions
+- Network portion: first 24 bits (192.168.1).
+- Host portion: remaining 8 bits (254).
+- Network: `192.168.1.0/24`.
 
-The prefix length counts the **network bits** from the left.
+A **subnet mask** expresses the same division with 1s for network bits and 0s for host bits.
 
-The remaining bits identify the **host** within that network.
+| Prefix | Subnet mask | Host bits |
+| --- | --- | ---: |
+| /8 | 255.0.0.0 | 24 |
+| /16 | 255.255.0.0 | 16 |
+| /24 | 255.255.255.0 | 8 |
 
-| Classful default | Prefix | Subnet mask | Network bits | Host bits |
-| --- | --- | --- | ---: | ---: |
-| A | `/8` | `255.0.0.0` | 8 | 24 |
-| B | `/16` | `255.255.0.0` | 16 | 16 |
-| C | `/24` | `255.255.255.0` | 24 | 8 |
+A prefix need not end on an octet boundary; more detailed subnetting comes later.
 
-## Find the usable range
+## 3. IPv4 address classes
 
-For **192.168.1.0/24**, the first three octets stay fixed and the last octet identifies the host.
+Historically, IPv4 unicast networks were divided into classes, determined by the leading bits of the first octet.
 
-| Address | How to find it | Example |
-| --- | --- | --- |
-| Network | All host bits 0 | `192.168.1.0` |
-| First usable | Network + 1 | `192.168.1.1` |
-| Last usable | Broadcast − 1 | `192.168.1.254` |
-| Broadcast | All host bits 1 | `192.168.1.255` |
+| Class | First octet | Leading bits | Default prefix | Purpose |
+| --- | --- | --- | --- | --- |
+| A | 0–127 | 0 | /8 | Large networks |
+| B | 128–191 | 10 | /16 | Medium networks |
+| C | 192–223 | 110 | /24 | Small networks |
+| D | 224–239 | 1110 | — | Multicast |
+| E | 240–255 | 1111 | — | Reserved/experimental |
 
-The network address names the subnet. The broadcast address reaches all hosts on it. That leaves **254 usable addresses** in this /24.
+Class A's ordinary first-octet range is 1–126; 0 and 127 are special-use ranges. `127.0.0.0/8` is reserved for loopback. Ping `127.0.0.1` to test the local TCP/IP stack without transmitting traffic through the network.
+
+Modern networks use **CIDR (Classless Inter-Domain Routing)**, where the actual prefix, not the historical class, determines the network and host portions.
+
+For example, `10.1.2.3/24` belongs to the network `10.1.2.0/24`, despite 10 being in the historical Class A range.
+
+## 4. Network and broadcast addresses
+
+In an ordinary IPv4 LAN:
+
+- **Network address:** all host bits are 0. Identifies the network itself.
+- **Directed broadcast address:** all host bits are 1. Addresses all hosts on that network.
+- Neither is assigned to an individual host on that LAN.
+
+For `192.168.1.0/24`:
+
+| Address | Purpose |
+| --- | --- |
+| 192.168.1.0 | Network address |
+| 192.168.1.1–192.168.1.254 | Usable host addresses |
+| 192.168.1.255 | Broadcast address |
+
+An IPv4 broadcast on this local LAN uses the Ethernet broadcast MAC address `FFFF.FFFF.FFFF`.
+
+Routers separate broadcast domains. A broadcast originating on one LAN is not normally forwarded into another LAN.

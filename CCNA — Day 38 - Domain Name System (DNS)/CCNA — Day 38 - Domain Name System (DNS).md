@@ -1,78 +1,76 @@
-# CCNA — Day 38: Domain Name System (DNS)
+# Domain Name System (DNS)
 
-## The Purpose of DNS
+**DNS** resolves names to IP addresses, so users and applications do not need to memorize addresses.
 
-**DNS** stands for **Domain Name System**.
-
-DNS translates human-readable names into IP addresses so users and applications do not need to remember the numerical address of every server.
-
-For example, DNS returns `192.0.2.10` for `web.example.com` in a lab. The browser then opens a separate connection to that address.
-
-A host can learn the IP address of its DNS server automatically through **DHCP**.
-
-## DNS Records
-
-Two important DNS record types are:
-
-| Record | Maps a name to |
+| DNS record | Meaning |
 | --- | --- |
-| **A** | IPv4 address |
-| **AAAA** | IPv6 address |
+| A | Hostname → IPv4 address |
+| AAAA | Hostname → IPv6 address |
 
-> **Memory aid:** One **A** gives IPv4. Four As (**AAAA**) give IPv6, whose 128-bit address is four times as long.
+DNS uses port 53 over both UDP and TCP. Ordinary queries typically use UDP; TCP is used when required, e.g. zone transfers or truncated UDP responses.
 
-Normal queries and replies typically use **UDP port 53**.
+The traditional UDP DNS limit is 512 bytes (course answer). Modern EDNS allows larger UDP messages, so messages above 512 bytes do not necessarily use TCP.
 
-If a UDP reply is truncated, the client can retry over **TCP port 53**.
+## 1. Name resolution
 
-## Check DNS on Windows
+1. A host needs the IP of a name, such as www.example.com.
+2. It checks local name information (cache/hosts file).
+3. If necessary, it sends a DNS query to its configured resolver.
+4. The resolver answers from cache or resolves the name through DNS servers.
+5. The host caches the result and connects to the returned IP.
 
-| Command | What it tells you |
+DNS does not establish web connections; it supplies the destination IP.
+
+**Cache:** stores previous answers until their TTL (Time To Live) expires, reducing unnecessary queries. DNS TTL is a cache lifetime, not the IPv4 hop-limit field.
+
+**Hosts file:** manually maps names to IP addresses without consulting DNS. Windows: `C:\Windows\System32\drivers\etc\hosts`; Linux: `/etc/hosts`.
+
+## 2. Client verification
+
+| Windows command | Purpose |
 | --- | --- |
-| `ipconfig` | Basic IP configuration |
-| `ipconfig /all` | Detailed configuration, including DNS servers |
-| `nslookup HOSTNAME` | Which DNS server answered and which address it returned |
-| `ping HOSTNAME -n NUMBER` | Result of sending a specified number of echo requests |
+| `ipconfig` | Basic IP settings |
+| `ipconfig /all` | Detailed IP settings, DNS server |
+| `nslookup www.example.com` | Query DNS and show result |
+| `ipconfig /displaydns` | Display DNS cache |
+| `ipconfig /flushdns` | Clear local DNS cache |
+| `ping www.example.com -n 4` | Resolve name and send four pings |
 
-### Separate name resolution from connectivity
+A DNS server can be configured manually or supplied by DHCP.
 
-| Observation | What it tells you |
-| --- | --- |
-| `nslookup web.example.com` times out | Check which DNS server the PC uses and whether it can reach that server. |
-| The server returns `NXDOMAIN` | The server answered but reports that the name doesn’t exist. Check the spelling and record. |
-| `ping web.example.com` prints an IP, then times out | The PC resolved the name. The missing ICMP reply is a separate issue. |
+If IP connectivity works but name resolution fails, check DNS server settings and query the server with nslookup. A failed ping by name is not always a DNS problem (the destination may block ICMP).
 
-## DNS cache
+## 3. Cisco IOS as a DNS client
 
-A cache stores recently learned results so the host doesn’t have to repeat every lookup.
-
-Use `ipconfig /displaydns` to inspect the cache.
-
-Use `ipconfig /flushdns` to clear it.
-
-## Hosts File
-
-A host can also maintain a local **hosts file** that manually maps names to IP addresses.
-
-```text
-IP address      hostname
-192.168.1.10    server1
+```
+R1(config)# ip name-server 192.0.2.53
+R1(config)# ip domain lookup
+R1(config)# ip domain name example.com
 ```
 
-A locally configured host entry can resolve a name without querying a DNS server.
+- `ip name-server`: specifies the DNS resolver's IP address.
+- `ip domain lookup`: enables DNS lookups (usually default).
+- `ip domain name`: sets the local domain suffix (optional).
 
-## DNS on Cisco IOS
+Older IOS syntax uses `ip domain-lookup` and `ip domain-name`.
 
-**`ip dns server` makes the router a DNS server.**
+To prevent IOS from resolving a mistyped CLI command as a hostname, use `no ip domain lookup`. This also disables normal router DNS queries.
 
-**`ip name-server` tells the router which DNS server to ask.**
+`show hosts` shows static/cached hostname mappings.
 
-| Global configuration command | Purpose |
-| --- | --- |
-| `ip dns server` | Answer DNS queries |
-| `ip host HOSTNAME IP-ADDRESS` | Add a static name-to-address mapping |
-| `ip name-server IP-ADDRESS` | Specify the DNS server to query |
-| `ip domain lookup` | Enable lookups (enabled by default) |
-| `ip domain name DOMAIN-NAME` | Set the router’s domain name |
+## 4. Cisco IOS as a DNS server
 
-Check the local host table with `R1# show hosts`.
+The router can answer DNS queries from LAN clients using static host mappings, and forward unresolved queries upstream.
+
+```
+R1(config)# ip dns server
+R1(config)# ip host R1 192.168.1.1
+R1(config)# ip host PC1 192.168.1.10
+R1(config)# ip host PC2 192.168.1.20
+R1(config)# ip name-server 192.0.2.53
+R1(config)# ip domain lookup
+```
+
+The clients use R1's reachable address (192.168.1.1) as their DNS server if this is the intended design. R1's upstream resolver is a different device.
+
+The DNS lab uses an external DNS server rather than necessarily making R1 a server. Configure the specified DNS server on clients and router, and add local mappings with `ip host`. Test with `ping PC1` and a remote hostname. The router must have a route to the external resolver and destination.

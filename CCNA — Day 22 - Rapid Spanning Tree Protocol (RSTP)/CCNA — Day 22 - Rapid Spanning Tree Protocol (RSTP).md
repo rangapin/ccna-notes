@@ -1,122 +1,89 @@
-# CCNA — Day 22: Rapid Spanning Tree Protocol (RSTP)
+# Rapid Spanning Tree Protocol (RSTP)
 
-## Spanning Tree Versions
+**RSTP (IEEE 802.1w)** improves STP convergence, allowing backup paths to become active without waiting through the classic Listening and Learning timers in suitable circumstances.
 
-| Version | Standard / vendor | Key behavior |
+## 1. STP versions
+
+| Standard | Cisco implementation |
+| --- | --- |
+| 802.1D — classic STP | PVST+ (one instance per VLAN) |
+| 802.1w — Rapid STP | Rapid PVST+ (one rapid instance per VLAN) |
+| 802.1s — Multiple STP | MST (multiple VLANs mapped to instances) |
+
+RSTP uses the same root bridge election and basic cost/tie-breaker rules as classic STP.
+
+## 2. Port states and roles
+
+| Classic STP | RSTP |
+| --- | --- |
+| Disabled, Blocking, Listening | Discarding |
+| Learning | Learning |
+| Forwarding | Forwarding |
+
+| Role | Function | Normal state |
 | --- | --- | --- |
-| **STP** | IEEE **802.1D** | One STP instance shared by all VLANs |
-| **PVST+** | Cisco | Separate 802.1D STP instance per VLAN |
-| **RSTP** | IEEE **802.1w** | Faster convergence; one STP instance shared by all VLANs |
-| **Rapid PVST+** | Cisco | RSTP mechanics with a separate instance per VLAN |
-| **MSTP** | IEEE **802.1s** | Multiple VLANs can be mapped to the same STP instance |
+| Root | Best path to root | Forwarding |
+| Designated | Best port on a segment | Forwarding |
+| Alternate | Backup to root port; superior BPDU received from another switch | Discarding |
+| Backup | Backup to designated port; superior BPDU received from same switch | Discarding |
 
-**Rapid PVST+** combines the faster convergence of RSTP with per-VLAN spanning-tree instances, allowing different VLANs to use different blocked links for load balancing.
+An alternate port provides another path toward the root. A backup port occurs when two ports of the same switch connect to the same shared segment (uncommon today). Even the root bridge can have a backup port on such a segment; only one port is designated.
 
-## How RSTP Differs from Classic STP
+<!-- Diagram suggestion: compact RSTP triangle showing root and alternate ports. -->
 
-**Same goal:** prevent Layer 2 loops by keeping redundant paths from forwarding.
+## 3. Why RSTP converges faster
 
-**Same elections:** the root bridge, root ports and designated ports follow the classic STP selection rules.
+RSTP incorporates the classic STP enhancements UplinkFast, BackboneFast and PortFast-like edge behavior.
 
-**Faster convergence:** switches can use a bridge-to-bridge handshake instead of waiting through the classic timer sequence.
+- **Alternate port:** can rapidly replace a failed root port.
+- **Point-to-point link:** switches use a proposal/agreement exchange to establish a safe forwarding topology quickly.
+- **Edge port:** forwards immediately when connected.
 
-Classic STP can take up to **50 seconds** in some failure scenarios.
+| BPDU behavior | Classic STP | RSTP |
+| --- | --- | --- |
+| Originates configuration BPDUs | Root bridge | Every switch |
+| Protocol version | 0 | 2 |
+| Hello interval | 2 s | 2 s |
+| Neighbor loss (default) | Max Age may be 20 s | Three missed BPDUs (6 s) |
 
-RSTP normally converges in a few seconds.
+RSTP is backward compatible: a port receiving classic STP BPDUs operates in classic STP mode on that link.
 
-## Long STP Path Costs
+## 4. Link types
 
-The expanded path-cost scale below supports higher interface speeds.
+| Link type | Typical connection | Configuration |
+| --- | --- | --- |
+| Edge | End host | `spanning-tree portfast` |
+| Point-to-point | Full-duplex switch link | `spanning-tree link-type point-to-point` |
+| Shared | Half-duplex segment (hub) | `spanning-tree link-type shared` |
 
-| Speed | Long path cost |
-| ---: | ---: |
-| **10 Mbps** | **2,000,000** |
-| **100 Mbps** | **200,000** |
-| **1 Gbps** | **20,000** |
-| **10 Gbps** | **2,000** |
-| **100 Gbps** | **200** |
+Point-to-point or shared is normally inferred from duplex. Edge ports lose their edge status if they receive BPDUs. BPDU Guard provides additional protection.
 
-> **Memory aid:** Anchor the long cost at **1 Gbps = 20,000**. Ten times the speed means one fewer zero.
+## 5. Path costs
 
-## RSTP Port States
+| Speed | Classic short | Long |
+| --- | ---: | ---: |
+| 10 Mbps | 100 | 2,000,000 |
+| 100 Mbps | 19 | 200,000 |
+| 1 Gbps | 4 | 20,000 |
+| 10 Gbps | 2 | 2,000 |
+| 100 Gbps | — | 200 |
+| 1 Tbps | — | 20 |
+| 10 Tbps | — | 2 |
 
-RSTP reduces the five classic STP states to three.
+The course introduces long costs with RSTP. Actual Cisco path-cost method is platform/configuration dependent; check the displayed cost. To select long costs explicitly: `spanning-tree pathcost method long`.
 
-| RSTP state | Learns source MACs | Forwards user frames | Classic STP equivalent |
-| --- | --- | --- | --- |
-| **Discarding** | No | No | Disabled, Blocking or Listening |
-| **Learning** | Yes | No | Learning |
-| **Forwarding** | Yes | Yes | Forwarding |
+## 6. Configure Rapid PVST+
 
-A discarding port can still process BPDUs. This is how an alternate port keeps track of a usable path without forwarding user traffic.
+On every participating switch:
 
-## RSTP Port Roles
-
-**Role** describes a port’s job.
-
-**State** describes what the port is allowed to do.
-
-| Role | How to recognise it |
-| --- | --- |
-| Root | The switch’s best path towards the root bridge |
-| Designated | Sends the best BPDU on its segment |
-| Alternate | Receives a superior BPDU from **another switch** |
-| Backup | Receives a superior BPDU from **another port on the same switch** |
-
-> **Memory aid:** **Alternate** hears another switch. **Backup** hears the same switch through another port on a shared segment.
-
-Both alternate and backup ports normally stay in **Discarding**.
-
-### Alternate vs backup
-
-**Alternate:** SW3 reaches the root through SW1. A second uplink receives BPDUs from SW2. If the root port fails, the alternate uplink can become SW3’s new root port.
-
-**Backup:** two SW3 ports connect to the same hub. One hears SW3’s own better BPDU through the hub. It backs up the designated port on that shared segment.
-
-## UplinkFast, BackboneFast, and PortFast
-
-RSTP incorporates rapid recovery mechanisms similar to classic STP’s UplinkFast and BackboneFast. Edge ports use PortFast to enter forwarding immediately.
-
-## RSTP BPDUs
-
-In classic STP, the root bridge originates BPDUs and other switches forward them.
-
-In RSTP, **every switch originates its own BPDUs** from designated ports every **2 seconds**.
-
-A switch considers a neighbor lost after missing **3 BPDUs**, which is normally **6 seconds**.
-
-MAC addresses learned on that interface are then flushed.
-
-RSTP is compatible with classic STP.
-
-An RSTP switch interface connected to a classic-STP neighbor operates using classic STP behavior on that link.
-
-## RSTP Link Types
-
-RSTP identifies three link types.
-
-| Link type | Connection | Duplex | Behavior |
-| --- | --- | --- | --- |
-| **Edge** | Switch to end host | — | Can move directly to forwarding |
-| **Point-to-point** | Direct switch-to-switch link | Full duplex | Supports rapid negotiation |
-| **Shared** | Connection through a hub | Half duplex | Cannot use rapid point-to-point negotiation |
-
-Point-to-point and shared links are normally detected from duplex settings.
-
-| Interface configuration command | Purpose |
-| --- | --- |
-| `spanning-tree portfast` | Configure an edge port |
-| `spanning-tree link-type point-to-point` | Specify a point-to-point link manually |
-| `spanning-tree link-type shared` | Specify a shared link manually |
-
-## Rapid PVST+ Configuration
-
-Enable Rapid PVST+ and check VLAN 10.
-
-```text
+```
 SW1(config)# spanning-tree mode rapid-pvst
-SW1(config)# end
-SW1# show spanning-tree vlan 10
+SW1(config)# spanning-tree vlan 10 root primary
+SW1(config)# interface f0/1
+SW1(config-if)# spanning-tree portfast
+SW1(config-if)# spanning-tree bpduguard enable
 ```
 
-In the interface table, `Altn BLK` means the port has the **alternate role** and is **discarding** user traffic. IOS uses `BLK` in this display even with RSTP.
+Configure secondary root priorities and other VLANs as in classic STP.
+
+`show spanning-tree vlan 10` confirms the protocol (rstp), root ID, cost and roles. A redundant port normally appears as Altn/BLK in Cisco output (discarding).

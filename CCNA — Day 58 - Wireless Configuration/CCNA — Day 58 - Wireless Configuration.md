@@ -1,171 +1,148 @@
-# CCNA — Day 58: Wireless Configuration
+# Wireless Configuration
 
-## Split-MAC Wireless Topology
+This lesson uses an AireOS WLC with centrally switched WLANs. APs tunnel client traffic to the controller; the WLC maps it to the correct wired VLAN.
 
-In a lightweight AP deployment, APs connect to a **WLC (Wireless LAN Controller)** using CAPWAP tunnels.
+## 1. WLC ports and interfaces
 
-The AP-facing switch ports are **access ports** in the management VLAN. The WLC carries the management and client VLANs over a trunk connection.
+A **port** is a physical connection; an **interface** is a logical function.
 
-```text
-                         +---- AP1
-                         |
-Client VLANs ---- SW1 ---+---- AP2
-                  ||
-                  || static LAG / trunk
-                  ||
-                 WLC
-```
-
-<br>
-A WLC can connect to a switch using a **LAG (Link Aggregation Group)** for additional bandwidth and redundancy.
-
-The AireOS WLC in this example uses **static LAG** rather than PAgP or LACP. Controller capabilities vary by platform.
-
-Example switch-side EtherChannel configuration:
-
-```text
-interface range g0/1 - 2
- channel-group 1 mode on
-
-interface port-channel 1
- switchport mode trunk
-```
-
----
-
-## Management and Client VLANs
-
-A typical deployment separates management traffic from wireless client traffic.
-
-```text
-VLAN 10   Management
-VLAN 100  Internal WLAN
-VLAN 200  Guest WLAN
-```
-
-The APs receive management IP addresses in the management VLAN. Wireless traffic is carried inside CAPWAP tunnels from the APs to the WLC, where each WLAN is mapped to the appropriate VLAN.
-
-```text
-SSID Internal -> VLAN 100
-SSID Guest    -> VLAN 200
-```
-
-The switch then performs Layer 3 routing between VLANs where permitted.
-
----
-
-## AP Discovery
-
-An AP must discover the IP address of a WLC before forming its CAPWAP tunnel.
-
-**DHCP option 43** can provide the WLC's IP address to APs during DHCP configuration.
-
----
-
-## WLC Ports and Interfaces
-
-In WLC terminology:
-
-- a **port** is physical
-- an **interface** is logical
-
-### Physical ports
-
-| Port | Purpose |
+| Physical port | Purpose |
 | --- | --- |
-| **Service** | Out-of-band management; connects to a switch access port |
-| **Distribution system** | Main network/data connection; usually a trunk and can participate in a LAG |
-| **Console** | Local CLI access |
-| **Redundancy** | Connects to another WLC for high availability |
+| Service | Out-of-band management; switch access port |
+| Distribution system | Standard data traffic; trunk, supports LAG |
+| Console | Local CLI |
+| Redundancy | Connection to standby WLC for high availability |
 
-### Logical interfaces
-
-| Interface | Purpose |
+| Logical interface | Purpose |
 | --- | --- |
-| **Management** | Main WLC management interface; CAPWAP tunnels terminate here |
-| **Redundancy management** | Management of the standby WLC in an HA pair |
-| **Virtual** | Used for client-related functions such as DHCP relay and web authentication |
-| **Service-port** | Bound to the physical service port for out-of-band management |
-| **Dynamic** | Maps a WLAN to a VLAN |
+| Management | In-band WLC management and CAPWAP communication |
+| Redundancy management | Manage standby controller |
+| Virtual | Client mobility, DHCP proxy and web authentication functions |
+| Service-port | Out-of-band management |
+| Dynamic | Maps a WLAN to a wired VLAN |
 
----
+## 2. Prepare the wired network
 
-## Initial WLC Setup
+| VLAN | Network | Gateway | WLC interface |
+| --- | --- | --- | --- |
+| 10 Management | 192.168.1.0/24 | 192.168.1.1 | 192.168.1.100 |
+| 100 Internal | 10.0.0.0/24 | 10.0.0.1 | 10.0.0.100 |
+| 200 Guest | 10.1.0.0/24 | 10.1.0.1 | 10.1.0.100 |
 
-Initial WLC setup includes values such as:
+These are lecture addresses; the Packet Tracer lab instead uses 172.16.1.0/24 for management. Follow the actual topology.
 
-- system name
-- administrator credentials
-- LAG setting
-- management IP address, subnet mask, VLAN, and default gateway
-- virtual interface IP address
-- country/regulatory domain
-- enabled wireless bands
-- automatic RF management
-- NTP server
+| SW1 ports | Device | Configuration |
+| --- | --- | --- |
+| F0/6–8 | Admin PC and APs | Access VLAN 10 |
+| F0/1–2 | WLC | Static LAG, trunk |
 
-After the management interface is configured, the WLC GUI can be accessed over the network using **HTTP or HTTPS**.
+AireOS in this demonstration uses static link aggregation, not PAgP or LACP.
 
----
-
-## Creating Dynamic Interfaces
-
-A dynamic interface maps wireless traffic to a wired VLAN.
-
-For example:
-
-```text
-Dynamic interface: Internal
-VLAN:              100
-IP subnet:          10.0.0.0/24
-
-Dynamic interface: Guest
-VLAN:              200
-IP subnet:          10.1.0.0/24
+```
+SW1(config)# interface range f0/6 - 8
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# spanning-tree portfast
+SW1(config-if-range)# exit
+SW1(config)# interface range f0/1 - 2
+SW1(config-if-range)# channel-group 1 mode on
+SW1(config-if-range)# exit
+SW1(config)# interface port-channel 1
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport trunk allowed vlan 10,100,200
 ```
 
-The corresponding VLANs must also be allowed on the WLC's trunk connection to the switch.
+Create all three VLANs and their SVIs beforehand. Enable `ip routing` on the multilayer switch and configure corresponding DHCP pools. Exclude infrastructure addresses.
 
----
+APs discover the WLC via broadcast on the same subnet. DHCP option 43 can also provide the WLC IP address:
 
-## Creating a WLAN
+```
+SW1(config)# ip dhcp pool MANAGEMENT
+SW1(dhcp-config)# option 43 ip 192.168.1.100
+SW1(dhcp-config)# exit
+SW1(config)# ntp master
+```
 
-A WLAN configuration associates an SSID with a WLC interface/VLAN and a security policy.
+## 3. Initial WLC setup
 
-### Trace a guest connection
+The console wizard configures management access.
 
-1. Create a WLAN profile, choose an unused WLAN ID and set the visible SSID to `Guest`.
-2. Select the **Guest dynamic interface** mapped to **VLAN 200**. The WLAN ID and VLAN ID are separate settings.
-3. Under the WLAN security settings, select Layer 2 WPA2 with AES and PSK authentication for a WPA2-Personal lab. Enter the shared password, enable the WLAN and apply the changes.
-4. Connect a client. Expect a lease in **10.1.0.0/24**.
-
-A lease in `10.0.0.0/24` points to the Internal network. Check the WLAN mapping first. If association succeeds but there’s no lease, check that VLAN 200 crosses the WLC trunk and has a working DHCP path.
-
-A WPA2-Personal WLAN uses a **PSK (Pre-Shared Key)**. The PSK can be entered as **ASCII** or **hexadecimal**; an ASCII PSK must contain at least **8 characters**.
-
----
-
-## Layer 2 and Layer 3 WLAN Security
-
-**Layer 2 security** protects wireless access, for example WPA2 and 802.1X.
-
-**Layer 3 security** can include web authentication, such as a guest captive portal.
-
----
-
-## WLAN QoS Profiles
-
-| WLC QoS profile | Traffic type |
+| Setting | Lecture example |
 | --- | --- |
-| **Platinum** | Voice |
-| **Gold** | Video |
-| **Silver** | Best effort — default |
-| **Bronze** | Background |
+| Management IP/mask | 192.168.1.100/24 |
+| Gateway and DHCP server | 192.168.1.1 |
+| Management VLAN ID | 10 (0 means untagged) |
+| Virtual interface | 172.16.1.1 |
+| Multicast address | 239.239.239.239 |
+| Initial SSID | Internal |
+| NTP server | 192.168.1.1 |
 
-> **Memory aid:** Read the medals from the top. **Platinum speaks, Gold streams video, Silver is standard, Bronze is background.**
+Enable LAG in the wizard and select a country compatible with the AP regulatory domain. Save/reboot, then access the management IP in a browser.
 
----
+## 4. Create WLANs in the GUI
 
-## CPU ACLs
+**Controller → Interfaces → New:** create a dynamic interface for VLAN 100 and another for VLAN 200. Enter VLAN ID, IP/mask, gateway and DHCP server for each.
 
-A **CPU ACL** restricts traffic destined to the WLC itself. It can be used to limit which devices or networks are allowed to send management and control-plane traffic to the controller.
+**WLANs → Create New:**
+
+1. Enter profile name, WLAN ID and SSID.
+2. Enable the WLAN.
+3. Select its dynamic interface.
+4. Configure security and apply changes.
+
+| WLAN ID | SSID | Dynamic interface / VLAN |
+| --- | --- | --- |
+| 1 | Internal | Internal / 100 |
+| 2 | Guest | Guest / 200 |
+
+The profile name identifies the configuration; the SSID is the client-visible network name. WLAN ID does not have to equal VLAN ID.
+
+### WPA2-Personal (PSK)
+
+Under the WLAN's **Security → Layer 2** tab:
+
+- Select WPA+WPA2, enable WPA2 with AES.
+- Under Authentication Key Management, deselect 802.1X and select PSK.
+- Enter an ASCII passphrase (8–63 characters) or 64 hexadecimal digits.
+- Apply changes.
+
+PSK does not require RADIUS. Create separate WLANs and map each to its own dynamic interface.
+
+### Security menus
+
+| Menu | Options to recognize |
+| --- | --- |
+| Layer 2 | WPA+WPA2, 802.1X, Static WEP, Static WEP + 802.1X, CKIP, None + EAP passthrough |
+| Layer 3 | Web Authentication, Web Passthrough, Conditional Web Redirect, Splash Page Web Redirect |
+
+Web authentication asks for credentials after association and IP assignment. Web passthrough asks the user to accept a statement; conditional and splash redirects additionally use 802.1X.
+
+## 5. Additional WLAN settings
+
+| QoS profile | Traffic |
+| --- | --- |
+| Platinum | Voice |
+| Gold | Video |
+| Silver (default) | Best effort |
+| Bronze | Background |
+
+Under **Wireless → AP name**, select Local, FlexConnect, Monitor or other AP modes. WLAN Advanced settings include FlexConnect options and maximum clients (0 = unlimited).
+
+## 6. Management access and verification
+
+Restrict management services under **Management**: enable secure access (SSH/HTTPS), disable unnecessary services and leave management via wireless off unless required.
+
+A **CPU ACL** limits traffic addressed to the WLC itself, such as SSH, HTTPS and SNMP. It is not a filter for regular forwarded client traffic.
+
+1. Security → Access Control Lists: create ACL and rules.
+2. Security → CPU Access Control Lists: enable and select the ACL.
+
+| Symptom | Check |
+| --- | --- |
+| AP not listed | Management network, discovery, regulatory domain |
+| SSID missing | WLAN enabled state |
+| Client cannot authenticate | Layer 2 security/key settings |
+| Client has no IP | Dynamic interface, trunk allowed VLANs, DHCP |
+| Client gets wrong subnet | WLAN-to-interface mapping |
+
+In **Monitor → Clients**, confirm SSID, associated AP and IP. A Guest client should receive 10.1.0.x. Separating WLANs into VLANs does not by itself prevent inter-VLAN routing; guest isolation requires policy.

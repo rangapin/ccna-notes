@@ -1,124 +1,125 @@
-# CCNA — Day 50: DHCP Snooping
+# DHCP Snooping
 
-## DHCP Snooping
+**DHCP snooping** is a Layer 2 security feature that inspects DHCP messages on a switch to protect against rogue DHCP servers and invalid client messages.
 
-**DHCP snooping** is a switch security feature that filters DHCP messages received on **untrusted ports**.
+| Threat | Effect |
+| --- | --- |
+| DHCP starvation | Exhausts a server's address pool |
+| DHCP poisoning | Rogue server supplies false gateway/DNS settings, potentially enabling MITM |
 
-It affects DHCP traffic only; non-DHCP traffic is not filtered by DHCP snooping.
+DHCP snooping blocks unauthorized server replies; rate limiting helps mitigate DHCP flooding.
 
-All switchports are **untrusted by default**.
+## 1. Trusted vs untrusted ports
 
-Typically:
+| Port type | Behavior |
+| --- | --- |
+| Trusted | Accepts DHCP messages without normal snooping validation |
+| Untrusted (default) | Blocks server messages, validates client messages |
 
-- downlink ports toward clients remain **untrusted**
-- uplinks toward a legitimate DHCP server or DHCP relay are configured as **trusted**
+Trust ports leading **toward the legitimate DHCP server**, not ordinary client ports.
 
-```text
-DHCP Server/Relay ---- trusted ---- SW ---- untrusted ---- Client
+| Client messages | Server messages |
+| --- | --- |
+| Discover, Request, Release, Decline | Offer, ACK, NAK |
+
+On an untrusted port:
+
+- Offer, ACK and NAK: dropped.
+- Discover/Request: normally compare the Ethernet source MAC with DHCP client hardware address.
+- Release/Decline: validate IP/interface information against the binding table.
+
+## 2. Configure DHCP snooping
+
+Example topology:
+
+```
+PCs — SW1 — SW2 — R1 (DHCP server)
 ```
 
-## DHCP Attacks
+All devices are in VLAN 1 for this lab. G0/1 on each switch points toward R1 (adjust interface IDs to the actual links).
 
-### DHCP Starvation
-
-A **DHCP starvation** attack sends many DHCP Discover messages using spoofed MAC addresses.
-
-The server leases addresses to the fake clients until the DHCP pool is exhausted, denying service to legitimate clients.
-
-### DHCP Poisoning
-
-A rogue DHCP server can respond to clients before the legitimate server and assign malicious settings, such as the attacker's address as the default gateway.
-
-This can create a **man-in-the-middle** position where the attacker can inspect or modify traffic before forwarding it toward the legitimate gateway.
-
-## Decide whether to forward a DHCP message
-
-First check **which port received the message**.
-
-A trusted port forwards DHCP traffic without the snooping checks below.
-
-On an **untrusted port**, the decision depends on the message type.
-
-| Sender | Message | Check on an untrusted port |
-| --- | --- | --- |
-| Server | OFFER, ACK, NAK | Drop it |
-| Client | DISCOVER, REQUEST | Compare the Ethernet source MAC with DHCP CHADDR |
-| Client | RELEASE, DECLINE | Check the binding against the receiving interface |
-
-> **Memory aid:** In **DORA**, the server sends **O**ffer and **A**CK. Those replies need to arrive on a trusted port. The same applies to a server NAK.
-
-**CHADDR (Client Hardware Address)** is a field in the DHCP message, separate from the Ethernet header.
-
-For DISCOVER and REQUEST, matching MAC addresses pass this check.
-
-A mismatch causes a drop.
-
-For RELEASE and DECLINE, the notes describe a check against the source IP and receiving interface in the binding table.
-
-## DHCP Snooping Binding Table
-
-When a client successfully leases an IP address, the switch creates a binding entry containing information such as:
-
-- client MAC address
-- leased IP address
-- lease time
-- VLAN
-- switch interface
-
-Display the table:
-
-```text
-SW1# show ip dhcp snooping binding
 ```
-
-The table can also be used by other security features such as Dynamic ARP Inspection.
-
-## Configuring DHCP Snooping
-
-SW1 serves clients on G0/1. Legitimate server replies enter through G0/24. Enable snooping globally and on the client VLANs, then trust the **incoming server path**.
-
-```text
 SW1(config)# ip dhcp snooping
-SW1(config)# ip dhcp snooping vlan 10,20
-SW1(config)# interface g0/24
+SW1(config)# ip dhcp snooping vlan 1
+SW1(config)# interface g0/1
 SW1(config-if)# ip dhcp snooping trust
-SW1(config-if)# end
-SW1# show ip dhcp snooping
-SW1# show ip dhcp snooping binding
+SW1(config-if)# exit
+
+SW2(config)# ip dhcp snooping
+SW2(config)# ip dhcp snooping vlan 1
+SW2(config)# interface g0/1
+SW2(config-if)# ip dhcp snooping trust
 ```
 
-A Discover from G0/1 can pass while an Offer arriving on that same port is dropped. After a successful lease, look for the PC’s binding, for example `192.168.10.21`, MAC `0011.2233.4455`, VLAN 10, G0/1.
+Enable globally **and** per VLAN on each switch. For multiple VLANs, e.g. `ip dhcp snooping vlan 10,20`.
 
-## DHCP Snooping Rate Limiting
+SW1's uplink receives server replies from SW2, so it must be trusted. SW2's link toward R1 must also be trusted. The opposite-facing downlink normally remains untrusted.
 
-Limit the rate of DHCP messages accepted on an interface:
+## 3. Option 82
 
-```text
-SW1(config-if)# ip dhcp snooping limit rate PACKETS-PER-SECOND
+**DHCP Relay Agent Information Option (Option 82)** carries information about the client's attachment point, such as circuit ID and remote ID.
+
+Cisco switches normally insert Option 82 into inspected DHCP requests. Two common reasons Discover is dropped in a simple lab:
+
+- An upstream switch receives an Option 82-bearing request on an untrusted port.
+- The router's DHCP server receives Option 82 from a snooping switch with giaddr 0.0.0.0 and rejects it.
+
+In the course topology, disable insertion on both switches:
+
+```
+SW1(config)# no ip dhcp snooping information option
+SW2(config)# no ip dhcp snooping information option
 ```
 
-If the configured rate is exceeded, the interface is placed in an **err-disabled** state.
+This does not disable DHCP snooping. Production networks may intentionally use Option 82; configure appropriate trust/relay/server handling rather than disabling it indiscriminately.
 
-Enable automatic errdisable recovery for this cause:
+## 4. DHCP snooping binding table
 
-```text
+When a client successfully obtains a lease through an untrusted port, the switch records the learned binding.
+
+| Field | Example |
+| --- | --- |
+| MAC address | 0011.2233.4455 |
+| IP address | 192.168.1.10 |
+| Lease time | Remaining seconds |
+| Type | dhcp-snooping |
+| VLAN | 1 |
+| Interface | Fa0/1 |
+
+`show ip dhcp snooping binding` displays the table. Dynamic ARP Inspection and IP Source Guard can use these bindings.
+
+## 5. Rate limiting
+
+```
+SW1(config)# interface range f0/1 - 3
+SW1(config-if-range)# ip dhcp snooping limit rate 15
+SW1(config-if-range)# exit
 SW1(config)# errdisable recovery cause dhcp-rate-limit
 ```
 
-Rate limiting can help protect against DHCP starvation attacks.
+Rate is DHCP packets per second, not bandwidth. Exceeding it err-disables the port. Configure an appropriate limit for the number of clients; aggregation links carry more traffic than individual host ports.
 
-## DHCP Option 82
+## 6. DHCP server prerequisites
 
-**DHCP Option 82** is the **DHCP Relay Agent Information Option**.
+For the VLAN 1 lab, R1's LAN interface is 192.168.1.1/24.
 
-It can carry information about the relay, interface, VLAN, and other details related to where the client's request entered the network.
-
-With DHCP snooping enabled, Cisco switches add Option 82 to client DHCP messages by default, even if the switch is not acting as a DHCP relay.
-
-By default, Cisco switches drop DHCP messages containing Option 82 if they are received on an **untrusted** port.
-
-Disable insertion of Option 82:
-
-```text
-SW1(config)# no ip dhcp snooping information option
 ```
+R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.9
+R1(config)# ip dhcp pool LAB_POOL
+R1(dhcp-config)# network 192.168.1.0 255.255.255.0
+R1(dhcp-config)# default-router 192.168.1.1
+```
+
+With .1–.9 excluded, .10 onward can be leased. The interface must be up and the clients must be in the intended VLAN.
+
+## 7. Troubleshoot DHCP requests
+
+| Command | Check |
+| --- | --- |
+| `show ip dhcp snooping` | Global/VLAN state, trust and rate limits, Option 82 |
+| `show ip dhcp snooping binding` | Valid leases learned on untrusted ports |
+| `show ip dhcp snooping statistics` | Dropped messages (where supported) |
+| `show interfaces status` | Err-disabled interfaces |
+| R1: `show ip dhcp binding` | Server leases |
+
+If DHCP fails after enabling snooping, check VLAN activation, uplink trust at every hop, Option 82 behavior and rate limits. Renew the PC lease and confirm the binding appears. Fix the issue rather than trusting every port.

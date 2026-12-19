@@ -1,59 +1,92 @@
-# CCNA — Day 6: Ethernet LAN Switching (Part 2)
+# Ethernet LAN Switching (Part 2)
 
-## Ethernet frame size
+To send data over Ethernet, a host needs a destination MAC address as well as a destination IP address. ARP resolves the local MAC address, and ICMP ping tests reachability.
 
-The **64-byte minimum** counts from the destination MAC through the Frame Check Sequence (FCS).
+## 1. Ethernet frame size and padding
 
-The preamble and Start Frame Delimiter (SFD) aren’t included.
+A standard untagged Ethernet frame is 64–1518 bytes, excluding the preamble and SFD.
 
-| Part | Size |
-| --- | ---: |
-| Header: destination MAC + source MAC + Type/Length | 6 + 6 + 2 = 14 bytes |
-| Minimum payload including padding | 64 − 14 − 4 = **46 bytes** |
-| Trailer: FCS | 4 bytes |
+| Component | Size |
+| --- | --- |
+| Ethernet header | 14 bytes |
+| Payload | 46–1500 bytes |
+| FCS trailer | 4 bytes |
 
-## Resolve an IPv4 address to a MAC address
+The minimum payload is 46 bytes because 64 − 18 = 46. If the encapsulated data is shorter, Ethernet adds **padding** bytes to reach the minimum frame size.
 
-**ARP (Address Resolution Protocol)** finds the Layer 2 MAC address for a known Layer 3 IPv4 address on the local network.
+For example, a 34-byte packet needs 12 bytes of padding.
 
-ARP uses EtherType **0x0806**.
+## 2. Address Resolution Protocol (ARP)
+
+**ARP** discovers the MAC address associated with a known IPv4 address on the local network.
 
 | Message | Delivery | Purpose |
 | --- | --- | --- |
-| ARP Request | Broadcast to `FFFF.FFFF.FFFF` | Who has this IPv4 address? |
-| ARP Reply | Unicast to the requester | Here is my MAC address. |
+| ARP Request | Broadcast | Asks which device owns the target IPv4 address |
+| ARP Reply | Normally unicast | Returns that device's MAC address |
 
-## How the first ping reaches PC3
+A broadcast frame uses the destination MAC address `FFFF.FFFF.FFFF`, so every host in the local broadcast domain can receive it. Only the host that owns the requested address normally replies.
 
-PC1 (`192.168.1.1`) and PC3 (`192.168.1.3`) share a LAN. PC1 knows PC3’s IP address. Its ARP cache and the switch’s MAC table start empty.
+ARP messages use EtherType `0x0806`. They are carried directly in Ethernet frames rather than inside IPv4 packets.
 
-| Step | What travels across the LAN | What gets learned |
+For a remote destination, the host uses ARP to discover its next-hop router's MAC address, not the remote host's MAC.
+
+### ARP table vs MAC address table
+
+| Table | Maintained by | Maps |
 | --- | --- | --- |
-| 1. ARP Request | PC1 asks who has `192.168.1.3`. The destination MAC is `FFFF.FFFF.FFFF` (broadcast). | The switch learns PC1’s port from the source MAC, then floods the request. |
-| 2. ARP Reply | PC3 sends its MAC address directly to PC1 (unicast). | The switch learns PC3’s port. PC1 caches PC3’s IP-to-MAC mapping. |
-| 3. Ping | `ping 192.168.1.3` sends an ICMP Echo Request. PC3 returns an Echo Reply. | PC1 measures the round-trip time. |
+| ARP table | IPv4-capable hosts and routers | IPv4 address → MAC address |
+| MAC address table | Layer 2 switches | VLAN and MAC address → switch port |
 
-A second ping can skip ARP while the mapping is cached.
+ARP entries learned dynamically are cached so a host does not need to repeat the ARP exchange for every packet.
 
-## ARP table vs MAC address table
+View the ARP table:
+- Windows/macOS: `arp -a`.
+- Linux: `ip neigh` (or `arp -a` with legacy tools installed).
+- Cisco IOS: `show arp`.
 
-| Table | Mapping | Command |
-| --- | --- | --- |
-| ARP | Local IPv4 address → MAC address | Cisco: `show arp` · Windows, macOS or Linux with arp installed: `arp -a` |
-| Switch MAC address table | MAC address → switch interface | `show mac address-table` |
+## 3. Broadcast domains
 
-**Dynamic** ARP entries are learned through ARP.
+A **broadcast domain** is the group of interfaces reached by a Layer 2 broadcast.
 
-**Static** entries are configured or supplied by default.
+Two switches connected in the same VLAN extend the same broadcast domain. A switch floods broadcasts only within the originating VLAN, not into other VLANs. A routed interface is a boundary: a router does not forward the original Ethernet broadcast onto another network.
 
-Clearing the switch’s MAC table leaves PC1’s ARP cache intact. PC1 can still address the frame to PC3, but the switch floods that **unknown unicast** until it relearns PC3’s port.
+Unknown unicast frames are also flooded, but their destination MAC is not the broadcast address.
 
-## Manage dynamic MAC entries
+## 4. Ping and the first packet
 
-Dynamic switch MAC entries normally age out after **5 minutes of inactivity**.
+**Ping** tests IP reachability and measures round-trip time using ICMP (Internet Control Message Protocol).
 
-| Cisco IOS command | Entries cleared |
+- ICMP Echo Request: asks the destination to respond.
+- ICMP Echo Reply: response from the destination.
+
+Example: PC1 and PC3 are in the same LAN, connected through two switches. Both switches' MAC tables and both PCs' ARP caches start empty.
+
+<!-- DIAGRAM: Optional compact two-switch topology, PC1/PC2 on SW1 and PC3/PC4 on SW2. Show that the switches share one VLAN; avoid separate diagrams for every frame. -->
+
+1. PC1 broadcasts an ARP request for PC3.
+2. Both switches learn PC1's source MAC and flood the request. PC2, PC3 and PC4 receive it.
+3. PC3 sends a unicast ARP reply. The switches learn PC3's source MAC and forward the reply toward PC1.
+4. PC1 sends the ICMP Echo Request using PC3's MAC address. PC3 returns the Echo Reply. Both are now known unicasts.
+
+The first ping may time out while ARP resolution takes place. Subsequent pings should succeed if addressing and connectivity are correct.
+
+## 5. Inspect and clear learned addresses
+
+From privileged EXEC mode on a switch:
+
+```cisco
+SW1# show mac address-table
+```
+
+The output shows VLAN, MAC address, entry type (dynamic/static) and learned port. A MAC learned through an uplink may belong to a host on another switch.
+
+| Command | Purpose |
 | --- | --- |
-| `clear mac address-table dynamic` | All dynamic entries |
-| `clear mac address-table dynamic address MAC-ADDRESS` | One MAC address |
-| `clear mac address-table dynamic interface INTERFACE-ID` | Entries learned on one interface |
+| `clear mac address-table dynamic` | Clear all dynamic entries |
+| `clear mac address-table dynamic address 001a.2b3c.4d5e` | Clear entries for a specific MAC |
+| `clear mac address-table dynamic interface f0/1` | Clear dynamic entries on an interface |
+
+Clearing one switch's table does not clear another switch's table or the PCs' ARP caches. New traffic allows the switch to relearn source MAC addresses.
+
+In Packet Tracer, use a PC's Desktop → Command Prompt and run `ping 192.168.1.3`. Simulation mode with ARP and ICMP filters lets you distinguish the broadcasts and unicasts. To make both switches learn all four hosts, use pings crossing the inter-switch link (e.g. PC1 to PC3 and PC2 to PC4). Then inspect and clear the dynamic table on both switches.

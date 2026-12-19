@@ -1,144 +1,122 @@
-# CCNA — Day 20: Spanning Tree Protocol (Part 1)
+# Spanning Tree Protocol (Part 1)
 
-## Layer 2 Redundancy
+**Spanning Tree Protocol (STP)** prevents Layer 2 loops by blocking redundant paths. If an active link fails, STP can bring a backup path into use.
 
-Networks often use redundant links so connectivity remains available if a link or device fails.
+## 1. Why Layer 2 loops are dangerous
 
-At Layer 2, however, redundant paths can create **loops**.
+Ethernet frames have no TTL. Broadcasts and flooded unknown unicasts can circulate indefinitely in a Layer 2 loop.
 
-Ethernet frames do not have a TTL field, so a broadcast frame caught in a loop can circulate indefinitely.
-
-| Symptom | What happens |
+| Problem | Effect |
 | --- | --- |
-| **Broadcast storm** | Broadcast copies multiply and consume bandwidth. |
-| **MAC address flapping** | The same source MAC keeps appearing on different ports, so its table entry moves back and forth. |
+| Broadcast storm | Repeated flooded frames consume bandwidth and processing capacity |
+| MAC address flapping | A switch repeatedly learns the same source MAC on different ports |
+| Duplicate frames | More than one copy of a frame can reach the destination |
 
-## Spanning Tree Protocol
+## 2. Elect the root bridge
 
-Classic **Spanning Tree Protocol (STP)** is defined by **IEEE 802.1D**.
+Classic STP (IEEE 802.1D) is enabled by default on the course switches. Switches exchange **Bridge Protocol Data Units (BPDUs)** to determine the topology.
 
-Switches run STP by default.
+The **root bridge** is the switch with the lowest Bridge ID (BID).
 
-STP prevents Layer 2 loops by placing selected redundant ports into a **blocking** state while leaving one loop-free path active.
+| BID component | Size |
+| --- | ---: |
+| Bridge priority | 4 bits |
+| Extended system ID (VLAN ID) | 12 bits |
+| MAC address | 48 bits |
 
-The blocked ports remain available as backups and can transition toward forwarding if the active topology changes.
+Election order:
 
-STP messages are called **BPDUs — Bridge Protocol Data Units**.
+1. Lowest priority (including VLAN ID).
+2. Lowest MAC address if tied.
 
-**The root bridge is the reference point for path costs.** A frame between two other switches can travel directly over a forwarding link without passing through the root.
+The configurable priority defaults to **32768**, in increments of 4096 (0–61440). Displayed priority includes the VLAN ID: 32769 for VLAN 1, 32778 for VLAN 10.
 
-## Root Bridge Election
+**PVST+ (Per-VLAN Spanning Tree):** one STP instance per VLAN. Different VLANs can have different root bridges.
 
-STP first elects one switch as the **root bridge**.
+### BPDUs
 
-The switch with the **lowest Bridge ID** becomes the root bridge.
+- Initially, every switch assumes it is the root.
+- A superior BPDU replaces the local root information.
+- In classic STP the root originates configuration BPDUs every 2 seconds (default Hello timer); non-root switches propagate updated information.
 
-In the topology below, all active ports on the root bridge are **designated ports** and operate in the forwarding state.
+## 3. Choose STP port roles
 
-| Bridge ID field | Meaning |
-| --- | --- |
-| Bridge priority | Configurable part of the priority |
-| Extended System ID | VLAN ID |
-| MAC address | Breaks a tie when priorities match |
+| Role | Meaning | Normal stable state |
+| --- | --- | --- |
+| Root port (RP) | Best path toward the root bridge | Forwarding |
+| Designated port (DP) | Best port on a network segment toward the root | Forwarding |
+| Non-designated | Redundant port not selected for forwarding | Blocking |
 
-Cisco switches use **PVST — Per-VLAN Spanning Tree**, which runs a separate STP instance for each VLAN.
+- Every non-root switch: one root port per STP instance.
+- Root bridge: no root port; its ordinary point-to-point links are designated.
+- Each collision domain: one designated port.
 
-Different VLANs can therefore have different root bridges and forwarding/blocking paths.
+### STP path cost
 
-## Bridge Priority
+The root cost is the sum of incoming port costs along a path to the root. Higher-speed links normally have lower costs.
 
-The default configurable bridge priority is **32768**.
-
-Because the VLAN ID is added as the Extended System ID, VLAN 1 has a default total priority of:
-
-```text
-32768 + 1 = 32769
-```
-
-Set the priority in steps of **4096**.
-
-If switches have the same bridge priority and VLAN ID, the **lowest MAC address** breaks the tie.
-
-When a switch starts, it initially assumes it is the root bridge.
-
-It gives up that role when it receives a **superior BPDU**, meaning a BPDU advertising a lower Bridge ID.
-
-## Select the port roles
-
-**Root port:** which port gives this switch its best path to the root?
-
-**Designated port:** which switch offers the best path on this segment?
-
-Assign the roles in this order:
-
-| Order | Role | Where it wins | State |
-| --- | --- | --- | --- |
-| 1 | **Root port** | One per non-root switch: its best path towards the root | Forwarding |
-| 2 | **Designated port** | One per segment: the port advertising the best path to the root | Forwarding |
-| 3 | **Non-designated port** | Remaining redundant ports | Blocking |
-
-> **Memory aid:** **One root port per non-root switch. One designated port per segment.** Compare ports on one switch first, then compare switches on each link.
-
-## STP Root Cost
-
-The root advertises a cost of **0**. Each receiving switch adds the cost of its own incoming port to the cost advertised by its neighbour. These are the classic short path costs.
-
-| Interface speed | 802.1D STP cost |
-| ---: | ---: |
+| Link speed | Default short STP cost |
+| --- | ---: |
 | 10 Mbps | 100 |
 | 100 Mbps | 19 |
 | 1 Gbps | 4 |
 | 10 Gbps | 2 |
 
-> **Memory aid:** Classic short costs go **100 → 19 → 4 → 2** as speed rises from 10 Mbps to 100 Mbps, 1 Gbps and 10 Gbps.
+These are the classic short path costs used in the course; switches can also use the long path cost method.
 
-A switch calculates the total **root cost** of a path by adding the interface costs along the path toward the root bridge.
+### Elect the root port
 
-```text
-1-Gbps link = cost 4
+Choose in this order:
 
-Root ---- SW2 ---- SW3
-           4        4
+1. Lowest total root path cost (neighbor's advertised cost + receiving port's cost).
+2. Lowest upstream neighbor Bridge ID.
+3. Lowest upstream neighbor Port ID.
+4. Lowest local Port ID, if all received information is identical.
 
-SW2 root cost = 4
-SW3 path via SW2 = 4 + 4 = 8
+**Port ID = port priority (default 128) + port number.** Lower wins.
+
+The third tie-breaker compares the **neighbor's sending port**, not the local receiving port.
+
+### Elect the designated port on each segment
+
+Compare the switches on that segment:
+
+1. Lowest root path cost.
+2. Lowest Bridge ID.
+3. Lowest sending Port ID if needed.
+
+A port that is neither root nor designated becomes non-designated (blocking in classic STP).
+
+## 4. Apply the election rules
+
+Consider three switches in a triangle, all connected using 1 Gbps links.
+
+- SW1 has the lowest Bridge ID: it becomes root.
+- SW2 and SW3 each choose their direct link to SW1 as root port (cost 4 instead of 8 via the other switch).
+- SW1's ports toward SW2 and SW3 are designated.
+- On the SW2–SW3 segment, both have root cost 4. If SW2 has the lower Bridge ID, its port becomes designated and SW3's port blocks.
+
+<!-- Diagram suggestion: compact triangle showing root bridge, root ports, designated ports and one blocked port. -->
+
+**Election order:** root bridge → root ports → designated ports → remaining ports block.
+
+## 5. Verify STP
+
+```
+SW1# show spanning-tree
+SW1# show spanning-tree vlan 1
 ```
 
-## Root Port Selection
+| Field | Meaning |
+| --- | --- |
+| Root ID | Elected root bridge priority and MAC |
+| Bridge ID | Local switch priority and MAC |
+| Cost | Local switch's path cost to root |
+| Role | Root, Desg, Altn (output may use alternate for a blocking redundant port) |
+| Sts | FWD (forwarding), BLK (blocking), or transitional state |
+| Cost (port table) | Individual interface cost |
+| Prio.Nbr | Port priority and port number |
 
-A non-root switch chooses its root port using these tie-breakers in order:
+If Root ID matches the local Bridge ID, the switch is root and typically displays “This bridge is the root.”
 
-1. **Lowest root cost**
-2. **Lowest neighbor Bridge ID**
-3. **Lowest neighbor Port ID**
-
-A Port ID combines **port priority** (default 128) and **port number**. For equal-cost parallel links to one neighbour, compare the neighbour’s sending ports.
-
-| Local port | Neighbour’s Port ID | Result |
-| --- | --- | --- |
-| Gi0/1 | 128.2 | Loses |
-| Gi0/2 | 128.1 | Root port |
-
-Gi0/2 wins because it receives the better BPDU, even though its own port number is higher.
-
-## Designated port selection
-
-Compare the two switches on the segment, not two ports on the same switch.
-
-1. Prefer the switch with the **lower root cost**.
-2. If tied, prefer the switch with the **lower Bridge ID**.
-
-In this example, both links to the root are 1 Gbps and SW2 has the lower Bridge ID.
-
-```text
-             Root
-          DP /  \ DP
-            /    \
-         RP       RP
-        SW2 ────── SW3
-           DP    blocked
-```
-
-1. **Root ports:** SW2 and SW3 each reach the root directly at cost 4. With a 1 Gbps link between them, the indirect path costs 8.
-2. **Designated port:** on the bottom link, both advertise cost 4. SW2’s lower Bridge ID breaks the tie.
-3. **Blocked port:** SW3’s bottom port wins neither role. Blocking that end alone breaks the loop.
+Compare predicted roles with `show spanning-tree` for the same VLAN. A physically up link can still be blocking; this is normal.

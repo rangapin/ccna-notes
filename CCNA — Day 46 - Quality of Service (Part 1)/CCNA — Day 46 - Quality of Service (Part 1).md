@@ -1,118 +1,95 @@
-# CCNA — Day 46: Quality of Service (Part 1)
+# Quality of Service (QoS) — Part 1
 
-## IP Phones and Voice VLANs
+## 1. IP phones and voice VLANs
 
-**VoIP** stands for **Voice over IP**.
+Traditional telephony uses PSTN (Public Switched Telephone Network) or POTS (Plain Old Telephone Service). **VoIP (Voice over IP)** sends voice traffic over an IP network.
 
-VoIP carries voice traffic over an IP network rather than using a separate traditional telephone network.
+An IP phone often contains a small switch, allowing a PC and phone to share one switch port. Use separate data and voice VLANs to distinguish traffic.
 
-A PC can connect to the switch through the IP phone’s Ethernet pass-through port.
-
-```text
-PC ───── IP phone ───── Switch
-                   ↑
-           One physical link
 ```
-
-| Traffic on the phone-to-switch link | VLAN | Frame format |
-| --- | --- | --- |
-| PC data | Access VLAN | Untagged |
-| Phone voice | Voice VLAN | 802.1Q tagged |
-
-With VLANs 10 and 20 already created, connect the phone and PC to one access port.
-
-```text
-SW1(config)# interface g0/1
+SW1(config)# vlan 10
+SW1(config-vlan)# name Data
+SW1(config-vlan)# exit
+SW1(config)# vlan 20
+SW1(config-vlan)# name Voice
+SW1(config-vlan)# exit
+SW1(config)# interface f0/1
 SW1(config-if)# switchport mode access
 SW1(config-if)# switchport access vlan 10
 SW1(config-if)# switchport voice vlan 20
 ```
 
-SW1 places untagged PC frames in VLAN 10. The phone tags voice frames for VLAN 20. Separating the VLANs alone doesn’t give voice priority.
+| Traffic | VLAN | Frame on phone–switch link |
+| --- | --- | --- |
+| PC data | 10 | Untagged |
+| Phone voice | 20 | Tagged (802.1Q) |
 
-## Power over Ethernet
+The port remains an access port with a voice VLAN, not a regular trunk. CDP/LLDP-MED can tell a compatible phone which voice VLAN to use.
 
-**PoE** stands for **Power over Ethernet**.
+On an inter-switch/router trunk, allow both VLANs. For ROAS, assign each its own router subinterface, 802.1Q encapsulation, subnet and gateway. The lab's call-processing configuration is preconfigured; the CCNA requires voice VLAN connectivity, not configuring a phone system.
 
-It allows an Ethernet cable to carry both network data and electrical power.
+`show interfaces f0/1 switchport` shows access and voice VLANs. `show interfaces trunk` does not list the phone-facing access port.
 
-The device supplying power is the **PSE (Power Sourcing Equipment)**.
+## 2. Power over Ethernet (PoE)
 
-The device receiving power is the **PD (Powered Device)**.
+**PoE** provides DC power over Ethernet cabling to devices such as phones, cameras and APs.
 
-```text
-Switch (PSE) ===== Ethernet cable ===== IP Phone (PD)
-                     data + power
+| Term | Meaning |
+| --- | --- |
+| PSE (Power Sourcing Equipment) | Supplies power, usually a switch |
+| PD (Powered Device) | Receives power |
+
+The PSE detects a compatible PD and negotiates/allocates the required power. The switch's total power budget limits how many devices can be powered.
+
+| Type | Standard | PSE power (approx.) | Pairs powered |
+| --- | --- | ---: | ---: |
+| Cisco ILP (legacy) | Proprietary | 7 W | 2 |
+| PoE Type 1 | IEEE 802.3af | 15.4 W | 2 |
+| PoE+ Type 2 | IEEE 802.3at | 30 W | 2 |
+| Type 3 (UPOE) | IEEE 802.3bt | 60 W | 4 |
+| Type 4 (UPOE+) | IEEE 802.3bt | 90 W | 4 |
+
+The course rounds these to 15/30/60/100 W. Actual power available to the PD is lower due to cabling losses; IEEE Type 4 is rated 90 W at the PSE.
+
+### Power policing
+
+```
+SW1(config-if)# power inline police
 ```
 
-Electronic devices use **DC power**.
+If the PD exceeds its allocated power, the port is err-disabled and a syslog message is generated. On the course platform, `power inline police action log` restarts rather than leaving the port err-disabled and logs the violation.
 
-PoE allows devices such as IP phones, wireless access points, and cameras to receive that DC power through their Ethernet connection.
+Verify with `show power inline` and `show power inline police` where supported.
 
-## PoE Standards
+## 3. QoS performance measurements
 
-**Standards clarification:** the table uses maximum power at the switch (PSE), not the lower power available at the device (PD).
+**QoS** manages how different traffic types are treated, especially during congestion.
 
-| Type | Name | IEEE standard | Maximum at PSE |
-| --- | --- | --- | ---: |
-| Type 1 | PoE | **802.3af** | **15.4 W** |
-| Type 2 | PoE+ | **802.3at** | **30 W** |
-| Type 3 | UPoE | **802.3bt** | **60 W** |
-| Type 4 | UPoE+ | **802.3bt** | **90 W** |
-
-> **Memory aid:** At the switch, Types 1–4 go **15.4 → 30 → 60 → 90 W**. Remember **af, at, bt, bt**.
-
-PoE power policing protects the switch from devices exceeding their permitted power draw.
-
-## Quality of Service
-
-**QoS (Quality of Service)** is a set of tools used by network devices to apply different treatment to different packets.
-
-A phone call and a file download share a 10 Mbps WAN link. A file can wait in a queue. Voice packets that arrive too late for playback are useless even if they arrive intact. QoS controls how the link is shared.
-
-| Characteristic | Meaning |
+| Measurement | Definition |
 | --- | --- |
-| **Bandwidth** | Overall capacity of a link, measured in bits per second |
-| **Delay** | Time traffic takes to travel from source to destination |
-| **Jitter** | Variation in one-way delay between packets from the same application |
-| **Loss** | Percentage of packets that do not reach the destination |
+| Bandwidth | Link's capacity (bits/s) |
+| Delay / latency | Time for a packet to travel from source to destination |
+| Jitter | Variation in packet delay |
+| Loss | Percentage of packets that do not arrive |
 
-For acceptable interactive audio quality, the recommended values introduced here are:
+Interactive voice targets in the course:
 
-| Metric | Recommended maximum |
-| --- | ---: |
-| One-way delay | **150 ms** |
-| Jitter | **30 ms** |
-| Loss | **1%** |
+| One-way delay | Jitter | Loss |
+| ---: | ---: | ---: |
+| ≤150 ms | ≤30 ms | ≤1% |
 
-> **Memory aid:** Voice targets follow **150–30–1** — one-way delay in ms, jitter in ms, loss in percent.
+Large file downloads can tolerate delay; interactive voice is sensitive to delay, jitter and loss.
 
-## Queuing and Tail Drop
+## 4. Queuing and congestion
 
-When a device receives packets faster than it can forward them through an interface, packets wait in that interface's queue.
+When packets arrive faster than an interface can transmit, they wait in a queue.
 
-In a **FIFO (First In First Out)** queue, a voice packet arriving behind a burst of file traffic must wait its turn. If the queue is already full, the new packet is dropped (**tail drop**).
+- **FIFO (First In, First Out):** packets leave in arrival order.
+- **Tail drop:** an arriving packet is discarded when the queue is full.
+- **TCP global synchronization:** many TCP flows lose packets together, reduce their sending rate together, then increase together, causing recurring congestion.
 
-**Delay vs jitter:** three packets that each take 80 ms have steady delay. Delays of 40, 80 and 120 ms give the same average but much more jitter.
+**RED (Random Early Detection)** randomly drops some packets before the queue is full to signal congestion early.
 
-### TCP global synchronisation
+**WRED (Weighted RED)** varies drop probability by traffic marking, allowing higher drop-precedence traffic to be discarded earlier.
 
-```text
-Several TCP flows lose packets together
-                  ↓
-They reduce their sending rates together
-                  ↓
-The link becomes underused
-                  ↓
-Rates rise together and congestion returns
-```
-
-## RED vs WRED
-
-| Method | When does it drop packets? |
-| --- | --- |
-| **Tail drop** | When the queue is full |
-| **RED** (Random Early Detection) | Randomly selects packets before the queue fills |
-| **WRED** (Weighted Random Early Detection) | Applies different early-drop behaviour to different traffic classes |
-
-Early drops encourage individual TCP flows to slow down before the entire queue fills.
+QoS cannot create additional bandwidth; it controls how existing bandwidth and buffering are shared.

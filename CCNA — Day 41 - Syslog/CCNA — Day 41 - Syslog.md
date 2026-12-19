@@ -1,105 +1,90 @@
-# CCNA — Day 41: Syslog
+# Syslog
 
-## Syslog
+**Syslog** records messages about system events, such as interface changes, routing adjacencies, configuration changes and errors.
 
-**Syslog** is a standard used by network devices to generate, store, and send event messages.
+Devices can store messages locally and send them to a central syslog server (traditionally UDP port 514). NTP helps correlate timestamps across devices.
 
-Logs are important for troubleshooting because they provide a record of events such as interface state changes, configuration activity, protocol events, and system errors.
+## 1. Message format
 
-Syslog servers listen on **UDP port 514**.
-
-## Syslog Message Format
-
-A Cisco Syslog message can contain these fields:
-
-```text
-seq:timestamp: %facility-severity-mnemonic:description
+```
+000021: Dec 30 12:00:00: %LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to down
 ```
 
-| Field | Meaning |
+| Field | Example | Meaning |
+| --- | --- | --- |
+| Sequence | 000021 | Message order |
+| Timestamp | Dec 30 12:00:00 | Time generated |
+| Facility | LINK | Subsystem generating event |
+| Severity | 3 | Importance |
+| Mnemonic | UPDOWN | Short event code |
+| Description | Interface changed state | Event details |
+
+Sequence numbers and timestamps depend on configuration.
+
+## 2. Severity levels
+
+**Lower number = more serious event.**
+
+| Level | Name | Meaning |
+| --- | --- | --- |
+| 0 | Emergency | System unusable |
+| 1 | Alert | Immediate action required |
+| 2 | Critical | Critical condition |
+| 3 | Error | Error condition |
+| 4 | Warning | Warning condition |
+| 5 | Notice / Notification | Normal but significant event |
+| 6 | Informational | General information |
+| 7 | Debugging | Detailed troubleshooting |
+
+A logging threshold of 4 includes levels **0–4**, not 4–7. Level 7 includes every severity. Cisco commands typically use `notifications` for level 5 and `errors` for level 3.
+
+## 3. Logging destinations
+
+| Destination | Purpose |
 | --- | --- |
-| **Sequence number** | Indicates message order |
-| **Timestamp** | When the event occurred |
-| **Facility** | Process or subsystem that generated the message |
-| **Severity** | Seriousness of the event |
-| **Mnemonic** | Short code identifying the event |
-| **Description** | Detailed event information |
+| Console | Local console session |
+| VTY (monitor) | Remote Telnet/SSH session |
+| Buffer | Device memory; inspected using show logging |
+| External server | Central retention and monitoring |
 
-### Read a log entry
+Console and buffer logging are normally available by default in the course. Actual defaults vary by device.
 
-```text
-000123: *Mar 1 12:00:10.123: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
+```
+R1(config)# logging console 6
+R1(config)# logging monitor 6
+R1(config)# logging buffered 8192 6
+R1(config)# logging host 192.168.1.100
+R1(config)# logging trap 4
 ```
 
-In **`%LINK-3-UPDOWN`**, the facility is `LINK`, the severity is `3` and the mnemonic is `UPDOWN`.
+- `8192`: buffer size in bytes.
+- `logging host`: remote syslog server (`logging 192.168.1.100` also works).
+- `logging trap 4`: send severity 0–4 to that server. Use `logging trap debugging` (7) for all levels, as in the lab. This is syslog, not SNMP traps.
 
-The description tells you **G0/1 went down**.
+Use `terminal monitor` in the current SSH/Telnet session to display logs; `terminal no monitor` stops them for that session.
 
-## Syslog Severity Levels
+## 4. Improve readability
 
-Lower numbers represent more severe events.
-
-| Level | Name |
-| ---: | --- |
-| **0** | Emergency |
-| **1** | Alert |
-| **2** | Critical |
-| **3** | Error |
-| **4** | Warning |
-| **5** | Notice / Notification |
-| **6** | Informational |
-| **7** | Debugging |
-
-> **Memory aid:** **Every Awesome Cisco Engineer Will Need Ice Cream Daily** — count from **0** (Emergency) to **7** (Debugging), treating “Ice Cream” as one item.
-
-A threshold includes its level **and all lower numbers**. The earlier `%LINK-3-UPDOWN` event passes a level 4 threshold because 3 ≤ 4. A level 5 notification does not.
-
-## Logging destinations
-
-The lesson’s default setup sends levels **0–7** to the console and the local RAM buffer.
-
-| Destination | Global configuration command |
-| --- | --- |
-| Console | `logging console LEVEL` |
-| Local RAM buffer | `logging buffered [SIZE] LEVEL` |
-| Remote terminal (VTY) | `logging monitor LEVEL` |
-| External Syslog server | `logging trap LEVEL` |
-
-Use `R1# show logging` to inspect stored messages.
-
-### View logs over SSH or Telnet
-
-`logging monitor LEVEL` sets the severity threshold for remote terminals.
-
-Enable the display for the **current session** separately:
-
-```text
-R1# terminal monitor
 ```
-
-### Send logs to a server
-
-```text
-R1(config)# logging host 192.0.2.50
-R1(config)# logging trap warnings
-```
-
-R1 sends levels **0–4** to `192.0.2.50`. The console can still show less severe events because each destination has its own threshold.
-
-`logging IP-ADDRESS` is an alternative to `logging host IP-ADDRESS`.
-
-## Logging Synchronous
-
-Syslog messages can interrupt a command being typed on the console or VTY line.
-
-`logging synchronous` redisplays the interrupted command on a new line so the user can continue typing cleanly.
-
-```text
+R1(config)# service timestamps log datetime
+R1(config)# service sequence-numbers
+R1(config)# line console 0
+R1(config-line)# logging synchronous
+R1(config-line)# exit
+R1(config)# line vty 0 15
 R1(config-line)# logging synchronous
 ```
 
-Accurate time from NTP makes Syslog timestamps useful across multiple devices.
+`logging synchronous` prevents log messages from disrupting the CLI prompt by reprinting the partially typed command. It does not stop logging.
 
-## Syslog vs SNMP
+## 5. Verify and compare
 
-When G0/1 goes down, **Syslog** records the event and timestamp. An **SNMP** trap can alert the monitoring system immediately. The next SNMP poll can confirm the current interface state.
+`show logging` displays logging settings, destinations, buffer and recent messages. Generate an interface state change on a spare lab port and confirm the message reaches the configured destinations.
+
+| Syslog | SNMP |
+| --- | --- |
+| Text event messages | Structured managed objects/OIDs |
+| Mainly event-driven | Polling, Set requests and notifications |
+| UDP 514 (traditional) | UDP 161/162 |
+
+Both complement each other: SNMP measures device health; syslog explains events.

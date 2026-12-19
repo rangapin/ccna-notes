@@ -1,156 +1,93 @@
-# CCNA — Day 14: Subnetting (Part 2)
+# Subnetting (Part 2)
 
-## Divide a /24 into four /26 subnets
+The method is the same for any prefix: identify the octet containing the network/host boundary.
 
-Each subnet needs **45 hosts**.
+## 1. Convert prefix lengths to subnet masks
 
-A /26 has **64 total addresses** and **62 usable addresses**.
+A subnet mask contains consecutive 1 bits followed by consecutive 0 bits.
 
-For `192.168.1.0/24`, only the final octet changes:
+| Network bits in an octet | Binary | Decimal | Block size |
+| ---: | --- | ---: | ---: |
+| 0 | 00000000 | 0 | 256 |
+| 1 | 10000000 | 128 | 128 |
+| 2 | 11000000 | 192 | 64 |
+| 3 | 11100000 | 224 | 32 |
+| 4 | 11110000 | 240 | 16 |
+| 5 | 11111000 | 248 | 8 |
+| 6 | 11111100 | 252 | 4 |
+| 7 | 11111110 | 254 | 2 |
+| 8 | 11111111 | 255 | 1 |
 
-| Network | Usable range | Broadcast |
-| --- | --- | --- |
-| `192.168.1.0/26` | .1–.62 | .63 |
-| `192.168.1.64/26` | .65–.126 | .127 |
-| `192.168.1.128/26` | .129–.190 | .191 |
-| `192.168.1.192/26` | .193–.254 | .255 |
+Example: /21 = 8 + 8 + 5 network bits → 255.255.248.0. The third octet contains the network/host boundary.
 
-**Network:** set all host bits to 0.
+The **block size** in the relevant octet is 256 minus its mask value. For /21, the block size is 8.
 
-**Broadcast:** set all host bits to 1.
+## 2. Find the subnet of any address
 
-**Next network:** add 1 to the previous broadcast address.
+For 172.16.189.55/21:
 
-## Step Size
+1. Mask: 255.255.248.0.
+2. Relevant octet: third, with value 189.
+3. Block size: 256 − 248 = 8.
+4. Multiples of 8 surrounding 189: 184 and 192.
+5. Network begins at 172.16.184.0; the next network begins at 172.16.192.0.
 
-The value of the **last network bit** gives the subnet step size.
+| Result | Value |
+| --- | --- |
+| Network | 172.16.184.0/21 |
+| Broadcast | 172.16.191.255 |
+| First usable host | 172.16.184.1 |
+| Last usable host | 172.16.191.254 |
+| Usable hosts | 2¹¹ − 2 = 2,046 |
 
-For `/26`, the final octet is:
+All octets after the boundary octet are 0 in the network address and 255 in the broadcast address.
 
-```text
-128   64 | 32   16   8   4   2   1
-  1    1 |  0    0   0   0   0   0
+The broadcast address is one address before the next network, not simply the final address of the original /24.
 
-Last network bit = 64
-Step size = 64
+### Binary method
+
+In the third octet:
+
+```
+IP:    10111101  (189)
+Mask:  11111000  (248)
+AND:   10111000  (184)
 ```
 
-Count by 64 in the fourth octet: **0, 64, 128, 192**.
+Performing a bitwise AND of the address and mask gives the network address. Set all host bits to 1 to obtain the broadcast.
 
-## Borrowing Bits
+## 3. Calculate the number of subnets
 
-Subnetting borrows bits from the host portion and adds them to the network portion.
+The number of subnets depends on the **original prefix**, not on an assumed address class.
 
-**Borrowed bits** determine how many subnets you get. **Remaining host bits** determine how many addresses each contains.
+For 172.16.0.0/16 divided into /21 networks:
 
-For example, /24 → /27 borrows 3 bits and leaves 5. That gives **2³ = 8 subnets**, each with **2⁵ − 2 = 30 usable hosts**. Subtract two only from the address count for an ordinary LAN.
+- Borrowed bits: 21 − 16 = 5.
+- Number of subnets: 2⁵ = 32.
+- Remaining host bits: 32 − 21 = 11.
+- Usable hosts per subnet: 2¹¹ − 2 = 2,046.
 
-For a `/24`:
+Subnet zero and the all-ones subnet are usable in modern networking.
 
-| Borrowed bits | New prefix | Possible subnets |
-| ---: | ---: | ---: |
-| 1 | `/25` | 2 |
-| 2 | `/26` | 4 |
-| 3 | `/27` | 8 |
-| 4 | `/28` | 16 |
+## 4. Choose a prefix for a required number of subnets
 
-## Create at least five equal subnets
+Example: divide 10.0.0.0/8 into at least 100 equal subnets.
 
-Start with `192.168.255.0/24`.
+- 2⁶ = 64 (not enough).
+- 2⁷ = 128 (enough).
+- New prefix: /8 + 7 = /15.
+- Mask: 255.254.0.0.
+- Each subnet has 17 host bits, or 131,070 usable addresses.
 
-Borrowing two bits creates only four subnets.
+The first networks are 10.0.0.0/15, 10.2.0.0/15, 10.4.0.0/15, etc.
 
-Borrowing **three bits** gives 2³ = **8 subnets**, so the new prefix is **/27**.
+## 5. Check network alignment
 
-With a step of 32, the possible network addresses end in:
+A network address must be a multiple of the block size in the relevant octet.
 
-```text
-.0   .32   .64   .96   .128   .160   .192   .224
-```
+| Address | Block size | Network |
+| --- | ---: | --- |
+| 192.168.84.216/27 | 32 | 192.168.84.192/27 |
+| 192.168.84.216/29 | 8 | 192.168.84.216/29 |
 
-Only five of the eight are required.
-
-## Find the subnet containing a host
-
-Find the last subnet boundary that doesn’t exceed the host’s value.
-
-The broadcast is **one address before the next network**.
-
-| Host | Step | Network | Broadcast |
-| --- | ---: | --- | --- |
-| `192.168.5.57/27` | 32 | `192.168.5.32/27` | `192.168.5.63` |
-| `192.168.29.219/29` | 8 | `192.168.29.216/29` | `192.168.29.223` |
-
-For the /29, 219 falls between the boundaries **216** and **224**.
-
-The block ends at 223, not 224.
-
-## Borrow bits from a /16
-
-The method stays the same when the prefix ends in the third octet.
-
-### At least 80 subnets from 172.16.0.0/16
-
-Six borrowed bits give 64 subnets, which isn’t enough.
-
-Seven give **128 subnets** → /16 + 7 = **/23**.
-
-The mask is `255.255.254.0`, so the step is **2 in the third octet**.
-
-```text
-172.16.0.0/23
-172.16.2.0/23
-172.16.4.0/23
-172.16.6.0/23
-172.16.8.0/23
-```
-
-### At least 500 subnets from 172.22.0.0/16
-
-Borrowing eight bits gives only 256 subnets.
-
-Borrowing **nine bits** extends into the fourth octet: /16 + 9 = **/25**, giving 512 subnets.
-
-### 250 subnets with 250 hosts each from 172.18.0.0/16
-
-Check **both** requirements before accepting a prefix.
-
-| Check for /24 | Calculation | Result |
-| --- | --- | --- |
-| Subnets | 8 borrowed bits → 2⁸ | 256 subnets |
-| Usable hosts per subnet | 8 remaining bits → 2⁸ − 2 | 254 hosts |
-
-A /24 meets both requirements.
-
-## Find the subnet of 172.25.217.192/21
-
-The mask is `255.255.248.0`. Work in the **third octet** because that’s where the prefix ends.
-
-1. Step = 256 − 248 = **8**.
-2. Round 217 down to a multiple of 8. That gives **216**.
-3. The next block starts at 216 + 8 = **224**. Go back one address for the broadcast.
-
-```text
-Network:      172.25.216.0/21
-Broadcast:    172.25.223.255
-Next network: 172.25.224.0/21
-```
-
-**Usable range:** `172.25.216.1` to `172.25.223.254`. The fourth octet is entirely host bits, so it runs from 0 to 255 within each third-octet value.
-
-## Useful Class B Masks
-
-| Prefix | Subnet mask |
-| ---: | --- |
-| `/17` | `255.255.128.0` |
-| `/18` | `255.255.192.0` |
-| `/19` | `255.255.224.0` |
-| `/20` | `255.255.240.0` |
-| `/21` | `255.255.248.0` |
-| `/22` | `255.255.252.0` |
-| `/23` | `255.255.254.0` |
-| `/24` | `255.255.255.0` |
-
-> **Memory aid:** Reuse the /25–/32 mask sequence one octet to the left. **/21 = /29 − 8**, so 248 moves from the fourth octet to the third.
-
-Cisco IOS commonly requires the **dotted-decimal subnet mask** in commands, so prefix lengths and subnet masks should be convertible in both directions.
+.216 is a host address in the /27 (broadcast .223), but an aligned network address in the /29.

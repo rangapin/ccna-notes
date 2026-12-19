@@ -1,157 +1,148 @@
-# CCNA — Day 47: Quality of Service (Part 2)
+# Quality of Service (QoS) — Part 2
 
-## Classification and Marking
+QoS identifies traffic, marks it, then applies policies to determine how it is queued, scheduled or rate-limited.
 
-**Classification** answers “What kind of traffic is this?”
+## 1. Classification and marking
 
-**Marking** answers “How will the next device recognise it?”
+| Term | Meaning |
+| --- | --- |
+| Classification | Identify traffic based on IPs, ports, protocol or application |
+| Marking | Write a priority/traffic-class value into a header |
+| NBAR (Network Based Application Recognition) | Cisco application-aware classification |
 
-A device can classify traffic using an ACL, an existing marking or **NBAR (Network Based Application Recognition)**, which can inspect traffic up to Layer 7.
+Marking alone does not prioritize a packet: devices need a policy that acts on the marking.
 
-Marking sets a field in the frame or packet.
-
-| Marking | Location | Size | Example for voice |
+| Layer | Marking | Bits | Location |
 | --- | --- | ---: | --- |
-| PCP / CoS | Layer 2: 802.1Q tag | 3 bits | PCP 5 |
-| DSCP | Layer 3: IP header | 6 bits | EF (46) |
+| 2 | PCP / CoS | 3 | 802.1Q VLAN tag |
+| 3 | IP Precedence (legacy) | 3 | IP ToS byte |
+| 3 | DSCP | 6 | IP differentiated services field |
 
-The same voice traffic can carry **both markings** because they occupy different fields.
+PCP = Priority Code Point; CoS = Class of Service. Untagged Ethernet frames have no 802.1Q PCP field. DSCP (Differentiated Services Code Point) remains in the IP header across routed links unless remarked; the final two bits of the DS field are ECN.
 
-## PCP / CoS
+### PCP / CoS values
 
-The **PCP (Priority Code Point)** field is a 3-bit field in the **802.1Q tag**.
-
-It is also called **CoS (Class of Service)** and is defined by **IEEE 802.1p**.
-
-Because PCP is part of the 802.1Q tag, it can only be used where frames are tagged, such as trunk links and access links carrying a voice VLAN.
-
-| PCP / CoS | Typical use |
+| Value | Common traffic |
 | ---: | --- |
-| **0** | Best effort / default |
+| 0 | Best effort |
 | 1 | Background |
 | 2 | Excellent effort |
-| **3** | Critical applications / voice signaling |
-| **4** | Video |
-| **5** | Voice |
+| 3 | Critical applications / voice signaling |
+| 4 | Video |
+| 5 | Voice |
 | 6 | Internetwork control |
 | 7 | Network control |
 
-IP phones mark call-signaling traffic as **PCP 3** and actual voice traffic as **PCP 5**.
+Best effort means no guaranteed bandwidth, latency or delivery.
 
-**Best-effort** delivery provides no guarantee that traffic will be delivered or meet a particular QoS target.
+## 2. DSCP markings
 
-## IP Precedence and DSCP
+| Marking | Meaning | DSCP |
+| --- | --- | ---: |
+| DF | Default Forwarding (best effort) | 0 |
+| EF | Expedited Forwarding (low delay/jitter/loss) | 46 |
+| AF | Assured Forwarding | See table |
+| CS | Class Selector (legacy IP precedence compatibility) | See table |
 
-The IPv4 **ToS (Type of Service) byte** is used for Layer 3 QoS markings.
+EF = binary 101110. Commonly used for voice media.
 
-The older design used a 3-bit **IPP (IP Precedence)** field, giving 8 values.
+### Assured Forwarding (AF)
 
-The modern design uses:
+AFxy: x is forwarding class (1–4), y is drop precedence (1–3).
 
-```text
-ToS byte
+**DSCP = 8x + 2y**
 
-|------ DSCP: 6 bits ------|-- ECN: 2 bits --|
-```
+| Class | Low drop (1) | Medium drop (2) | High drop (3) |
+| --- | ---: | ---: | ---: |
+| AF1x | AF11 = 10 | AF12 = 12 | AF13 = 14 |
+| AF2x | AF21 = 18 | AF22 = 20 | AF23 = 22 |
+| AF3x | AF31 = 26 | AF32 = 28 | AF33 = 30 |
+| AF4x | AF41 = 34 | AF42 = 36 | AF43 = 38 |
 
-**DSCP** stands for **Differentiated Services Code Point**.
+AF31 and AF33 belong to the same forwarding class, but AF33 is more eligible for dropping during congestion. Higher class numbers are commonly given greater priority in the course; actual inter-class scheduling depends on policy.
 
-Six bits provide **64 possible values**, from 0 to 63.
+### Class Selector
 
-### Follow Day 46’s voice packet
+CSx = 8x.
 
-| Where | What happens to the marking |
-| --- | --- |
-| Phone → switch | The VLAN 20 tag carries PCP **5**. The IP packet can also carry DSCP **EF (46)**. |
-| Router | The router removes the incoming Ethernet header, including its tag. DSCP stays in the IP header unless policy changes it. |
-| Congested WAN link | A configured policy can match EF and serve the voice queue first. |
+| Marking | CS0 | CS1 | CS2 | CS3 | CS4 | CS5 | CS6 | CS7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DSCP | 0 | 8 | 16 | 24 | 32 | 40 | 48 | 56 |
 
-**PCP and DSCP can coexist.** Marking identifies traffic. Scheduling determines when it leaves.
-
-## Choose a DSCP marking
-
-| Group | Meaning | Purpose |
-| --- | --- | --- |
-| **DF** | Default Forwarding | Best effort, DSCP **0** |
-| **EF** | Expedited Forwarding | Low loss, delay and jitter for traffic such as voice, DSCP **46** |
-| **AF** | Assured Forwarding | Separate traffic class from drop precedence |
-| **CS** | Class Selector | Preserve compatibility with IP Precedence |
-
-## Assured Forwarding
-
-Read **AFxy** as two separate decisions.
-
-**x = traffic class** (1–4).
-
-**y = drop precedence** (1–3). Within one class, higher y means greater risk of being dropped during congestion.
-
-### Compare the digits
-
-| Compare | Same | Different |
-| --- | --- | --- |
-| AF31 vs AF33 | Class 3 | AF33 is more likely to be dropped |
-| AF33 vs AF43 | Drop precedence 3 | Class 3 vs class 4 |
-
-**AF33 vs AF43:** the second digit is equal, but the queues can have different policies. You need the scheduling policy to know which goes first.
-
-## Class Selector
-
-**CS (Class Selector)** provides backward compatibility with IP Precedence.
-
-CS0–CS7 preserve the original IP Precedence values. CS0 is equivalent to default forwarding.
-
-## Common DSCP Recommendations
-
-Common recommended QoS markings include:
+Common RFC 4594 associations taught in the course:
 
 | Traffic | Marking |
 | --- | --- |
-| Voice | **EF** |
-| Interactive video | **AF4x** |
-| Streaming video | **AF3x** |
-| High-priority data | **AF2x** |
-| Best effort | **DF** |
+| Voice media | EF |
+| Interactive video | AF4x |
+| Streaming video | AF3x |
+| High-priority data | AF2x |
+| Best effort | DF |
 
-> **Memory aid:** **Voice gets EF. Video gets 4 or 3** — interactive AF4x, streaming AF3x. High-priority data gets AF2x. Best effort gets DF.
+## 3. Trust boundary
 
-## Trust Boundaries
+The point where the network begins accepting incoming QoS markings.
 
-A **trust boundary** defines where the network begins trusting received QoS markings.
+- Trusted device: existing markings may be preserved.
+- Untrusted device: classify/remark according to network policy.
 
-- trusted markings are forwarded without being changed
-- untrusted markings are rewritten according to policy
+Typically trust the IP phone's voice markings, but not arbitrary markings from its attached PC. The network can still assign priority to legitimate video calls from PCs.
 
-When an IP phone is connected to a switchport, the trust boundary can be moved to the phone.
+## 4. Queuing and scheduling
 
-The phone's voice markings can be trusted while improperly marked traffic from the attached PC can be rewritten.
+| Mechanism | Operation |
+| --- | --- |
+| Round-robin | Service queues cyclically |
+| Weighted round-robin | Allocate more service to higher-weight queues |
+| CBWFQ (Class-Based Weighted Fair Queuing) | Class-based queues with guaranteed minimum bandwidth |
+| LLQ (Low Latency Queuing) | CBWFQ plus one or more strict-priority queues |
 
-## Queuing and Scheduling
+LLQ reduces delay/jitter for voice. Limit priority traffic so lower queues are not starved.
 
-**Classification** decides which output queue receives a packet.
+## 5. Shaping vs policing
 
-**Scheduling** decides which queue transmits next.
+Both enforce a configured traffic rate.
 
-```text
-                  ┌─ Voice queue ───┐
-Classification ───┼─ Video queue ───┼─ Scheduler → Output link
-                  └─ Data queue ────┘
+| | Shaping | Policing |
+| --- | --- | --- |
+| Excess traffic | Buffered and sent later | Dropped or remarked |
+| Delay | Increases | No waiting buffer |
+| Typical application | Outbound | Inbound or outbound |
+
+Example: when an ISP polices a 300 Mbps service, shape the customer router's outbound traffic to 300 Mbps to reduce drops.
+
+## 6. Lab configuration (MQC)
+
+Cisco QoS configuration is not the main CCNA exam objective, but the lab uses the Modular QoS CLI (MQC): class-map → policy-map → service-policy.
+
+```
+R1(config)# class-map match-any HTTPS
+R1(config-cmap)# match protocol https
+R1(config-cmap)# exit
+R1(config)# class-map match-any HTTP
+R1(config-cmap)# match protocol http
+R1(config-cmap)# exit
+R1(config)# class-map match-any ICMP
+R1(config-cmap)# match protocol icmp
+R1(config-cmap)# exit
+R1(config)# policy-map OUTBOUND
+R1(config-pmap)# class HTTPS
+R1(config-pmap-c)# set dscp af31
+R1(config-pmap-c)# priority percent 10
+R1(config-pmap-c)# exit
+R1(config-pmap)# class HTTP
+R1(config-pmap-c)# set dscp af32
+R1(config-pmap-c)# bandwidth percent 10
+R1(config-pmap-c)# exit
+R1(config-pmap)# class ICMP
+R1(config-pmap-c)# set dscp cs2
+R1(config-pmap-c)# bandwidth percent 5
+R1(config-pmap-c)# exit
+R1(config-pmap)# exit
+R1(config)# interface g0/0/0
+R1(config-if)# service-policy output OUTBOUND
 ```
 
-**Weighted round-robin** services queues cyclically but gives more transmission opportunities to higher-priority queues.
+This reproduces the lab policy (not a general recommendation to prioritize HTTPS). Application matching depends on platform/NBAR support; ACL-based matching is another option.
 
-**CBWFQ (Class-Based Weighted Fair Queuing)** uses weighted round-robin while guaranteeing each queue a configured minimum percentage of interface bandwidth during congestion.
-
-## Low Latency Queuing
-
-**LLQ (Low Latency Queuing)** gives selected traffic a strict-priority queue. A waiting voice packet can go next, but it can’t interrupt a frame already being transmitted. Limit the priority traffic during congestion so other queues still get service.
-
-## Shaping vs Policing
-
-Both **shaping** and **policing** control traffic rate.
-
-| Method | Traffic above configured rate |
-| --- | --- |
-| **Shaping** | Buffers excess traffic in a queue and sends it later |
-| **Policing** | Drops excess traffic, or can remark it depending on policy |
-
-**Example:** a 10 Mbps burst hits a 5 Mbps limit. Once the burst allowance is exhausted, a shaper queues excess traffic if space remains. A policer drops or remarks it immediately. Shaping trades extra delay for fewer drops.
+`show policy-map interface g0/0/0` checks matches, actions and queuing statistics. In Packet Tracer, inspect the IPv4 DSCP field on outgoing ICMP/HTTP/HTTPS packets.

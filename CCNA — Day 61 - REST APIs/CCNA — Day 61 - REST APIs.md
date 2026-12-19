@@ -1,168 +1,111 @@
-# CCNA — Day 61: REST APIs
+# REST APIs
 
-## REST APIs
+An **API (Application Programming Interface)** defines how software can interact with another system.
 
-**REST** stands for **Representational State Transfer**.
+**REST (Representational State Transfer)** is an architectural style commonly implemented using HTTP/HTTPS. A client requests a resource; the server returns a response.
 
-A **REST API** allows applications to communicate with a server, most commonly using HTTP or HTTPS. The client sends requests to resources identified by URIs, and the server returns responses, often with data serialized as JSON or XML.
+## 1. CRUD and HTTP methods
 
-REST describes a set of architectural rules rather than one specific API. The six REST constraints are:
+CRUD describes four common operations on resources.
 
-- **Uniform interface**
-- **Client-server**
-- **Stateless**
-- **Cacheable or non-cacheable**
-- **Layered system**
-- **Code-on-demand** — optional
-
-The client-server model allows the client and server to evolve independently as long as their interface remains compatible. REST also supports caching to improve client performance and reduce server load; resources that can be cached must be identified as cacheable.
-
-REST APIs are **stateless**. Each request must contain the information necessary for the server to process it; the server does not rely on stored session state from a previous request.
-
-```text
-REST Client                     REST Server
-     |                              |
-     |------ HTTP request --------->|
-     |<----- HTTP response ---------|
-```
-
----
-
-## CRUD and HTTP Methods
-
-**CRUD** describes four basic operations performed on resources:
-
-| CRUD operation | HTTP method | Purpose |
+| CRUD | HTTP method | Action |
 | --- | --- | --- |
-| **Create** | `POST` | Create a new resource |
-| **Read** | `GET` | Retrieve a resource |
-| **Update** | `PUT` / `PATCH` | Modify a resource |
-| **Delete** | `DELETE` | Remove a resource |
+| Create | POST | Create a resource or trigger an operation |
+| Read | GET | Retrieve a resource |
+| Update | PUT | Replace/set a resource representation |
+| Update | PATCH | Partially modify a resource |
+| Delete | DELETE | Remove a resource |
 
-### Update one interface
+The API documentation defines the actual supported methods and behavior.
 
-Suppose a lab API exposes Day 60’s second interface at `/interfaces/2`.
+## 2. HTTP request and response
 
-| Request | Intended result |
+Example request:
+
+```http
+GET /dna/intent/api/v1/network-device HTTP/1.1
+Host: controller.example.com
+Accept: application/json
+X-Auth-Token: <token>
+```
+
+A URI identifies the resource:
+
+```
+https://controller.example.com/api/devices?hostname=SW1
+```
+
+| Part | Example |
 | --- | --- |
-| `GET /interfaces/2` | Read the current interface settings. |
-| `PATCH /interfaces/2` with `{"enabled":true}` | Change one field if this API accepts partial JSON updates. |
-| `PUT /interfaces/2` with `{"name":"Gi0/2","enabled":true}` | Replace the resource with its complete representation. |
+| Scheme | https |
+| Authority | controller.example.com |
+| Path | /api/devices |
+| Query | hostname=SW1 |
 
-Check the API’s contract before using PUT. Omitting a field can reset it.
+Headers carry metadata such as authentication and content type. The body carries data when required, often JSON.
 
----
-
-## URI Structure
-
-**URI** stands for **Uniform Resource Identifier**.
-
-Example:
-
-```text
-https://sandboxdnac.cisco.com/dna/intent/api/v1/network-device
-```
-
-This can be divided into:
-
-```text
-Scheme:    https
-Authority: sandboxdnac.cisco.com
-Path:      /dna/intent/api/v1/network-device
-```
-
-The URI identifies the resource or API endpoint the client wants to access.
-
----
-
-## HTTP Response Codes
-
-HTTP status codes are grouped into classes:
-
-| Class | Meaning |
-| ---: | --- |
-| **1xx** | Informational |
-| **2xx** | Successful |
-| **3xx** | Redirection |
-| **4xx** | Client error |
-| **5xx** | Server error |
-
-Common examples:
+The server returns a status code, headers and possibly a response body.
 
 | Code | Meaning |
-| ---: | --- |
-| **200** | OK |
-| **201** | Created |
-| **204** | No Content. The request succeeded with no response body. |
-| **401** | Unauthorized. Check credentials or token expiry. |
-| **403** | Forbidden. Check permissions for this action. |
-| **404** | Not Found |
-| **500** | Internal Server Error |
-
-> **Memory aid:** **200 OK, 201 created, 204 empty success.** For errors, check **401** credentials, **403** permission, **404** resource, **500** server.
-
----
-
-## Basic Authentication
-
-**Basic authentication** uses a username and password.
-
-The credentials are placed in the HTTP **Authorization** header and encoded using **Base64**.
-
-```text
-Authorization: Basic <Base64 credentials>
-```
-
-<br>
-Base64 is **encoding, not encryption**. It is easily reversible, so Basic authentication should be protected by HTTPS.
-
----
-
-## Bearer Authentication
-
-**Bearer authentication** uses a token instead of repeatedly sending a username and password.
-
-```text
-Authorization: Bearer <token>
-```
-
-<br>
-Bearer tokens may expire or be revoked; their lifetime depends on the API.
-
----
-
-## API Key Authentication
-
-With **API key authentication**, the API provider issues a static key that identifies or authorizes the client.
-
-The key can be sent in different locations depending on the API. Use the header or other location specified by the API documentation.
-
-API keys may be long-lived, rotated, revoked or time-limited.
-
----
-
-## OAuth 2.0
-
-**OAuth 2.0** provides **access delegation**. It allows an application to access a resource on behalf of a user without requiring the user to give the application their actual credentials.
-
-Four main entities are involved:
-
-| Entity | Role |
 | --- | --- |
-| **Resource owner** | Owns the protected data/resource |
-| **Client application** | Requests access to the resource |
-| **Authorization server** | Authenticates/authorizes and issues tokens |
-| **Resource server** | Hosts the protected resource |
+| 1xx | Informational |
+| 200 | OK |
+| 201 | Created |
+| 204 | No Content |
+| 3xx | Redirection |
+| 400 | Bad Request |
+| 401 | Authentication required/failed |
+| 403 | Forbidden (access denied) |
+| 404 | Not Found |
+| 429 | Too Many Requests |
+| 5xx | Server error (e.g. 500, 503) |
 
-```text
-Resource Owner
-      |
-Client Application ---- Authorization Server
-      |
-      | access token
-      v
-Resource Server
+A successful status code does not necessarily mean the returned data contains what was expected.
+
+## 3. REST characteristics
+
+| Constraint | Meaning |
+| --- | --- |
+| Client-server | Separate client and server responsibilities |
+| Stateless | Each request contains the context needed to process it |
+| Cacheable | Responses indicate whether they may be cached |
+| Uniform interface | Consistent resource interaction |
+| Layered system | Intermediaries can exist between client and server |
+
+Code on demand is an optional REST constraint.
+
+## 4. Authentication
+
+| Method | How it works |
+| --- | --- |
+| Basic | Username/password encoded in Base64 in Authorization header; not encryption |
+| Bearer token | Client presents an issued token, typically in Authorization header |
+| API key | Client sends a key in the location defined by the API |
+| OAuth 2.0 | Delegated authorization using access tokens and scopes |
+
+OAuth roles: resource owner, client application, authorization server and resource server. Access tokens may expire; refresh tokens can sometimes obtain new access tokens.
+
+Use HTTPS to protect credentials and tokens in transit. Expiration and header formats depend on the API.
+
+## 5. Catalyst Center API example
+
+The Cisco DNA Center (now Catalyst Center) demo obtains a token and then uses it in an API call.
+
+| Step | Method and path |
+| --- | --- |
+| Authenticate | POST /dna/system/api/v1/auth/token |
+| List devices | GET /dna/intent/api/v1/network-device |
+
+Send Basic authentication in the first request. The server returns a token in the response. Send that token in the `X-Auth-Token` header of the second request.
+
+Example using placeholders:
+
+```bash
+curl -u "$USER:$PASSWORD" -X POST \
+  https://controller.example.com/dna/system/api/v1/auth/token
+
+curl -H "X-Auth-Token: $TOKEN" \
+  https://controller.example.com/dna/intent/api/v1/network-device
 ```
 
-<br>
-A **refresh token** can be used to obtain a new access token without requiring the user to authenticate again.
+This is the same request/response workflow as using Postman. Do not hard-code real passwords or tokens into scripts.

@@ -1,136 +1,108 @@
-# CCNA — Day 43: FTP and TFTP
+# FTP and TFTP
 
-## FTP and TFTP
-
-**FTP** stands for **File Transfer Protocol**.
-
-**TFTP** stands for **Trivial File Transfer Protocol**.
-
-Both are client-server protocols used to transfer files over a network.
-
-A client can copy files **from** a server or **to** a server.
-
-A common network-administration use is transferring an IOS image to a router or switch before an operating-system upgrade.
-
-## TFTP
-
-TFTP is a lightweight protocol for copying files in controlled environments.
-
-It doesn’t support directory browsing, username/password authentication or encryption.
-
-The server listens on **UDP port 69** for the initial request.
-
-**UDP doesn’t guarantee delivery, so TFTP handles acknowledgements and retransmissions itself.**
-
-```text
-Client                         TFTP Server
-  |                                |
-  |------ Read Request ----------->|
-  |<--------- Data ----------------|
-  |----------- ACK --------------->|
-  |<--------- Data ----------------|
-  |----------- ACK --------------->|
-```
-
-Every TFTP data message must be acknowledged.
-
-If the expected message is not received before a timer expires, the previous message is retransmitted.
-
-This alternating send-and-wait behavior is called **lock-step communication**.
-
-## FTP
-
-FTP provides more functionality than TFTP and uses **TCP** for reliable transport.
-
-FTP uses two kinds of connection:
-
-| Connection | TCP port | Purpose |
-| --- | ---: | --- |
-| **Control** | **21** | FTP commands and replies |
-| **Data** | **20** in active mode | File/data transfer |
-
-FTP uses username/password authentication, but standard FTP does **not** encrypt the transferred information.
-
-**FTPS** adds security features, but is separate from standard FTP.
-
-## Active and Passive FTP
-
-The client opens the control connection to **TCP 21** in both modes. Follow the first packet of the separate data connection to tell them apart.
-
-| Mode | Who supplies the listening port? | Who opens the data connection? |
-| --- | --- | --- |
-| Active | Client | Server, traditionally from TCP 20, to the client’s port |
-| Passive | Server | Client to the server’s advertised port |
-
-> **Memory aid:** The client always opens FTP control on **21**. For data, the **active server calls out** and the **passive server waits**.
-
-**Login works but the directory listing stalls:** login uses the control connection. Listings and files use the data connection. If the client’s firewall blocks incoming connections, passive mode lets the client initiate both.
-
-## FTP vs TFTP
+FTP and TFTP transfer files between devices, commonly configuration backups and IOS images.
 
 | Feature | FTP | TFTP |
 | --- | --- | --- |
+| Full name | File Transfer Protocol | Trivial File Transfer Protocol |
 | Transport | TCP | UDP |
-| Server port | TCP 21 control; TCP 20 active-mode data | UDP 69 initial request |
+| Server port | 21 control, 20 active-mode data | 69 initial request |
 | Authentication | Username/password | None |
-| Encryption | No | No |
-| Functionality | File transfer plus additional file-management functions | Copy a file to/from a server only |
-| Complexity | More complex | Lightweight and simple |
+| Encryption | None | None |
+| Functionality | File transfer, directory listing, etc. | Simple file read/write |
 
-## IOS File Systems
+FTPS adds TLS protection to FTP; SFTP is a different file-transfer protocol based on SSH. Prefer secure protocols where supported.
 
-Use `show flash` to see stored files and `show version` to check the running IOS version.
+## 1. TFTP operation
 
-## Copy a file to flash
+TFTP uses UDP but provides its own simple reliability.
 
-Read `copy SOURCE DESTINATION` from left to right.
+- Client sends a read or write request to UDP 69.
+- Client and server choose Transfer IDs (TIDs), i.e. UDP ports for the transfer.
+- DATA and ACK messages alternate in lock-step. Lost blocks can be retransmitted.
+- The final data block is smaller than the negotiated block size (512 bytes by default), including a zero-length last block if needed.
 
-### TFTP
+UDP 69 is the initial request port, not the destination port for every subsequent block.
 
-```text
+## 2. FTP connections
+
+FTP uses two separate TCP connections.
+
+| Connection | Purpose |
+| --- | --- |
+| Control | Commands and responses (TCP 21) |
+| Data | Actual file transfer |
+
+| Mode | Who initiates data connection? | Port behavior |
+| --- | --- | --- |
+| Active | Server | Server TCP 20 → client negotiated port |
+| Passive | Client | Client ephemeral port → server negotiated port |
+
+The client initiates the control connection in both modes. Passive mode is generally easier when the client is behind a firewall/NAT because both connections originate from the client.
+
+## 3. IOS file systems
+
+```
+R1# show file systems
+R1# show flash
+R1# dir flash:
+```
+
+| File system type | Purpose |
+| --- | --- |
+| Disk | Flash/storage |
+| NVRAM | Startup configuration |
+| Opaque | Logical/internal functions |
+| Network | External systems (FTP/TFTP) |
+
+IOS images are stored in flash; startup configuration is stored in NVRAM on traditional IOS devices.
+
+## 4. Copy files and back up configuration
+
+Download an image (IOS prompts for the remote host and filenames):
+
+```
 R1# copy tftp: flash:
 ```
 
-IOS prompts for the server address, source filename and destination filename.
+Set FTP credentials, then download using FTP:
 
-### FTP
-
-Configure the server credentials first, then run the copy command:
-
-```text
-R1(config)# ip ftp username USERNAME
-R1(config)# ip ftp password PASSWORD
-R1(config)# exit
+```
+R1(config)# ip ftp username labuser
+R1(config)# ip ftp password LABPASS
+R1(config)# end
 R1# copy ftp: flash:
 ```
 
-After copying, `show flash` should list the new image. `show version` still reports the current image until the router boots the new one.
+| Task | Command |
+| --- | --- |
+| Backup running configuration | `copy running-config tftp:` |
+| Backup startup configuration | `copy startup-config ftp:` |
+| Restore to RAM (merge) | `copy tftp: running-config` |
+| Save running to startup | `copy running-config startup-config` |
 
-## Upgrading Cisco IOS
+`copy source destination`: order matters. Check reachability, available storage, server permissions and file names.
 
-After the new IOS image is copied to flash, specify which image should be used at the next boot:
+## 5. Upgrade classic Cisco IOS
 
-```text
-R1(config)# boot system flash:FILENAME
+1. Check version and available flash space.
+2. Transfer a compatible image.
+3. Verify the file/integrity against the expected image.
+4. Configure boot image, save and reload.
+5. Confirm the new version before removing the old image.
+
 ```
-
-Save the configuration before reloading so the boot setting is retained:
-
-```text
-R1# write memory
+R1# show version
+R1# show flash
+R1# copy tftp: flash:
+R1# configure terminal
+R1(config)# boot system flash:NEW-IMAGE.bin
+R1(config)# end
+R1# copy running-config startup-config
 R1# reload
-```
-
-After the reload, verify the running IOS version:
-
-```text
 R1# show version
 ```
 
-An old IOS image can be removed when it is no longer required:
+The filename is a placeholder for the correct platform image. Check existing boot statements; multiple entries are tried in order. Remove obsolete boot statements only as needed.
 
-```text
-R1# delete flash:FILENAME
-```
-
-In the router example, without a `boot system` command the router uses the first IOS image it finds in flash.
+`delete flash:OLD-IMAGE.bin` removes the old file; retain a known-good rollback image when space permits. Modern IOS XE install mode uses a different upgrade workflow; the course covers classic IOS boot-image selection.

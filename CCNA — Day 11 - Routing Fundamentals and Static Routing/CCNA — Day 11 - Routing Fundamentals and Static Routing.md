@@ -1,128 +1,126 @@
-# CCNA — Day 11: Routing Fundamentals and Static Routing
+# Routing Fundamentals and Static Routing
 
-**Routing** means choosing where to send an IP packet based on its **destination IP address**.
+A **route** tells a router how to reach a destination network. The router looks up the packet's destination IP in its routing table and forwards it toward the destination.
 
-A router looks for the best matching route in its routing table.
+## 1. How routers learn routes
 
-The **next hop** is the next router on the path.
-
-## Read the routing table
-
-```text
-R1# show ip route
-```
-
-**Static routes** are configured manually.
-
-**Dynamic routes** are learned through routing protocols such as OSPF.
-
-| Code | Route source |
+| Route type | How it is learned |
 | --- | --- |
-| **L** | Local |
-| **C** | Connected |
-| **S** | Static |
-| **R** | RIP |
-| **D** | EIGRP |
-| **O** | OSPF |
-| `*` | Candidate default route |
+| Connected | A network attached to an operational, addressed interface |
+| Local | The router's own interface IP address |
+| Static | Manually configured by an administrator |
+| Dynamic | Learned through a routing protocol, such as OSPF |
 
-> **Memory aid:** **C** covers the connected subnet. **L** picks out the router’s own /32. **D** comes from EIGRP’s **DUAL** algorithm.
+**No matching route:** the router drops the packet and may send ICMP Destination Unreachable.
 
-## Connected vs local routes
+## 2. Read the routing table
 
-When G0/2 is up/up with `192.168.1.1/24`, IOS adds two routes:
-
-```text
-C 192.168.1.0/24 is directly connected, GigabitEthernet0/2
-L 192.168.1.1/32 is directly connected, GigabitEthernet0/2
+```
+R1# show ip route
+C    192.168.1.0/24 is directly connected, GigabitEthernet0/0
+L    192.168.1.254/32 is directly connected, GigabitEthernet0/0
+S    192.168.3.0/24 [1/0] via 192.168.12.2
 ```
 
-**Connected (C)** covers the network using the interface’s configured prefix.
+- **C (connected):** the entire subnet attached to the interface.
+- **L (local):** a /32 route to the router's own address. Packets matching it are processed by the router instead of forwarded.
+- **S (static):** a manually configured route.
+- **[1/0]:** administrative distance / metric. An ordinary static route has AD 1 and metric 0.
+- **via:** next-hop IP address.
 
-**Local (L)** matches the router’s own address exactly because all 32 bits are fixed.
+Connected and local routes appear automatically when the interface has an IP address and is up/up.
 
-## Longest prefix match
+### Longest prefix match
 
-If several routes match, use the one with the **longest matching prefix**.
+A packet can match several routes. The router selects the **most specific matching route** (the longest prefix), not simply the first route listed.
 
-| Destination | Matching routes above | Decision |
-| --- | --- | --- |
-| `192.168.1.89` | Connected /24 | Forward through G0/2 |
-| `192.168.1.1` | Connected /24 and local /32 | The /32 wins: receive locally |
-| `192.168.2.1` | Neither | Another route, such as a default, is needed |
+| Destination network | Prefix |
+| --- | --- |
+| 10.0.0.0/8 | 8 |
+| 10.1.0.0/16 | 16 |
+| 10.1.2.0/24 | 24 |
 
-If no route matches at all, the router drops the packet.
+A packet for 10.1.2.50 matches all three, but uses 10.1.2.0/24. A packet for 10.1.3.50 uses 10.1.0.0/16.
 
-## Default gateway on an end host
+- **Administrative distance (AD):** compares route sources for the same prefix.
+- **Metric:** compares paths within a routing protocol.
 
-For a local destination, a host can send directly to the other host.
+Neither overrides longest prefix match.
 
-For a remote destination, the host normally sends the frame to its **default gateway**, the router interface on its LAN.
+## 3. Configure router interfaces
 
-```text
-PC1 ── R1 ── Remote networks
-       ↑
-  PC1’s gateway
+```
+R1(config)# interface g0/0
+R1(config-if)# ip address 192.168.1.254 255.255.255.0
+R1(config-if)# no shutdown
+R1(config-if)# exit
+R1(config)# interface g0/1
+R1(config-if)# ip address 192.168.12.1 255.255.255.0
+R1(config-if)# no shutdown
 ```
 
-## Configure static routes
+Check with `show ip interface brief` and `show ip route`. A PC on 192.168.1.0/24 uses 192.168.1.254 as its default gateway.
 
-Start with `ip route`, the destination network and its subnet mask.
+## 4. Configure static routes
 
-The remaining arguments tell the router how to reach that network.
-
-### Next hop only
-
-```text
-R1(config)# ip route 192.168.4.0 255.255.255.0 192.168.13.3
+```
+R1(config)# ip route 192.168.3.0 255.255.255.0 192.168.12.2
 ```
 
-If the next hop is reachable, check `show ip route` for an entry like this.
+Syntax: `ip route destination-network subnet-mask next-hop`.
 
-```text
-S    192.168.4.0/24 [1/0] via 192.168.13.3
+The destination is the remote **network**, not the intended PC's address (unless deliberately configuring a /32 host route). The next hop is the neighboring router's address toward that network.
+
+| Static route form | Example |
+| --- | --- |
+| Next-hop (recursive) | `ip route 192.168.3.0 255.255.255.0 192.168.12.2` |
+| Exit interface (directly attached) | `ip route 192.168.3.0 255.255.255.0 g0/1` |
+| Fully specified | `ip route 192.168.3.0 255.255.255.0 g0/1 192.168.12.2` |
+
+- **Recursive:** looks up the next-hop IP in the routing table.
+- **Exit interface only:** displayed as directly connected with code S. On Ethernet, it can cause ARP requests for remote IPs. Prefer a next-hop IP or fully specified route.
+
+Each router needs a route to the destination network, not to every intermediate network.
+
+Remove an existing route using the same command preceded by `no`.
+
+### Configure the return path
+
+Consider two routers connected over 192.168.12.0/24:
+
+- R1 has LAN 192.168.1.0/24 and transit IP 192.168.12.1.
+- R2 has LAN 192.168.3.0/24 and transit IP 192.168.12.2.
+
+```
+R1(config)# ip route 192.168.3.0 255.255.255.0 192.168.12.2
+R2(config)# ip route 192.168.1.0 255.255.255.0 192.168.12.1
 ```
 
-`S` means static. `[1/0]` gives the **administrative distance / metric**. The address after `via` is the next router. The packet still carries the final host’s destination IP.
+Each router already knows its connected networks. Every router on the path must know how to reach the remote destination and the reply destination. **Ping needs a return route, too.**
 
-### Exit interface only
+<!-- Diagram suggestion: small two-router topology with local networks, transit subnet and next-hop IPs. -->
 
-```text
-R2(config)# ip route 192.168.1.0 255.255.255.0 g0/0
+## 5. Default routes
+
+A **default route** is the least-specific route (/0). It is used when no more specific route matches.
+
+```
+R1(config)# ip route 0.0.0.0 0.0.0.0 192.168.12.2
 ```
 
-IOS may display “directly connected” beside this **S** route. On Ethernet, specifying only the exit interface can make R2 ARP for each remote destination. Include the next hop to tell R2 which neighbour to use.
+- Matches every IPv4 destination; marked `S*` for a static default route.
+- **Gateway of last resort:** the default route's next hop. If no default route exists, IOS displays “Gateway of last resort is not set.”
+- Common use: a single upstream Internet connection. The upstream router still needs return routes unless NAT or another mechanism changes the addressing.
 
-### Exit interface and next hop
+## 6. Verify connectivity
 
-```text
-R2(config)# ip route 192.168.4.0 255.255.255.0 g0/1 192.168.24.4
-```
+| Command | What to check |
+| --- | --- |
+| `show ip interface brief` | Correct addresses and up/up interfaces |
+| `show ip route` | Connected networks, static routes and default route |
+| `show ip route 192.168.3.10` | Route selected for a destination address |
+| `ping 192.168.12.2` | Direct neighbor is reachable |
+| `ping 192.168.3.10` | End-to-end reachability |
+| `traceroute 192.168.3.10` | Routed path toward the destination |
 
-Forward through G0/1 to `192.168.24.4`.
-
-### Host route
-
-A `/32` static route matches one exact destination address.
-
-```text
-R1(config)# ip route 192.168.4.10 255.255.255.255 192.168.13.3
-```
-
-## Check the return path
-
-A ping from `192.168.1.10` reaches `192.168.4.10`, but the reply never comes back. Trace the reply separately. Each router on the return path needs a route matching **192.168.1.10**. A default route can cover it.
-
-## Default route
-
-**0.0.0.0/0** matches every IPv4 destination but is the least specific route.
-
-Use it when no longer prefix matches, often to send traffic towards the Internet.
-
-```text
-R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2
-```
-
-Check `show ip route` for `S*`, a static candidate default route.
-
-Without a selected default, IOS can show `Gateway of last resort is not set`.
+If ping fails, check host IP/mask/gateway first, then link state, next-hop reachability, routes in both directions and any traffic filtering.

@@ -1,141 +1,120 @@
-# CCNA — Day 33: IPv6 (Part 3)
+# IPv6 (Part 3)
 
-## IPv6 Header
+## 1. IPv6 header
 
-The IPv6 base header is a fixed **40 bytes** long.
+The IPv6 base header is a fixed **40 bytes**; IPv4's is 20–60 bytes.
 
-| Field | Purpose |
+| Field | Size | Purpose |
+| --- | ---: | --- |
+| Version | 4 bits | 6 |
+| Traffic Class | 8 bits | QoS (DSCP/ECN) |
+| Flow Label | 20 bits | Identifies a traffic flow |
+| Payload Length | 16 bits | Length after the base IPv6 header |
+| Next Header | 8 bits | Following extension header or upper-layer protocol |
+| Hop Limit | 8 bits | Decremented by routers, like IPv4 TTL |
+| Source Address | 128 bits | Sender |
+| Destination Address | 128 bits | Receiver |
+
+IPv6 has no base-header checksum or router fragmentation; extension headers carry optional information. Source hosts handle fragmentation if needed.
+
+## 2. Solicited-node multicast
+
+Each unicast/anycast IPv6 address has a corresponding solicited-node multicast group.
+
+**FF02::1:FF00:0/104 + final 24 bits (six hexadecimal digits) of the address.**
+
+Example:
+
+```
+Unicast:   2001:db8::1234:5678
+Last hex:              345678
+Multicast: ff02::1:ff34:5678
+```
+
+This targets a narrower group than broadcasting an ARP request to every host.
+
+## 3. Neighbor Discovery Protocol (NDP)
+
+NDP uses ICMPv6 and replaces ARP address resolution, among other functions.
+
+| Message | ICMPv6 type | Purpose |
+| --- | ---: | --- |
+| Router Solicitation (RS) | 133 | Host asks for routers |
+| Router Advertisement (RA) | 134 | Router advertises prefixes/gateway information |
+| Neighbor Solicitation (NS) | 135 | Resolve neighbor MAC / check reachability |
+| Neighbor Advertisement (NA) | 136 | Neighbor replies with address information |
+
+For MAC resolution:
+
+1. Sender transmits NS to target's solicited-node multicast address.
+2. Target normally replies with a unicast NA.
+3. Sender caches IPv6-to-MAC mapping.
+
+`show ipv6 neighbors` (or IOS abbreviated `show ipv6 neighbor`) displays the neighbor table, equivalent to IPv4's ARP table.
+
+### SLAAC
+
+**Stateless Address Autoconfiguration (SLAAC)** lets a host form its own address without a DHCPv6 address allocation.
+
+- RS goes to FF02::2 (all routers).
+- RA is sent periodically to FF02::1 (all nodes); a solicited RA can also be unicast.
+- Host learns the prefix and generates its interface ID (EUI-64 or randomized).
+- RA provides the default router, normally identified by its link-local address.
+
+On a supported IOS host interface: `ipv6 address autoconfig`. Enable `ipv6 unicast-routing` on routers to advertise routing information.
+
+### Duplicate Address Detection (DAD)
+
+Before using a tentative address, the host sends NS to its own prospective solicited-node multicast group with unspecified source (::). If another device indicates the address is in use, the host cannot use it.
+
+## 4. IPv6 static routing
+
+IPv6 routing must be enabled:
+
+```
+R1(config)# ipv6 unicast-routing
+```
+
+R1 reaches remote network 2001:DB8:0:3::/64 via neighboring router 2001:DB8:0:12::2 on G0/0.
+
+| Route form | Command |
 | --- | --- |
-| **Version** | Identifies IPv6 |
-| **Traffic Class** | QoS marking |
-| **Flow Label** | Identifies a specific traffic flow |
-| **Payload Length** | Length of everything following the base header, including any extension headers |
-| **Next Header** | Identifies the next header or encapsulated Layer 4 protocol |
-| **Hop Limit** | Prevents packets circulating indefinitely; equivalent to IPv4 TTL |
-| **Source Address** | 128-bit source IPv6 address |
-| **Destination Address** | 128-bit destination IPv6 address |
+| Recursive (next hop) | `ipv6 route 2001:db8:0:3::/64 2001:db8:0:12::2` |
+| Directly attached (exit interface) | `ipv6 route 2001:db8:0:3::/64 g0/0` |
+| Fully specified | `ipv6 route 2001:db8:0:3::/64 g0/0 2001:db8:0:12::2` |
 
-Compared with IPv4, the base IPv6 header is simplified and has a fixed size.
+Exit-interface-only routes are suitable for point-to-point links. Avoid them for remote IPv6 destinations across Ethernet; specify the next hop.
 
-## Solicited-Node Multicast Addresses
+### Link-local next hops
 
-Each IPv6 unicast address has a corresponding **solicited-node multicast address**.
+Link-local addresses are not installed as ordinary connected routes and may repeat on separate links. Therefore the next-hop interface must also be specified:
 
-Keep the **last six hexadecimal digits** of the unicast address.
-
-Append them to `FF02::1:FF`, keeping four digits per quartet.
-
-```text
-Unicast:          2001:DB8::1234:5678
-Last six digits:  34:5678
-Solicited-node:   FF02::1:FF34:5678
+```
+R1(config)# ipv6 route 2001:db8:0:3::/64 g0/0 fe80::2
 ```
 
-For Day 32’s address ending in `FE78:9ABC`, keep `78:9ABC`. The group is **`FF02::1:FF78:9ABC`**. Several addresses can share that group, so the solicitation also identifies the full target address.
+The same approach works on a serial link with only link-local addresses: e.g. `ipv6 route 2001:db8:0:3::/64 s0/0/0 fe80::2`.
 
-## Neighbor Discovery Protocol
+### Default, host and floating static routes
 
-**NDP (Neighbor Discovery Protocol)** uses ICMPv6 and replaces several IPv4 functions, including ARP.
+```
+R1(config)# ipv6 route ::/0 2001:db8:0:12::2
+R1(config)# ipv6 route 2001:db8:0:3::100/128 2001:db8:0:12::2
+R1(config)# ipv6 route 2001:db8:0:3::/64 g0/1 fe80::3 10
+```
 
-**RS and RA** discover routers and network settings.
+- ::/0 matches all destinations; /128 matches one host.
+- The final 10 sets AD for a backup route (higher than normal static AD 1).
+- Configure return routes on the other routers, just as with IPv4.
 
-**NS and NA** resolve neighbours and check whether an address is already in use.
+## 5. Verify IPv6 connectivity
 
-| Message | Purpose |
+| Command | Check |
 | --- | --- |
-| **RS — Router Solicitation** | Host requests router information |
-| **RA — Router Advertisement** | Router advertises network information |
-| **NS — Neighbor Solicitation** | Finds a neighbor or checks address use |
-| **NA — Neighbor Advertisement** | Responds with neighbor information |
+| `show ipv6 interface brief` | Address and up/up state |
+| `show ipv6 route` | C connected, L local /128, S static |
+| `show ipv6 neighbors` | MAC/IP mapping and interface |
+| `ping 2001:db8:0:3::100` | End-to-end reachability |
+| `traceroute ipv6 2001:db8:0:3::100` | Routed path |
 
-> **Memory aid:** **R** for routers, **N** for neighbours. **S** solicits, **A** advertises.
-
-## IPv6 Neighbor Resolution
-
-R1 knows R2’s IPv6 address from Day 32 but needs its Ethernet address.
-
-1. R1 sends an **NS** to `FF02::1:FF78:9ABC` identifying R2’s full IPv6 address as the target and asking for its MAC.
-2. R2 normally replies directly to R1 with an **NA** containing its MAC.
-3. R1 caches the mapping. Check it with `show ipv6 neighbors`.
-
-For a remote destination, resolve the **next-hop router’s** MAC instead.
-
-## Router discovery and SLAAC
-
-**SLAAC (Stateless Address Autoconfiguration)** lets a host build its own address from a prefix advertised by a router.
-
-| Step | What happens |
-| --- | --- |
-| RS | A host can ask all routers (`FF02::2`) for network settings. |
-| RA | A router advertises a prefix such as `2001:DB8:0:1::/64` for SLAAC. Periodic RAs go to all nodes (`FF02::1`). A solicited reply can be unicast. |
-| Address creation | The host adds its own 64-bit interface ID, generated with EUI-64 or another method. |
-| Default gateway | The host can learn the router’s link-local address from the RA source when the router lifetime is nonzero. |
-
-## Duplicate Address Detection
-
-**DAD (Duplicate Address Detection)** checks whether another device on the local link is already using the IPv6 address a host intends to use.
-
-| Task | Which address is the NS asking about? | What an NA tells us |
-| --- | --- | --- |
-| Neighbour resolution | Another device’s IPv6 address | The neighbour’s Layer 2 address |
-| DAD | The host’s own proposed IPv6 address | Someone else is already using it |
-
-For DAD, the host sends the NS to the solicited-node multicast group for its proposed address.
-
-## IPv6 Static Routes
-
-IPv6 supports the same three basic static-route forms as IPv4.
-
-| Type | Specified in route |
-| --- | --- |
-| **Directly attached** | Exit interface only |
-| **Recursive** | Next-hop address only |
-| **Fully specified** | Exit interface and next-hop address |
-
-### Directly Attached
-
-```text
-R1(config)# ipv6 route DESTINATION/PREFIX-LENGTH EXIT-INTERFACE
-```
-
-A directly attached IPv6 static route using only the exit interface should not be used on an Ethernet interface; the command can be accepted but the route will not function correctly for normal Ethernet next-hop resolution.
-
-### Recursive
-
-```text
-R1(config)# ipv6 route DESTINATION/PREFIX-LENGTH NEXT-HOP
-```
-
-### Fully Specified
-
-```text
-R1(config)# ipv6 route DESTINATION/PREFIX-LENGTH EXIT-INTERFACE NEXT-HOP
-```
-
-## Link-Local Next Hops
-
-IPv6 link-local addresses are not added to the routing table as normal reachable prefixes.
-
-The same link-local address can exist on more than one link.
-
-Specify **both** the exit interface and the next hop so the router knows which link to use.
-
-In this example, reach `2001:DB8:2::/64` through **G0/0** using **FE80::2** as the next hop.
-
-```text
-R1(config)# ipv6 route 2001:DB8:2::/64 g0/0 FE80::2
-```
-
-## Default, Host and Floating Static Routes
-
-```text
-R1(config)# ipv6 route ::/0 g0/0 FE80::2
-R1(config)# ipv6 route 2001:DB8:2::10/128 g0/0 FE80::2
-R1(config)# ipv6 route 2001:DB8:2::/64 g0/1 FE80::3 115
-```
-
-- **Default route:** `::/0` matches any destination not covered by a more specific route.
-- **Host route:** `/128` matches exactly one IPv6 address.
-- **Floating static route:** the final value, `115`, is the administrative distance. Choose a value higher than that of the preferred route to the same prefix.
-
-Verify with `show ipv6 route`.
+When pinging a link-local address, specify the outgoing interface if IOS prompts for it.

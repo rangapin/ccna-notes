@@ -1,102 +1,144 @@
-# CCNA — Day 9: Switch Interfaces
+# Switch Interfaces
 
-## Interface Status
+Switch interfaces must use compatible speed and duplex settings to operate correctly. Incorrect settings can cause poor performance, frame errors or a failed link.
 
-Cisco router and switch interfaces have different default administrative states.
+## 1. Check interface status
 
-| Device | Connected interface | Unconnected interface |
-| --- | --- | --- |
-| **Router** | `administratively down/down` by default | `administratively down/down` by default |
-| **Switch** | normally `up/up` | normally `down/down` |
-
-**Administratively down** means the port is disabled in configuration. **Down** on an enabled port means there’s no physical link.
-
-| Command | What to check |
-| --- | --- |
-| `show ip interface brief` | IP address, physical status and line protocol |
-| `show interfaces status` | Switch port status, speed and duplex |
-
-## Configure speed and duplex
-
-Multispeed Ethernet ports normally use `speed auto` and `duplex auto`.
-
-Set four Fast Ethernet ports to 100 Mbps full duplex. Use manual settings only when the other end is configured to match.
-
-```text
-SW1# configure terminal
-SW1(config)# interface range f0/1 - 4
-SW1(config-if-range)# speed 100
-SW1(config-if-range)# duplex full
-SW1(config-if-range)# end
+```cisco
+SW1# show ip interface brief
 SW1# show interfaces status
 ```
 
-For a single port, use `interface f0/1` instead of `interface range`.
+Layer 2 switchports normally do not have IP addresses. Unlike router interfaces in the course, they are enabled by default.
 
-## Duplex and collision domains
+`show interfaces status` provides switchport-specific information.
 
-| | Half duplex | Full duplex |
+| Column | Meaning |
+| --- | --- |
+| Port | Interface identifier |
+| Name | Configured description |
+| Status | connected, notconnect, disabled, etc. |
+| VLAN | Access VLAN number or trunk |
+| Duplex | half, full or auto-negotiated value |
+| Speed | Operational speed in Mbps or auto |
+| Type | Physical interface/media type |
+
+The prefix `a-` indicates autonegotiation (e.g. `a-full`, `a-100`). A manually configured full-duplex setting is displayed as `full`.
+
+## 2. Half duplex and full duplex
+
+**Half duplex:** A device can transmit or receive at a given moment, but not both simultaneously.
+
+**Full duplex:** A device can transmit and receive simultaneously. Normal full-duplex Ethernet does not experience collisions.
+
+### Hubs and collision domains
+
+A **hub** is a Layer 1 device that repeats an incoming signal through its other ports. All attached devices share the same transmission medium and must operate in half duplex.
+
+A **collision domain** is a segment where simultaneous transmissions can interfere. All devices connected to a hub share one collision domain.
+
+A switch gives each connected port a separate Ethernet link. In conventional CCNA counting, each link is a separate collision domain, even though collisions do not occur during normal full-duplex operation.
+
+<!-- DIAGRAM: Compact side-by-side comparison: hub with three PCs sharing one collision domain; switch with three PCs on three separate links. No decorative images. -->
+
+| Device | Collision domains | Broadcast domains |
 | --- | --- | --- |
-| Transmission | One direction at a time | Both directions at once |
-| Typical connection | Shared Ethernet hub | Switched Ethernet link |
-| Collisions | Possible | Not expected |
+| Hub | One shared | One shared |
+| Layer 2 switch | One per connected link | One per VLAN |
+| Router | Separates connected Ethernet segments | Separates routed networks |
 
-A **Layer 1 hub** puts all attached devices in one collision domain.
+A link connecting two switches is counted once, not once for each end. A broadcast domain describes how far a Layer 2 broadcast can travel; a collision domain describes which devices share a medium.
 
-```text
-PC1 ──┐
-      Hub ── PC3
-PC2 ──┘
+### CSMA/CD
+
+**CSMA/CD (Carrier Sense Multiple Access with Collision Detection)** is used on shared, half-duplex Ethernet.
+
+1. Listen to the medium before transmitting.
+2. Transmit when the medium is idle.
+3. If a collision occurs, send a jamming signal and stop.
+4. Wait a randomized backoff period and attempt transmission again.
+
+Full-duplex Ethernet does not use CSMA/CD.
+
+## 3. Speed and duplex autonegotiation
+
+Interfaces that support multiple speeds normally default to `speed auto` and `duplex auto`. They exchange capabilities and select the best mutually supported settings.
+
+For example, a 1 Gbps switchport connected to a 100 Mbps PC normally negotiates 100 Mbps full duplex.
+
+On traditional 10/100 Ethernet, if the peer is manually configured and does not negotiate, the auto side may detect its speed but cannot determine its duplex. The course's fallback behaviour is:
+
+| Detected speed | Duplex fallback |
+| --- | --- |
+| 10 or 100 Mbps | Half |
+| 1000 Mbps or higher | Full |
+
+The course also describes falling back to the lowest supported speed if speed cannot be detected. Actual behaviour depends on the media and platform; Gigabit copper normally requires autonegotiation for link establishment.
+
+### Duplex mismatch
+
+If SW1 is manually set to 100 Mbps full duplex and SW2 is set to auto, SW2 may detect 100 Mbps but fall back to half duplex.
+
+The link can come up, but collisions/errors occur on the half-duplex side and performance suffers.
+
+Use autonegotiation on both ends when possible. If manual settings are required, configure matching speed and duplex on both ends.
+
+## 4. Configure switch interfaces
+
+Example: configure a 100 Mbps full-duplex link between two switch interfaces that support this speed.
+
+```cisco
+SW1(config)# interface g0/2
+SW1(config-if)# description To SW2
+SW1(config-if)# speed 100
+SW1(config-if)# duplex full
+SW1(config-if)# no shutdown
+SW1(config-if)# exit
+
+SW2(config)# interface g0/1
+SW2(config-if)# description To SW1
+SW2(config-if)# speed 100
+SW2(config-if)# duplex full
+SW2(config-if)# no shutdown
 ```
 
-A switch separates collision domains at each port.
+Choose the appropriate interface names and supported speed for the actual devices. Apply the same principle to a router-to-switch link.
 
-## CSMA/CD
+To restore automatic settings, use `speed auto` and `duplex auto` on both interfaces, where supported.
 
-**CSMA/CD** stands for **Carrier Sense Multiple Access with Collision Detection**.
+### Configure multiple interfaces
 
-It is used on half-duplex Ethernet to detect and recover from collisions.
+`interface range` selects several interfaces so the same command can be applied to all of them.
 
-1. A device listens before transmitting.
-2. If the medium is free, it sends the frame.
-3. If a collision occurs, a **jamming signal** informs the other devices.
-4. Each sender waits a random time so they’re less likely to collide again.
-5. The devices attempt to transmit again.
+For example, a switch has PCs on F0/1–2 and uplinks on G0/1–2. Disable its unused Fast Ethernet ports:
 
-Full-duplex switched Ethernet does not need CSMA/CD because collisions do not occur under normal operation.
+```cisco
+SW1(config)# interface range f0/3 - 24
+SW1(config-if-range)# description Unused
+SW1(config-if-range)# shutdown
+```
 
-## Speed and Duplex Autonegotiation
+Non-contiguous ranges can be separated by commas, e.g. `interface range f0/3 - 6, f0/9 - 24`.
 
-With autonegotiation, neighboring interfaces advertise their capabilities and choose the best speed and duplex setting supported by both sides.
+Check which ports are actually in use before disabling them. A second switch with an unused G0/2 port also needs that port shut down separately. Check unused router interfaces as well; they may already be administratively down.
 
-### When the neighbour doesn’t negotiate
+## 5. Interface counters and errors
 
-| Setting | Fallback in the lesson examples |
-| --- | --- |
-| Speed | Sense the neighbour’s speed; if detection fails, use the lowest supported speed |
-| Duplex at 10 or 100 Mbps | Half duplex |
-| Duplex at 1000 Mbps or higher | Full duplex |
-
-### A link can be up and still be slow
-
-| End | Setting | Actual link |
-| --- | --- | --- |
-| SW1 | Manually fixed | 100 Mbps, full duplex |
-| SW2 | Auto | Detects 100 Mbps, falls back to half duplex |
-
-SW2 expects only one side to transmit at a time. SW1 can transmit while receiving. This **duplex mismatch** can cause collisions and poor performance. Check `show interfaces status` on **both** switches. Use auto on both ends or match both settings manually.
-
-## Interface Error Counters
-
-The `show interfaces` command includes useful error counters.
+```cisco
+SW1# show interfaces g0/1
+```
 
 | Counter | Meaning |
 | --- | --- |
-| **runts** | Frames smaller than the minimum **64-byte** frame size |
-| **giants** | Frames larger than the **1518-byte** maximum for a standard untagged frame |
-| **CRC** | Frames that failed the CRC check in the Ethernet FCS |
-| **frame** | Frames with an incorrect or illegal format |
-| **input errors** | Total of various receive-side errors |
-| **output errors** | Frames the switch attempted to send but failed due to an error |
+| Runts | Frames smaller than 64 bytes |
+| Giants | Frames larger than the permitted frame size (normally 1518 bytes untagged) |
+| CRC | Frames that failed the FCS error check |
+| Frame | Frames with alignment/format errors |
+| Input errors | Aggregate of several receive-error counters |
+| Output errors | Frames that could not be transmitted successfully |
 
-> **Memory aid:** **Runts and giants** describe size. **CRC** checks integrity. Input errors is an umbrella counter, so don’t add it to the individual errors.
+The frame-size limits can differ for tagged or jumbo-frame-capable interfaces.
+
+If a link is slow or unreliable, compare speed and duplex on both ends, inspect error counters and verify the cable. Increasing CRC errors can indicate cabling or physical-layer problems; collisions on a switched link are a reason to check duplex settings.
+
+Recheck `show interfaces status` and `show ip interface brief` after changes.

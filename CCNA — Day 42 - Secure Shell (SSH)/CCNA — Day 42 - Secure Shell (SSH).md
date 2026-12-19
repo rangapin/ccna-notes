@@ -1,149 +1,113 @@
-# CCNA — Day 42: Secure Shell (SSH)
+# Secure Shell (SSH)
 
-## Console Port Security
+SSH provides encrypted remote CLI access. Telnet provides similar functionality but sends data and credentials in clear text.
 
-By default, Cisco IOS does **not** require a password for console access.
+| Protocol | Transport | Encryption |
+| --- | --- | --- |
+| Telnet | TCP 23 | No |
+| SSH | TCP 22 | Yes |
 
-To require a console password:
+## 1. Secure local console access
 
-```text
+By default, the course devices permit console access without a password.
+
+### Line password
+
+```
 R1(config)# line console 0
-R1(config-line)# password PASSWORD
+R1(config-line)# password LABCONSOLE
 R1(config-line)# login
 ```
 
-**`login`** checks the password configured on the line.
+`login` requires the configured line password.
 
-**`login local`** checks a username and password against the device’s local accounts instead.
+### Local username/password (preferred)
 
-## Layer 2 Switch Management IP
+```
+R1(config)# username admin secret LABSECRET
+R1(config)# enable secret LABENABLE
+R1(config)# line console 0
+R1(config-line)# login local
+R1(config-line)# exec-timeout 5 0
+```
 
-A Layer 2 switch does not assign IP addresses directly to its physical switchports for normal management.
+`login local` authenticates against the local username database instead of a line password. `enable secret` protects access to privileged EXEC mode for users without privilege 15.
 
-A management IP can be configured on an **SVI (Switch Virtual Interface)**.
+## 2. Management address on a Layer 2 switch
 
-```text
-SW1(config)# interface vlan 1
-SW1(config-if)# ip address 192.168.1.253 255.255.255.0
+Remote access requires a reachable IP address. Use a management SVI on the switch.
+
+```
+SW1(config)# vlan 10
+SW1(config-vlan)# name Management
+SW1(config-vlan)# exit
+SW1(config)# interface vlan 10
+SW1(config-if)# ip address 192.168.10.2 255.255.255.0
 SW1(config-if)# no shutdown
+SW1(config-if)# exit
+SW1(config)# ip default-gateway 192.168.10.1
 ```
 
-To reach management stations outside the local subnet, configure the switch's default gateway:
+VLAN 10 must exist and have at least one active forwarding port. The gateway is needed to reach management clients in other subnets when IP routing is disabled.
 
-```text
-SW1(config)# ip default-gateway 192.168.1.1
+## 3. Configure SSH
+
+On classic IOS, SSH requires a cryptographic-capable image (K9; NPE means No Payload Encryption).
+
+```
+SW1(config)# hostname SW1
+SW1(config)# ip domain name example.com
+SW1(config)# crypto key generate rsa
 ```
 
-A PC on `192.168.1.0/24` can manage SW1 directly. To reply to `192.168.2.1`, the Layer 2 switch needs a gateway on its management subnet. If local SSH works but remote SSH fails, check that return path.
+The device's Fully Qualified Domain Name (FQDN), SW1.example.com, identifies the RSA key pair. Choose a suitable key size (e.g. 2048 bits where supported).
 
-## Telnet vs SSH
-
-Both provide remote access to the command-line interface (CLI).
-
-| Protocol | TCP port | Protection |
-| --- | ---: | --- |
-| Telnet (Teletype Network) | **23** | Credentials, commands and output travel in plaintext |
-| SSH (Secure Shell) | **22** | Authentication and encryption |
-
-Prefer **SSHv2** for remote administration.
-
-## VTY lines
-
-Telnet and SSH sessions use **VTY (Virtual Teletype)** lines.
-
-```text
-R1(config)# line vty 0 15
 ```
-
-Lines 0 through 15 allow up to **16 sessions** on a device with those lines.
-
-| Line configuration command | Question it answers |
-| --- | --- |
-| `transport input PROTOCOLS` | Which protocols are allowed? |
-| `login local` | Where are credentials checked? |
-| `exec-timeout MINUTES SECONDS` | How long can the session stay idle? |
-| `access-class ACL in` | Which sources can connect? |
-
-> **Memory aid:** **Transport** chooses the protocol, **login** chooses the credential check, **access-class** chooses the allowed sources.
-
-`transport input` also accepts `all` or `none`.
-
-## Telnet Configuration
-
-A complete Telnet setup can use local user authentication and an ACL to restrict which hosts may connect.
-
-```text
-SW1(config)# enable secret ccna
-SW1(config)# username admin secret ccna
-SW1(config)# access-list 1 permit host 192.168.2.1
+SW1(config)# ip ssh version 2
+SW1(config)# enable secret LABENABLE
+SW1(config)# username admin secret LABSECRET
+SW1(config)# access-list 1 permit host 192.168.20.10
 SW1(config)# line vty 0 15
 SW1(config-line)# login local
+SW1(config-line)# transport input ssh
 SW1(config-line)# exec-timeout 5 0
-SW1(config-line)# transport input telnet
 SW1(config-line)# access-class 1 in
 ```
 
-`access-class` applies an ACL to the VTY lines.
-
-`ip access-group` applies an ACL to a network interface.
-
-In this lab example, only **192.168.2.1** can connect and the idle timeout is **5 minutes**.
-
-## Checking SSH Support
-
-| Command | What to check |
+| Command | Purpose |
 | --- | --- |
-| `show version` | IOS image name, including the K9 cryptography indicator |
-| `show ip ssh` | SSH status and supported version |
+| `line vty 0 15` | Select remote terminal lines (number varies by platform) |
+| `login local` | Use local username database |
+| `transport input ssh` | Permit SSH only |
+| `exec-timeout 5 0` | Disconnect idle session after 5 minutes |
+| `access-class 1 in` | Only permitted source IPs can connect to VTY |
 
-## RSA keys and the FQDN
+VTY access uses `access-class`, not interface `ip access-group`. Ensure ACL permits your management client before applying it.
 
-The **FQDN (Fully Qualified Domain Name)** combines the hostname and domain name.
+SSH version 1.99 indicates support for both SSHv1 and v2; force v2.
 
-In the example below, `R1` and `example.com` form **R1.example.com**.
+### Telnet configuration (recognition)
 
-IOS uses this name for the RSA public/private key pair, so set both values before generating the keys.
+VTY configuration is similar but `transport input telnet` permits Telnet. `transport input all` permits all supported protocols; `transport input none` blocks inbound remote sessions.
 
-`crypto key generate rsa modulus LENGTH` specifies the key size directly.
+Use SSH in real networks.
 
-## Configure SSH access
+## 4. Verify remote access
 
-Create the keys and local account, then select SSHv2:
-
-```text
-Router(config)# hostname R1
-R1(config)# ip domain name example.com
-R1(config)# crypto key generate rsa
-R1(config)# enable secret ENABLE-SECRET
-R1(config)# username admin secret USER-SECRET
-R1(config)# ip ssh version 2
-```
-
-Replace the secret placeholders with separate passwords.
-
-Restrict VTY connections to SSH from the permitted host:
-
-```text
-R1(config)# access-list 1 permit host 192.168.2.1
-R1(config)# line vty 0 15
-R1(config-line)# login local
-R1(config-line)# transport input ssh
-R1(config-line)# exec-timeout 5 0
-R1(config-line)# access-class 1 in
-```
-
-## Verify the connection
-
-From the permitted PC (`192.168.2.1`), assuming R1 is reachable at `192.168.2.254`, use either syntax.
-
-```text
-> ssh -l admin 192.168.2.254
-> ssh admin@192.168.2.254
-```
-
-| Check | What it confirms |
+| Command | Check |
 | --- | --- |
-| `show ip ssh` | SSH is enabled and version 2 is selected. |
-| `transport input ssh` | The VTY lines accept SSH only. |
-| `access-class 1 in` | ACL 1 checks the client’s source IP. |
-| `login local` | Sign in with the local username and user secret. Use the enable secret later for privileged EXEC. |
+| `show version` | IOS image/features |
+| `show ip ssh` | SSH version and parameters |
+| `show ip interface brief` | Management SVI state |
+| `show running-config` | Local user, VTY and ACL settings |
+| `show users` | Current terminal sessions |
+
+From another IOS device:
+
+```
+R2# ssh -l admin 192.168.10.2
+```
+
+From a PC/Linux host: `ssh admin@192.168.10.2`. Packet Tracer PCs use `ssh -l admin 192.168.10.2`.
+
+If unreachable, verify IP routing first. If reachable but login fails, check RSA keys, VTY transport, ACL and credentials.

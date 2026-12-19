@@ -1,82 +1,90 @@
-# CCNA — Day 36: CDP and LLDP
+# CDP and LLDP
 
-**CDP (Cisco Discovery Protocol)** and **LLDP (Link Layer Discovery Protocol)** let directly connected devices learn about one another at Layer 2.
+Layer 2 discovery protocols share information about directly connected devices, such as hostname, device type and local/remote interface IDs. They work even without IP addressing.
 
-A device can run both protocols at the same time.
+## 1. Compare discovery protocols
 
-Discovery messages stop at the neighbouring device.
-
-## What a neighbour can learn
-
-| Information | Examples |
-| --- | --- |
-| Identity | Hostname and IP address |
-| Connection | Local and remote interfaces |
-| Device details | Type, capabilities, platform and software |
-
-CDP can also advertise Cisco-specific information such as VTP details.
-
-These details can expose network information on links where discovery isn’t needed.
-
-## Compare the defaults
-
-| Setting | CDP | LLDP |
+| Feature | CDP | LLDP |
 | --- | --- | --- |
+| Full name | Cisco Discovery Protocol | Link Layer Discovery Protocol |
 | Standard | Cisco proprietary | IEEE 802.1AB |
-| Cisco default in these notes | Enabled globally and on interfaces | Usually disabled |
-| Advertisement interval | **60 seconds** | **30 seconds** |
-| Holdtime | **180 seconds** | **120 seconds** |
+| Default destination MAC | 0100.0CCC.CCCC | 0180.C200.000E |
+| Advertisement timer | 60 s | 30 s |
+| Holdtime | 180 s | 120 s |
+| Default on course Cisco devices | Enabled | Usually disabled |
+| VTP information | Can advertise | Cannot advertise |
 
-> **Memory aid:** **CDP 60 × 3 = 180. LLDP 30 × 4 = 120.** Multiply the default announcement interval by three or four to recall the holdtime.
+CDPv2 is the default version. LLDP also has a reinitialization delay of 2 seconds when enabled.
 
-**Advertisement interval:** how often a device announces itself.
+Both protocols can run on a device simultaneously. Information is contained in TLVs (Type-Length-Value fields).
 
-**Holdtime:** how long a neighbour entry is kept without a fresh advertisement.
-
-## Configure CDP
+## 2. Configure CDP
 
 | Scope | Enable | Disable |
 | --- | --- | --- |
-| Global | `cdp run` | `no cdp run` |
-| Interface | `cdp enable` | `no cdp enable` |
+| Global configuration | `cdp run` | `no cdp run` |
+| Interface configuration | `cdp enable` | `no cdp enable` |
 
-Set the advertisement interval and holdtime in global configuration mode:
-
-```text
-R1(config)# cdp timer SECONDS
-R1(config)# cdp holdtime SECONDS
+```
+SW1(config)# cdp run
+SW1(config)# cdp timer 60
+SW1(config)# cdp holdtime 180
+SW1(config)# cdp advertise-v2
+SW1(config)# interface f0/1
+SW1(config-if)# no cdp enable
 ```
 
-## Configure LLDP
+Disable it on ports where discovery information should not be exposed (e.g. untrusted host-facing ports). Global disable overrides interface settings.
 
-Enable LLDP globally, then select which directions to enable on the interface.
+## 3. Read the neighbor table
 
-```text
-R1(config)# lldp run
-R1(config)# interface g0/0
-R1(config-if)# lldp transmit
-R1(config-if)# lldp receive
-R1(config-if)# exit
+```
+SW1# show cdp neighbors
+Device ID    Local Intrfce    Holdtme    Capability    Platform    Port ID
+R1           Gig 0/1          153        R             ISR         Gig 0/0
 ```
 
-**One-way discovery:** R1 sees SW1, but SW1 can’t see R1. The working direction proves SW1 transmits and R1 receives. Check **R1 transmit** and **SW1 receive** for the missing direction. Old entries can remain until their holdtime expires.
+- **Device ID:** neighbor hostname, R1.
+- **Local Interface:** SW1 G0/1.
+- **Port ID:** R1 G0/0.
+- **Holdtime:** remaining time before neighbor entry expires.
 
-Configure the advertisement interval and holdtime in global configuration mode:
+Capability letters include R (router), S (switch), H (host) and I (IGMP).
 
-```text
-R1(config)# lldp timer SECONDS
-R1(config)# lldp holdtime SECONDS
+| Command | Information |
+| --- | --- |
+| `show cdp` | Global timers/version |
+| `show cdp interface` | Enabled interfaces |
+| `show cdp traffic` | Sent/received CDP frames |
+| `show cdp neighbors` | Connected devices and interfaces |
+| `show cdp neighbors detail` | IP addresses, IOS/software version, capabilities and other details |
+| `show cdp entry R1` | Specific neighbor |
+
+## 4. Configure LLDP
+
+LLDP controls transmitting (TX) and receiving (RX) separately.
+
+```
+SW1(config)# lldp run
+SW1(config)# lldp timer 30
+SW1(config)# lldp holdtime 120
+SW1(config)# lldp reinit 2
+SW1(config)# interface g0/1
+SW1(config-if)# lldp transmit
+SW1(config-if)# lldp receive
 ```
 
-## Verify discovery
+Configure compatible TX/RX on the neighbor. The lab starts with LLDP transmission/reception disabled on the interfaces, so enabling LLDP globally alone is insufficient.
 
-In the neighbour table, **Local Interface** is your end of the cable. **Port ID** identifies the far end. A row showing SW1, local Gi0/0 and remote Gi0/2 means R1 Gi0/0 connects to SW1 Gi0/2.
+To disable selectively: `no lldp transmit`, `no lldp receive`. Globally: `no lldp run`.
 
-| What to check | CDP | LLDP |
-| --- | --- | --- |
-| Global settings | `show cdp` | `show lldp` |
-| Packets sent and received | `show cdp traffic` | `show lldp traffic` |
-| Enabled interfaces | `show cdp interface` | `show lldp interface` |
-| Neighbour table | `show cdp neighbors` | `show lldp neighbors` |
-| Details for all neighbours | `show cdp neighbors detail` | `show lldp neighbors detail` |
-| Details for one neighbour | `show cdp entry HOSTNAME` | `show lldp entry HOSTNAME` |
+| Command | Information |
+| --- | --- |
+| `show lldp` | Global status and timers |
+| `show lldp interface` | Interface TX/RX status |
+| `show lldp traffic` | Advertisement counters |
+| `show lldp neighbors` | Neighbor and local/remote ports |
+| `show lldp neighbors detail` | Detailed neighbor information |
+| `show lldp entry R1` | Specific neighbor |
+
+To map an undocumented topology, start on one device, identify the neighboring switch/router and both interface IDs, then repeat from that neighbor. Discovery may reveal only adjacent network devices, not every host.

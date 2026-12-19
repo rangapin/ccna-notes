@@ -1,143 +1,89 @@
-# CCNA — Day 29: First Hop Redundancy Protocols
+# First Hop Redundancy Protocols (FHRPs)
 
-## The Default Gateway Problem
+An **FHRP** provides a redundant default gateway. If a router fails, another router takes over without changing the hosts' gateway configuration.
 
-Hosts normally use a single router IP address as their **default gateway**.
+## 1. Virtual gateway
 
-If that router or its LAN interface fails, hosts can still communicate within the local subnet but lose access to remote networks.
+Two routers on the same subnet share a **virtual IP address (VIP)** and a virtual MAC address.
 
-**First Hop Redundancy Protocols (FHRPs)** allow multiple routers to provide one logical default gateway.
-
-```text
-                 Virtual IP: 172.16.0.252
-                          |
-                     Virtual MAC
-                          |
-                +---------+---------+
-                |                   |
-              R1                    R2
-          Active/Master       Standby/Backup
-                |                   |
-                +---------+---------+
-                          |
-                        Hosts
-```
-
-Hosts configure the **virtual IP address** as their default gateway rather than the physical address of either router.
-
-## Virtual IP and Virtual MAC
-
-In the active/standby example, the routers exchange multicast **Hello** messages and elect a forwarder.
-
-| What the host needs | Address it uses |
+| Device | Address |
 | --- | --- |
-| Default gateway | Virtual IP |
-| Destination MAC for a frame sent to the gateway | Virtual MAC returned by the active router’s ARP reply |
+| R1 | 192.168.1.1/24 |
+| R2 | 192.168.1.2/24 |
+| Virtual gateway | 192.168.1.254 |
+| PCs' default gateway | 192.168.1.254 |
 
-If the active router fails, the standby takes over **both virtual addresses**.
+Hosts ARP for the VIP. The active router responds with the virtual MAC, then routes packets.
 
-The host keeps the same default gateway.
+When the active router fails, the backup takes over the virtual IP/MAC. Gratuitous ARP (unsolicited broadcast ARP) helps update neighboring devices' ARP/MAC information.
 
-## Gratuitous ARP During Failover
+<!-- Diagram suggestion: two gateway routers sharing one virtual IP, with hosts below. -->
 
-When a backup router becomes active, switches may still associate the virtual MAC with the old router's switchport.
+## 2. Compare FHRPs
 
-The new active router broadcasts a **gratuitous ARP** reply without receiving a request first.
+| Protocol | Full name | Standard | Roles |
+| --- | --- | --- | --- |
+| HSRP | Hot Standby Router Protocol | Cisco | Active, Standby |
+| VRRP | Virtual Router Redundancy Protocol | Industry standard | Master, Backup |
+| GLBP | Gateway Load Balancing Protocol | Cisco | AVG, AVF |
 
-It uses the **virtual MAC** as the source and `FFFF.FFFF.FFFF` as the destination.
-
-Switches learn the new port from the source MAC.
-
-**What actually moves?** The host keeps the same virtual IP → virtual MAC mapping. The switch changes its virtual MAC → physical port entry from R1’s port to R2’s.
-
-## Preemption
-
-**Failover** happens when the active router fails and the standby takes over.
-
-**Preemption** allows a better candidate to reclaim the active role when it returns.
-
-HSRP has preemption disabled by default.
-
-## HSRP, VRRP, and GLBP
-
-| Protocol | Roles | Cisco proprietary |
+| Protocol | IPv4 multicast | Virtual MAC format |
 | --- | --- | --- |
-| **HSRP** | Active / Standby | Yes |
-| **VRRP** | Master / Backup | No |
-| **GLBP** | AVG / AVFs | Yes |
+| HSRPv1 | 224.0.0.2 | 0000.0C07.ACXX |
+| HSRPv2 | 224.0.0.102 | 0000.0C9F.FXXX |
+| VRRP | 224.0.0.18 | 0000.5E00.01XX |
+| GLBP | 224.0.0.102 | 0007.B400.XXYY |
 
-## HSRP
+XX/XXX = group number in hexadecimal; for GLBP YY = forwarder number.
 
-**HSRP** stands for **Hot Standby Router Protocol**.
+HSRPv1 supports groups 0–255; v2 supports 0–4095 and IPv6. Use the same version on both routers.
 
-HSRP elects one **active** router and one **standby** router.
+### Load balancing
 
-HSRP version 2 adds IPv6 support and supports more groups than version 1.
+HSRP and VRRP use one active forwarding router per group. Multiple groups can distribute traffic across routers using different VIPs.
 
-HSRP v1 and v2 are **not compatible** on the same group; participating routers must use the same version.
+GLBP provides load balancing within a group: one Active Virtual Gateway (AVG) assigns up to four Active Virtual Forwarders (AVFs) and responds to ARP requests with different virtual MAC addresses.
 
-The active router is selected by:
+## 3. HSRP election and preemption
 
-1. highest **HSRP priority**
-2. highest interface **IP address**
+1. Highest priority wins (default 100).
+2. Highest interface IP address breaks a tie.
 
-The default HSRP priority is **100**.
+HSRP sends periodic Hellos (default 3 seconds, hold timer 10 seconds). If the active router stops sending Hellos, the standby takes over.
 
-Different routers can be active for different VLANs, allowing load balancing across multiple subnets even though each subnet has one active HSRP router.
+**Preemption:** allows a higher-priority router to reclaim the active role after recovery.
 
-## Basic HSRP Configuration
+- HSRP: disabled by default.
+- VRRP: normally enabled by default (unlike HSRP).
 
-On the two LAN interfaces, use the same HSRP version, group and virtual IP. Both physical interfaces already have unique IPs in the same subnet.
+## 4. Configure HSRPv2
 
-```text
+Example group 1, R1 preferred, R2 backup. Both interfaces are on the same LAN; upstream routes already exist.
+
+```
+R1(config)# interface g0/0
 R1(config-if)# standby version 2
-R1(config-if)# standby 10 ip 172.16.0.252
-R1(config-if)# standby 10 priority 110
-R1(config-if)# standby 10 preempt
+R1(config-if)# standby 1 ip 192.168.1.254
+R1(config-if)# standby 1 priority 110
+R1(config-if)# standby 1 preempt
 
+R2(config)# interface g0/0
 R2(config-if)# standby version 2
-R2(config-if)# standby 10 ip 172.16.0.252
+R2(config-if)# standby 1 ip 192.168.1.254
+R2(config-if)# standby 1 priority 90
+R2(config-if)# standby 1 preempt
 ```
 
-Check `show standby brief` on both routers.
+The real interface IPs (.1 and .2) must already be assigned and enabled. PCs use .254 as the default gateway. Group number and VIP must match on both routers.
 
-| Event | Active | Reason |
-| --- | --- | --- |
-| Both online | R1 | Priority 110 beats R2’s default 100 |
-| R1 fails | R2 | Standby takes over automatically |
-| R1 returns | R1 | Higher priority **and** preemption enabled on R1 |
+## 5. Verify failover
 
-Without `preempt` on R1, a healthy R2 would remain active after R1 returned.
+| Command | Check |
+| --- | --- |
+| `show standby brief` | State, priority, preempt, active/standby IPs, VIP |
+| `show standby` | Group details, timers and virtual MAC |
+| PC: `arp -a` | VIP mapped to virtual MAC |
 
-## VRRP
+Ping a remote network from a PC, shut down the active router's LAN interface, and confirm R2 becomes active and connectivity resumes. Bring R1 back; with higher priority and preemption, it should reclaim active status.
 
-**VRRP** stands for **Virtual Router Redundancy Protocol**.
-
-It is an open standard rather than a Cisco-proprietary protocol.
-
-VRRP uses **master** and **backup** router roles.
-
-As with HSRP, different routers can act as master for different VLANs to distribute traffic across several routers.
-
-## GLBP
-
-**GLBP** stands for **Gateway Load Balancing Protocol**.
-
-Unlike HSRP and VRRP, GLBP can load balance among multiple routers **within the same subnet**.
-
-One **AVG (Active Virtual Gateway)** is elected.
-
-The AVG assigns **AVFs (Active Virtual Forwarders)**.
-
-Each AVF acts as the default gateway for a portion of the hosts.
-
-```text
-                 One virtual gateway
-                        AVG
-                         |
-          +--------------+--------------+
-          |              |              |
-        AVF1           AVF2           AVF3 ...
-          |              |              |
-       some hosts      some hosts      some hosts
-```
+HSRP protects the first hop, not every upstream route. A gateway with a failed uplink may still be active unless tracking is configured.

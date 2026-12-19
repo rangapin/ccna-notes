@@ -1,107 +1,77 @@
-# CCNA — Day 52: LAN Architectures
+# LAN Architectures
 
-## Common Network Topologies
+## 1. Network topologies
 
-A **star topology** connects multiple devices to one central device.
-
-```text
-   PC1
-    |
-PC2-SW-PC3
-    |
-   PC4
-```
-
-A **full mesh** connects every device directly to every other device.
-
-A **partial mesh** provides some redundant interconnections, but not every device connects directly to every other device.
-
-## Two-Tier Campus LAN
-
-In a **two-tier** campus, the distribution switches also handle the core’s job of interconnecting access blocks. This combined layer is the **collapsed core**. A larger campus can add a dedicated core to connect several distribution blocks.
-
-```text
-       Core-distribution
-          /         \
-       Access      Access
-         |            |
-      End hosts    End hosts
-```
-
-### Access Layer
-
-The access layer is where end devices connect, including PCs, printers, cameras, IP phones, and wireless APs.
-
-Typical access-layer functions include:
-
-- large numbers of end-host switchports
-- QoS marking
-- security features such as port security and DAI
-- PoE for devices such as APs and IP phones
-
-### Distribution Layer
-
-The distribution layer:
-
-- aggregates connections from access-layer switches
-- is typically the boundary between Layer 2 and Layer 3
-- connects the campus toward services such as WAN and Internet connectivity
-
-Connections between distribution switches can be Layer 3 links, with routing protocols such as OSPF exchanging routes.
-
-## Three-Tier Campus LAN
-
-Large campus networks can add a dedicated **core layer** above the distribution layer.
-
-```text
-             Core
-          /        \
-   Distribution  Distribution
-      /   \          /   \
-   Access Access   Access Access
-```
-
-The three layers are:
-
-| Layer | Main role |
+| Topology | Characteristics |
 | --- | --- |
-| **Access** | Connect end hosts and apply edge services |
-| **Distribution** | Aggregate access switches and provide the L2/L3 boundary |
-| **Core** | Connect distribution blocks together using a high-speed Layer 3 backbone |
+| Star | End devices connect to a central device |
+| Full mesh | Every device connects directly to every other device |
+| Partial mesh | Some, but not all, devices have direct connections |
 
-> **Memory aid:** **Access connects hosts. Distribution connects access switches. Core connects distribution blocks.** In two tiers, the last two jobs combine.
+A full mesh of n devices needs n(n − 1)/2 links (four devices need six links). Redundancy increases availability but also cost and complexity.
 
-The core focuses on fast, resilient transport between distribution blocks rather than edge functions such as STP, endpoint security, or PoE.
+## 2. Campus LAN hierarchy
 
-## Spine-Leaf Architecture
+| Layer | Role |
+| --- | --- |
+| Access | Connects PCs, phones and APs; VLANs, port security, PoE and QoS marking |
+| Distribution | Aggregates access switches; inter-VLAN routing, policy, redundancy and FHRP |
+| Core | Fast, resilient Layer 3 transport between distribution blocks |
 
-**Spine-leaf** is commonly used in data centers, where large amounts of **east-west traffic** flow between servers.
+The **two-tier** architecture combines distribution and core responsibilities into a **collapsed core**. It suits smaller campuses.
 
-Servers connect to **leaves**.
+The **three-tier** architecture separates access, distribution and core. It scales better when a campus has many buildings or distribution blocks.
 
-Every leaf connects to **every spine**.
+<!-- Diagram suggestion: compact side-by-side two-tier and three-tier topologies. -->
 
-There are no direct leaf-to-leaf or spine-to-spine links in this design.
+## 3. Align STP and HSRP
 
-### Trace a path between servers
+The STP root determines Layer 2 forwarding paths; the HSRP active router forwards traffic for the virtual default gateway. These roles should normally align for a VLAN to avoid unnecessary inter-switch traffic.
 
-```text
-                       ┌─ Spine 1 ─┐
-Server A ── Leaf 1 ────┤           ├──── Leaf 2 ── Server B
-                       └─ Spine 2 ─┘
+Example with two multilayer distribution switches:
+
+| VLAN | STP root | HSRP active | Virtual gateway |
+| --- | --- | --- | --- |
+| 10 | DSW1 | DSW1 | 192.168.10.254 |
+| 20 | DSW2 | DSW2 | 192.168.20.254 |
+
+On DSW1:
+```
+DSW1(config)# spanning-tree vlan 10 root primary
+DSW1(config)# spanning-tree vlan 20 root secondary
+DSW1(config)# interface vlan 10
+DSW1(config-if)# standby 10 ip 192.168.10.254
+DSW1(config-if)# standby 10 priority 110
+DSW1(config-if)# standby 10 preempt
 ```
 
-**Count the links:** four leaves and two spines need 4 × 2 = **8 uplinks**. A fifth leaf needs two more uplinks. Traffic between different leaves still crosses one spine. Two servers on the same leaf can communicate locally.
+Configure the same virtual address/group on DSW2's VLAN 10 SVI with lower priority. Reverse the root and HSRP priorities for VLAN 20 on both switches. Each SVI needs its own real IP address, and multilayer switches need `ip routing`.
 
-## SOHO Networks
+| Command | Check |
+| --- | --- |
+| `show spanning-tree vlan 10` | Root bridge and forwarding ports |
+| `show standby brief` | Active/standby roles and virtual IP |
 
-**SOHO** stands for **Small Office/Home Office**.
+Both roles must be checked independently. Changing STP priority does not change HSRP priority.
 
-A SOHO network normally contains relatively few devices and often uses a single multipurpose **home router / wireless router**.
+## 4. Spine-leaf architecture
 
-One device may provide several functions at once, including:
+Common in data centers, where servers frequently communicate with other servers.
 
-- routing
-- Ethernet switching
-- wireless access
-- security/firewall functions
+- Every **leaf** switch connects to every **spine** switch.
+- Servers connect to leaves; no direct links between spines or between leaves in the basic design.
+- Traffic between different leaves crosses one spine.
+- Equal-cost multipath (ECMP) allows multiple paths of equal cost.
+
+| Traffic direction | Meaning |
+| --- | --- |
+| North-south | Between the data center and external networks |
+| East-west | Between devices within the data center |
+
+Spine-leaf provides predictable hop counts and many parallel paths for east-west traffic.
+
+## 5. SOHO networks
+
+**Small office/home office (SOHO)** networks usually combine routing, switching, DHCP, NAT, firewall and Wi-Fi AP functions in one device. The modem may be separate or integrated.
+
+A home router's LAN ports act as a switch; its WAN interface connects the LAN to the ISP.

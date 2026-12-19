@@ -1,132 +1,115 @@
-# CCNA — Day 31: IPv6 (Part 1)
+# IPv6 (Part 1)
 
-## Why IPv6 Is Needed
+**Internet Protocol version 6 (IPv6)** uses 128-bit addresses, compared with IPv4's 32-bit addresses. It was developed primarily to address IPv4 address exhaustion.
 
-IPv4 uses **32-bit addresses**, providing about 4.3 billion possible addresses.
+IPv5 was used for an experimental Internet Stream Protocol; IPv6 became the successor to IPv4.
 
-The growth of the Internet exhausted the available public IPv4 address space.
+## 1. Hexadecimal
 
-Techniques such as private IPv4 addressing and NAT extended IPv4's useful life, but IPv6 provides a much larger address space.
+Each hexadecimal digit represents four binary bits.
 
-An IPv6 address is **128 bits** long.
+| Hex | Binary | Hex | Binary |
+| --- | --- | --- | --- |
+| 0 | 0000 | 8 | 1000 |
+| 1 | 0001 | 9 | 1001 |
+| 2 | 0010 | A | 1010 |
+| 3 | 0011 | B | 1011 |
+| 4 | 0100 | C | 1100 |
+| 5 | 0101 | D | 1101 |
+| 6 | 0110 | E | 1110 |
+| 7 | 0111 | F | 1111 |
 
-## Hexadecimal
+Example: `1101 1010` = DA; `3F` = 0011 1111.
 
-IPv6 uses **hexadecimal (base 16)** notation.
+## 2. IPv6 address format
 
-| Decimal | Hex | Binary |
-| ---: | --- | --- |
-| 0–9 | `0–9` | `0000–1001` |
-| 10 | `A` | `1010` |
-| 11 | `B` | `1011` |
-| 12 | `C` | `1100` |
-| 13 | `D` | `1101` |
-| 14 | `E` | `1110` |
-| 15 | `F` | `1111` |
+An IPv6 address has eight groups of four hexadecimal digits (quartets/hextets). Each group is 16 bits.
 
-> **Memory aid:** **A = 10, F = 15.** Each hex digit replaces four bits, so four digits make a 16-bit quartet and four quartets make a /64.
-
-Each hexadecimal digit represents **4 bits**.
-
-```text
-Binary:       1010 1100
-Hexadecimal:     A    C
-
-10101100 = AC
+```
+2001:0DB8:0000:0001:0000:0000:0000:0025
 ```
 
-## IPv6 Address Format
+Two rules for shortening:
 
-An IPv6 address contains **8 groups of 4 hexadecimal digits**, separated by colons.
+1. Remove leading zeros from each group.
+2. Replace consecutive all-zero groups with `::`. Use `::` only once per address.
 
-```text
-2001:0DB8:8B00:0001:0000:0000:0000:0001
+```
+2001:DB8:0:1::25
 ```
 
-Each group is **16 bits**:
+Canonical notation compresses the longest run of two or more zero groups (the first if tied). Do not remove trailing zeros: `AB00` and `AB` represent different values.
 
-```text
-8 groups × 16 bits = 128 bits
+To expand, add leading zeros and replace `::` with enough zero groups to make eight groups.
+
+## 3. IPv6 address allocation
+
+IANA coordinates IP address allocation to five Regional Internet Registries (RIRs).
+
+| Registry | Region |
+| --- | --- |
+| AFRINIC | Africa |
+| APNIC | Asia-Pacific |
+| ARIN | US, Canada and some Caribbean/North Atlantic islands |
+| LACNIC | Latin America and parts of Caribbean |
+| RIPE NCC | Europe, Middle East and parts of Central Asia |
+
+IPv6 address space is much larger: 2¹²⁸ addresses versus 2³² for IPv4.
+
+## 4. Prefixes and subnetting
+
+A typical organization receives a /48 allocation, then creates /64 subnets. Actual allocations vary.
+
+| Portion of a typical /64 | Bits |
+| --- | ---: |
+| Global routing prefix | 48 |
+| Subnet ID | 16 |
+| Interface ID | 64 |
+
+A /48 contains 2¹⁶ = 65,536 /64 subnets. IPv6 has no broadcast address; the IPv4 usable-host formula does not apply.
+
+### Find the network prefix
+
+Set all bits after the prefix length to zero.
+
+| Address | Network prefix |
+| --- | --- |
+| 2001:DB8:1:B23:BA89:20:0:C1/64 | 2001:DB8:1:B23::/64 |
+| 2001:DB8:0:FEED:DAD:18F:6001:DA3/62 | 2001:DB8:0:FEEC::/62 |
+| 2001:DB8:9BAD:BABE:DE8:AB78:2301:10/63 | 2001:DB8:9BAD:BABE::/63 |
+
+For /62, the first 60 bits are fifteen hexadecimal digits. Two more bits belong to the prefix. The final digit of FEED is D (1101); keep the first two bits and clear the last two → 1100 = C.
+
+Useful boundaries:
+
+| Prefix | Fourth hextet increments |
+| --- | ---: |
+| /60 | 16 (hex 10) |
+| /62 | 4 |
+| /63 | 2 |
+| /64 | 1 |
+
+Example: FEEC::/62 contains the four /64 networks with fourth hextets FEEC, FEED, FEEE and FEEF.
+
+## 5. Configure IPv6 on a router
+
 ```
-
-IPv6 prefix lengths use CIDR notation just like IPv4.
-
-A typical enterprise allocation is a **/48**, and individual IPv6 subnets typically use **/64**.
-
-## Shortening IPv6 Addresses
-
-Use the two shortening rules in order.
-
-### Remove Leading Zeros
-
-Leading zeros can be removed from each quartet.
-
-```text
-2001:0DB8:0000:0001:0000:0000:0000:0001
-
-→ 2001:DB8:0:1:0:0:0:1
-```
-
-Zeros at the **end** of a quartet cannot be removed.
-
-### Replace Consecutive Zero Quartets with `::`
-
-For standard shorthand, replace the longest run of two or more zero quartets with `::`. If two runs tie, shorten the first.
-
-```text
-2001:DB8:0:1:0:0:0:1
-
-→ 2001:DB8:0:1::1
-```
-
-`::` can be used **only once** in an IPv6 address because using it twice would make the number of omitted zero groups ambiguous.
-
-## Expanding Shortened Addresses
-
-1. Restore leading zeros so each written quartet has four digits.
-2. Count the written quartets.
-3. Replace `::` with enough `0000` quartets to reach eight.
-
-```text
-Short:  2001:DB8:8B00:1::1
-Full:   2001:0DB8:8B00:0001:0000:0000:0000:0001
-```
-
-Five quartets are visible, so `::` represents **8 − 5 = 3 zero quartets**.
-
-## Finding the IPv6 Prefix
-
-The prefix length indicates the network portion of the 128-bit address.
-
-For a **/64**, the first **64 ÷ 16 = 4 quartets** identify the network.
-
-```text
-Address:       2001:DB8:8B00:0001:1234:5678:9ABC:DEF0/64
-Network bits:  2001:DB8:8B00:0001
-Interface ID:                     1234:5678:9ABC:DEF0
-Prefix:        2001:DB8:8B00:1::/64
-```
-
-### When the prefix ends inside a quartet
-
-Each quartet holds **16 bits** and each hex digit holds **4 bits**. For `2001:DB8:8B00:ABFD::1/58`, keep three full quartets (48 bits) and 10 bits of the fourth.
-
-```text
-ABFD   1010 1011 11|11 1101
-ABC0   1010 1011 11|00 0000
-```
-
-Everything after the divider becomes zero. The prefix is **`2001:DB8:8B00:ABC0::/58`**.
-
-## Configure and verify IPv6
-
-```text
 R1(config)# ipv6 unicast-routing
 R1(config)# interface g0/0
-R1(config-if)# ipv6 address 2001:DB8:0:1::1/64
+R1(config-if)# ipv6 address 2001:db8:0:1::1/64
 R1(config-if)# no shutdown
-R1(config-if)# end
-R1# show ipv6 interface brief
 ```
 
-The global command enables IPv6 forwarding between interfaces. Under G0/0, expect the configured address and an automatically generated **link-local** address.
+- `ipv6 unicast-routing`: enables forwarding of IPv6 packets between interfaces.
+- `ipv6 address`: assigns an IPv6 address and prefix length.
+
+IPv4 and IPv6 can coexist on the same interface (**dual stack**). A PC on this subnet can use address 2001:DB8:0:1::10/64 and gateway 2001:DB8:0:1::1 (or the router's link-local address). Unlike IPv4, an interface can have multiple IPv6 addresses simultaneously.
+
+`2001:DB8::/32` is reserved for documentation/examples, not public Internet use.
+
+| Command | Check |
+| --- | --- |
+| `show ipv6 interface brief` | IPv6 addresses and interface states |
+| `show ipv6 interface g0/0` | Prefixes and link-local address |
+| `show ipv6 route` | Connected/local routes |
+| `ping 2001:db8:0:1::10` | Local reachability |

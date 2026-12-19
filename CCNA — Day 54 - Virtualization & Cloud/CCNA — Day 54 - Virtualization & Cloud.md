@@ -1,175 +1,86 @@
-# CCNA — Day 54: Virtualization & Cloud
+# Virtualization, Cloud, Containers and VRF
 
-## Virtualization
+## 1. Server virtualization
 
-Traditional servers commonly used a **one-to-one relationship between a physical server and an operating system**.
+A **virtual machine (VM)** emulates a computer, running its own guest operating system. A **hypervisor** allocates the physical host's CPU, memory, storage and network resources to VMs.
 
-This can waste CPU, RAM, storage, NIC capacity, space, power, and cooling because each physical server may be under-used.
-
-**Virtualization** allows multiple operating systems to run independently on a single physical server.
-
-Each virtual system is a **VM (Virtual Machine)**.
-
-A **hypervisor**, also called a **VMM (Virtual Machine Monitor)**, manages the physical hardware resources and allocates them to VMs.
-
-## Type 1 and Type 2 Hypervisors
-
-| Hypervisor | Description | Examples | Typical use |
-| --- | --- | --- | --- |
-| **Type 1** | Runs directly on the physical hardware | VMware ESXi, Microsoft Hyper-V | Data centers |
-| **Type 2** | Runs as an application on a host operating system | VMware Workstation, Oracle VirtualBox | Personal/test systems |
-
-A Type 1 hypervisor is also called a **bare-metal** or **native** hypervisor.
-
-With a Type 2 hypervisor, the OS installed directly on the hardware is the **host OS**.
-
-An OS running inside a VM is a **guest OS**.
-
-```text
-Type 1                         Type 2
-
-VM     VM     VM               VM       VM
- |      |      |                |        |
-Hypervisor                   Hypervisor
- |                              |
-Hardware                     Host OS
-                                |
-                             Hardware
-```
-
-## Why virtualise?
-
-| Benefit | Practical meaning |
-| --- | --- |
-| **Partitioning** | Multiple operating systems share one physical machine |
-| **Isolation** | A fault in one VM doesn’t directly affect the others |
-| **Encapsulation** | Save, copy or move VMs as files |
-| **Hardware independence** | Move VMs between compatible physical hosts |
-
-Fewer physical servers reduce hardware, space, power and cooling costs.
-
-Deploying a VM is also faster than installing a new physical server.
-
-## Virtual Networking
-
-VMs connect to each other and to external networks through a **virtual switch (vSwitch)** running on the hypervisor.
-
-Like a physical switch, a vSwitch can use **access ports, trunk ports, and VLANs** to separate traffic at Layer 2.
-
-```text
-VM1 VLAN10 ----\
-                \
-VM2 VLAN10 ------ vSwitch ---- Physical NIC ---- Physical network
-                /
-VM3 VLAN20 ----/
-```
-
-The vSwitch connects to one or more physical **NICs (Network Interface Cards)** in the server to reach the external network.
-
-## Containers
-
-A **container** is a software package containing an application and the dependencies it needs to run.
-
-### VM vs container
-
-| Feature | Virtual machine | Container |
+| Hypervisor | Runs on | Examples |
 | --- | --- | --- |
-| Operating system | Own guest OS | Shares the host OS kernel |
-| Managed by | Hypervisor | Container engine |
-| CPU and RAM needs | Generally higher | Generally lower |
-| Size and startup | Larger and slower | Smaller and faster |
-| Isolation | Generally stronger | Shares more with the host |
+| Type 1 (bare metal) | Physical hardware | VMware ESXi, Hyper-V, KVM/Proxmox |
+| Type 2 (hosted) | Host operating system | VirtualBox, VMware Workstation |
 
-**Homelab example:** Proxmox runs a Debian VM. Docker inside Debian runs Grafana and Prometheus as separate containers. Both use the Debian kernel. Restarting Grafana leaves Prometheus running, but rebooting the VM interrupts both.
+A virtual NIC connects a VM to a virtual switch, which can bridge traffic to a physical NIC or keep it within the host. VLANs can separate VM traffic. Cisco UCS is a server platform used in data centers.
 
-**Docker Engine** runs containers.
+## 2. Cloud computing
 
-**Kubernetes** and **Docker Swarm** orchestrate groups of containers.
+Cloud services provide pooled computing resources on demand.
 
-## Traditional Infrastructure
+Five essential characteristics:
 
-Three common infrastructure approaches are:
+- On-demand self-service
+- Broad network access
+- Resource pooling
+- Rapid elasticity (scale up/down)
+- Measured service (usage tracked)
 
-- **On-premises:** the organization owns and operates the infrastructure on its own property.
-- **Colocation:** the organization owns the equipment but places it in a third-party data center that provides facilities such as space, power, cooling, and physical security.
-- **Cloud computing:** computing resources are provided as services over a network and can be rapidly provisioned and released.
-
-## Cloud Computing Characteristics
-
-Cloud computing has five key characteristics:
-
-| Characteristic | Meaning |
-| --- | --- |
-| **On-demand self-service** | Resources can be provisioned when needed without requiring direct provider interaction |
-| **Broad network access** | Services are available over the network through standard mechanisms |
-| **Resource pooling** | Provider resources are shared among multiple customers |
-| **Rapid elasticity** | Resources can quickly scale up or down |
-| **Measured service** | Resource usage is monitored and measured |
-
-Cloud services can reduce upfront costs and infrastructure management work.
-
-They also offer rapid deployment, global scaling and high availability options.
-
-## Cloud service models
-
-**What does the provider supply?**
-
-| Model | Provider supplies | Examples |
+| Service model | Provider manages | Customer manages |
 | --- | --- | --- |
-| **SaaS** — Software as a Service | A complete application | Microsoft 365 |
-| **PaaS** — Platform as a Service | A platform for developing and running applications | AWS Lambda, Google App Engine |
-| **IaaS** — Infrastructure as a Service | VMs, storage and networking | Amazon EC2, Google Compute Engine |
+| IaaS | Hardware, virtualization | OS, applications and data |
+| PaaS | Infrastructure, OS, runtime | Applications and data |
+| SaaS | Application and underlying platform | Usage, configuration and customer data |
 
-> **Memory aid:** Count what you manage. **IaaS** starts at the OS, **PaaS** at your application, **SaaS** at using and configuring the finished software.
+Examples: cloud VM (IaaS), managed app runtime (PaaS), hosted email (SaaS).
 
-With IaaS, the customer manages more of the software stack.
-
-## Cloud Deployment Models
-
-| Model | Description |
+| Deployment | Meaning |
 | --- | --- |
-| **Private cloud** | Cloud infrastructure used exclusively by one organization |
-| **Community cloud** | Shared by organizations with common requirements or interests |
-| **Public cloud** | Cloud services offered to customers over shared provider infrastructure |
-| **Hybrid cloud** | Combination of two or more cloud models, commonly private and public |
+| Public | Shared provider infrastructure |
+| Private | Dedicated to one organization |
+| Community | Shared by organizations with common requirements |
+| Hybrid | Integrated combination of cloud environments |
 
-An enterprise can connect to public cloud services through the **Internet**, an **IPsec VPN**, or a **private WAN connection**.
+Cloud can shift spending from capital expenditure (CapEx) to operational expenditure (OpEx). Connect via Internet/VPN or dedicated private provider connectivity.
 
-## VRF
+## 3. Containers
 
-**VRF** stands for **Virtual Routing and Forwarding**.
+A **container** packages an application and its dependencies in an isolated environment while sharing the host OS kernel.
 
-VRF allows a router or Layer 3 switch to maintain multiple separate routing tables, effectively creating multiple virtual routers on one physical device.
+| VM | Container |
+| --- | --- |
+| Separate guest OS/kernel | Shared host kernel |
+| More resource overhead | Generally smaller and faster to start |
+| Hypervisor | Container engine, e.g. Docker |
 
-**Example:** BLUE and RED both contain `10.0.0.2`. A packet arriving on an interface in BLUE uses BLUE’s routing table. The identical address in RED can identify a completely different host.
+In a homelab, a Debian VM on Proxmox can itself run several Docker containers. Docker packages/runs containers; Kubernetes and Docker Swarm orchestrate deployments across hosts.
 
-Only **Layer 3 interfaces** are assigned to VRFs.
+## 4. VRF
 
-Traffic in one VRF is isolated from traffic in another unless **VRF leaking** is configured.
+**Virtual Routing and Forwarding (VRF)** creates independent routing tables on the same Layer 3 device.
 
-Because the routing tables are separate, different VRFs can use **overlapping IP address ranges**.
+A VLAN separates Layer 2 broadcast domains. A VRF separates Layer 3 routing domains. Two customers can use identical IP networks without conflicting routes.
 
-### Configure VRF BLUE
-
-**Assign the VRF first, then configure the IP address.**
-
-Applying `ip vrf forwarding` removes any existing IP address on that interface.
-
-```text
-R1(config)# ip vrf BLUE
+```
+R1(config)# ip vrf CUSTOMER_A
+R1(config-vrf)# exit
+R1(config)# ip vrf CUSTOMER_B
 R1(config-vrf)# exit
 R1(config)# interface g0/0
-R1(config-if)# ip vrf forwarding BLUE
-R1(config-if)# ip address 10.0.0.1 255.255.255.0
+R1(config-if)# ip vrf forwarding CUSTOMER_A
+R1(config-if)# ip address 192.168.1.1 255.255.255.0
+R1(config-if)# no shutdown
+R1(config-if)# exit
+R1(config)# interface g0/1
+R1(config-if)# ip vrf forwarding CUSTOMER_B
+R1(config-if)# ip address 192.168.1.1 255.255.255.0
+R1(config-if)# no shutdown
 ```
 
-### Verify
+Assign the VRF **before** the IP address: `ip vrf forwarding` removes an existing interface IP.
 
-| Privileged EXEC command | Purpose |
-| --- | --- |
-| `show ip route vrf BLUE` | Read BLUE’s routing table |
-| `ping vrf BLUE 10.0.0.2` | Test reachability using BLUE’s routing table |
+```
+show ip vrf
+show ip route vrf CUSTOMER_A
+show ip route vrf CUSTOMER_B
+ping vrf CUSTOMER_A 192.168.1.10
+```
 
-A plain `ping 10.0.0.2` uses the global table by default, so it can fail even when the VRF-specific ping works.
-
-This form of VRF without MPLS is commonly called **VRF-Lite**.
+Traffic cannot normally cross VRFs without an explicit route-leaking mechanism. The global routing table is separate from the VRF tables.

@@ -1,92 +1,87 @@
-# CCNA — Day 51: Dynamic ARP Inspection
+# Dynamic ARP Inspection (DAI)
 
-## Dynamic ARP Inspection
+**Dynamic ARP Inspection (DAI)** protects a LAN from false ARP messages by checking the IP-to-MAC mappings advertised in incoming ARP packets.
 
-**DAI (Dynamic ARP Inspection)** is a switch security feature that inspects ARP messages received on **untrusted ports**.
+## 1. ARP poisoning
 
-DAI helps prevent ARP spoofing / ARP poisoning attacks by checking whether the sender IP and sender MAC in an ARP message are legitimate.
-
-All ports are **untrusted by default**.
-
-Trusted interfaces bypass DAI inspection.
-
-## DAI Validation
-
-**DHCP snooping** learns an IP-to-MAC binding during the lease. **DAI** checks later ARP messages against that information.
-
-On an untrusted port, the switch checks the ARP sender’s IP and MAC addresses against trusted information.
-
-| Source of trusted information | When it helps |
+| ARP message | Normal destination |
 | --- | --- |
-| DHCP snooping binding table | The client obtained its address through DHCP |
-| ARP access control list (ACL) | A static host has no DHCP binding |
+| Request | Broadcast |
+| Reply | Unicast to requester |
+| Gratuitous ARP | Usually broadcast; sender announces its own mapping |
 
-> **Memory aid:** **Lease → binding. Static → ARP ACL.** DHCP snooping learns the first mapping. You supply the second.
+ARP has no built-in authentication. An attacker can advertise a false mapping for the default gateway, causing hosts to send traffic to the attacker's MAC address instead. This can enable a **man-in-the-middle (MITM)** attack.
 
-For Day 50’s PC, an ARP message claiming `192.168.10.21` with MAC `0011.2233.4455` matches the binding. The same IP with a different sender MAC fails the check unless another trusted mapping permits it.
+## 2. How DAI works
 
-## Enabling DAI
+DAI examines ARP requests and replies received on untrusted ports. It compares the advertised sender IP/MAC mapping with the **DHCP snooping binding table**.
 
-```text
-SW1(config)# ip arp inspection vlan 10
-SW1(config)# interface g0/24
+| Port | Behavior |
+| --- | --- |
+| Untrusted (default) | Validate incoming ARP; drop invalid packets |
+| Trusted | Bypass DAI validation |
+
+Trust infrastructure-facing links only when the attached network is appropriately protected. Leave ordinary host ports untrusted.
+
+DAI checks ARP, not ordinary IP packets. DHCP snooping protects DHCP and supplies the binding information.
+
+## 3. Configure DAI
+
+First configure DHCP snooping (Day 50) and ensure clients obtain valid bindings. Unlike DHCP snooping, DAI needs only one global command to enable it for a VLAN.
+
+```
+SW1(config)# ip arp inspection vlan 1
+SW1(config)# interface g0/1
 SW1(config-if)# ip arp inspection trust
-```
-
-**DAI and DHCP snooping have separate trust settings.** Here G0/24 leads to trusted infrastructure. Client port G0/1 stays untrusted. If a static printer stops working, check for a missing binding before changing the port’s trust.
-
-## DAI Rate Limiting
-
-DAI rate limiting is enabled on **untrusted ports by default** at **15 ARP packets per second**.
-
-Configure a rate limit:
-
-```text
-SW1(config-if)# ip arp inspection limit rate PACKETS [burst interval SECONDS]
-```
-
-If the limit is exceeded, the interface can become err-disabled.
-
-Enable automatic recovery:
-
-```text
-SW1(config)# errdisable recovery cause arp-inspection
-```
-
-## Optional Validation Checks
-
-Additional checks can validate source MAC, destination MAC, and IP information:
-
-```text
+SW1(config-if)# exit
 SW1(config)# ip arp inspection validate src-mac dst-mac ip
 ```
 
-All desired checks must be entered in the same command.
+Repeat on SW2, trusting the appropriate switch/router links. Use the actual interface IDs.
 
-One, two, or all three may be enabled.
+Additional validation is disabled by default:
 
-These checks are performed in addition to the standard sender IP/MAC validation.
+| Check | What is validated |
+| --- | --- |
+| `src-mac` | Ethernet source MAC matches ARP sender MAC |
+| `dst-mac` | Ethernet destination MAC matches ARP target MAC in replies |
+| `ip` | Reject invalid ARP IP addresses (0.0.0.0, 255.255.255.255 or multicast) |
 
-## ARP ACLs
+Specify all required checks in **one command**. A subsequent validation command replaces the previous selection.
 
-Hosts using static IP addresses do not appear in the DHCP snooping binding table.
+## 4. Rate limiting
 
-**ARP ACLs** can provide trusted IP-to-MAC mappings for these hosts.
+Untrusted interfaces default to **15 ARP packets per second**; trusted ports have no default limit.
 
-Create the list, permit the IP-to-MAC mapping and apply the list to a VLAN.
-
-```text
-SW1(config)# arp access-list PRINTER
-SW1(config-arp-nacl)# permit ip host 192.168.10.5 mac host 00aa.bbcc.ddee
-SW1(config-arp-nacl)# exit
-SW1(config)# ip arp inspection filter PRINTER vlan 10
+```
+SW1(config)# interface f0/1
+SW1(config-if)# ip arp inspection limit rate 25 burst interval 2
+SW1(config-if)# exit
+SW1(config)# errdisable recovery cause arp-inspection
 ```
 
-Without the `static` keyword, unmatched hosts can still be checked against DHCP snooping bindings.
+The example permits a rate of 25 packets/s over a two-second interval. Exceeding the configured limit can err-disable the interface.
 
-## Verify
+## 5. Static IP hosts
 
-| Privileged EXEC command | What to check |
+A host with a static IP has no DHCP snooping binding. An **ARP ACL** can authorize its mapping without trusting the entire port.
+
+```
+SW1(config)# arp access-list STATIC-HOSTS
+SW1(config-arp-nacl)# permit ip host 192.168.1.10 mac host 0011.2233.4455
+SW1(config-arp-nacl)# exit
+SW1(config)# ip arp inspection filter STATIC-HOSTS vlan 1
+```
+
+Without the optional `static` keyword, unmatched mappings can still be checked against DHCP snooping bindings.
+
+## 6. Verification
+
+| Command | Check |
 | --- | --- |
-| `show ip arp inspection` | DAI configuration and statistics |
-| `show ip arp inspection interfaces` | DAI settings per interface |
+| `show ip arp inspection` | Enabled VLANs, ACLs and validation settings |
+| `show ip arp inspection interfaces` | Trust and rate limits |
+| `show ip arp inspection statistics` | Forwarded/dropped ARP packets |
+| `show ip dhcp snooping binding` | Valid IP/MAC bindings |
+
+If DHCP succeeds but pings fail after enabling DAI, check for missing bindings, incorrect trust settings or static hosts without ARP ACL entries.

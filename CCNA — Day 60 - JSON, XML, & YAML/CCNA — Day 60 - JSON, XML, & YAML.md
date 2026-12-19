@@ -1,117 +1,85 @@
-# CCNA — Day 60: JSON, XML, & YAML
+# JSON, XML and YAML
 
-## Data Serialization
+Structured data formats allow programs and network devices to exchange configuration, state and API responses.
 
-**Data serialization** is the process of converting data into a standardized format or structure that can be stored in a file or transmitted over a network and reconstructed later by another application.
+## 1. JSON
 
-Serialization allows different applications to exchange data in a format both can understand.
+**JavaScript Object Notation (JSON)** is a text-based data format widely used by REST APIs.
 
-Common serialization formats used in network automation include:
+| Data type | Example |
+| --- | --- |
+| String | `"SW1"` |
+| Number | `10` |
+| Boolean | `true` or `false` |
+| Null | `null` |
+| Object | `{"hostname": "SW1"}` |
+| Array | `[10, 20]` |
 
-- **JSON** — JavaScript Object Notation
-- **XML** — Extensible Markup Language
-- **YAML** — YAML Ain't Markup Language
-
-REST APIs commonly use **JSON** or **XML**.
-
----
-
-## JSON
-
-**JSON (JavaScript Object Notation)** is a human-readable data-interchange format. It was derived from JavaScript but is language-independent.
-
-Spaces and line breaks between JSON tokens are optional. Spaces inside a quoted string are part of the value.
-
-JSON has four primitive data types and two structured data types.
-
-| Type | Description | Example |
-| --- | --- | --- |
-| **String** | Text surrounded by double quotes | `"up"` |
-| **Number** | Numeric value without quotes | `1000` |
-| **Boolean** | `true` or `false` | `true` |
-| **Null** | Intentional absence of a value | `null` |
-| **Object** | Collection of key-value pairs | `{...}` |
-| **Array** | Ordered series of values | `[...]` |
-
-> **Memory aid:** Read the first character. **{ }** groups named fields, **[ ]** groups ordered items, and quotes turn `"123"` into text.
-
----
-
-## JSON Objects
-
-A JSON **object** is an unordered collection of key-value pairs enclosed in curly braces `{}`.
-
-The key is a string. A colon separates each key from its value, and commas separate multiple pairs.
-
-```text
-{
-  "interface": "GigabitEthernet1/1",
-  "is_up": true,
-  "ip_address": "192.168.1.1",
-  "speed": 1000
-}
-```
-
-<br>
-A value can itself be another object, creating a **nested object**.
-
----
-
-## Read the same two interfaces in three formats
-
-### JSON arrays
-
-An **array** is an ordered list in `[]`. Each item here is an object in `{}`.
+An object contains key-value pairs; an array is an ordered list of values. Objects and arrays can be nested.
 
 ```json
 {
-  "interfaces": [
-    {"name": "Gi0/1", "enabled": true},
-    {"name": "Gi0/2", "enabled": false}
-  ]
+  "hostname": "SW1",
+  "management_ip": "192.168.1.10",
+  "enabled": true,
+  "vlans": [10, 20]
 }
 ```
 
-Using zero-based indexing, `interfaces[1].enabled` selects the **second** interface and returns the Boolean `false`. Quoting `"false"` would make it a string. JSON arrays can contain different value types.
+- Objects use braces; arrays use square brackets.
+- Keys and strings require double quotes.
+- A colon separates key from value; commas separate elements.
+- Standard JSON does not allow comments or trailing commas.
+- Whitespace outside strings does not change the data.
 
-## XML
+## 2. XML
 
-**XML (Extensible Markup Language)** represents the hierarchy with nested opening and closing tags.
+**Extensible Markup Language (XML)** uses nested elements defined by tags. NETCONF commonly uses XML.
 
 ```xml
-<interfaces>
-  <interface>
-    <name>Gi0/1</name>
-    <enabled>true</enabled>
-  </interface>
-  <interface>
-    <name>Gi0/2</name>
-    <enabled>false</enabled>
-  </interface>
-</interfaces>
+<device>
+  <hostname>SW1</hostname>
+  <management_ip>192.168.1.10</management_ip>
+  <enabled>true</enabled>
+  <vlans>
+    <vlan>10</vlan>
+    <vlan>20</vlan>
+  </vlans>
+</device>
 ```
 
-Each `<interface>` groups one name with its setting. Without a schema, the element contents are text.
+Each opening tag normally has a matching closing tag. A document has one root element. Elements can also contain attributes, e.g. `<vlan id="10"/>`.
 
-## YAML
+Unlike JSON, XML does not intrinsically distinguish a number from text without an agreed schema.
 
-**YAML (YAML Ain’t Markup Language)** uses indentation for structure. Each hyphen starts a list item. The optional `---` marks the start of a document.
+## 3. YAML
+
+**YAML Ain't Markup Language (YAML)** is designed for human-readable structured data. It is common in Ansible and Docker Compose.
 
 ```yaml
 ---
-interfaces:
-  - name: Gi0/1
-    enabled: true
-  - name: Gi0/2
-    enabled: false
+hostname: SW1
+management_ip: 192.168.1.10
+enabled: true
+vlans:
+  - 10
+  - 20
 ```
 
-## JSON vs XML vs YAML
+- A mapping contains key-value pairs.
+- Indentation using spaces defines nesting; do not use tabs.
+- A dash introduces a list item.
+- `#` starts a comment; `---` optionally begins a document.
+- Quotes are optional for many strings, but useful to prevent unwanted type interpretation.
 
-| Feature | JSON | XML | YAML |
-| --- | --- | --- | --- |
-| Key syntax | `"key": value` | `<key>value</key>` | `key: value` |
-| Lists | Arrays `[]` | Nested elements | `-` list items |
-| How nesting is shown | Braces and brackets | Nested tags | Indentation |
-| Common REST API format | Yes | Yes | Less common |
-| Human readability | High | More verbose | Very high |
+JSON is a subset of YAML 1.2.
+
+## 4. Compare the formats
+
+| Format | Recognize by | Common use |
+| --- | --- | --- |
+| JSON | Braces, quoted keys, arrays | REST API payloads |
+| XML | Opening/closing tags | NETCONF, XML API payloads |
+| YAML | Indentation, key-value pairs, dashes | Infrastructure configuration/playbooks |
+
+All three examples represent the same device information. The syntax differs; the data's intended meaning does not.

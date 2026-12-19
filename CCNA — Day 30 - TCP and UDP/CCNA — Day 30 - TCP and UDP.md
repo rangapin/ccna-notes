@@ -1,142 +1,124 @@
-# CCNA — Day 30: TCP and UDP
+# TCP and UDP
 
-## The Transport Layer
+The Transport Layer (Layer 4) provides communication between applications using **port numbers**. TCP and UDP both encapsulate application data and use source and destination ports.
 
-**TCP (Transmission Control Protocol)** and **UDP (User Datagram Protocol)** operate at Layer 4, the **Transport layer**.
+## 1. Port numbers and session multiplexing
 
-**Port numbers** identify the applications or services exchanging data.
+Ports identify applications and distinguish simultaneous communication sessions.
 
-Different combinations of IP addresses and ports let a host handle multiple conversations at the same time.
-
-## Source and Destination Ports
-
-For an HTTPS connection over TCP, the client chooses a temporary source port. The server listens on 443.
+Example: a PC opens an HTTP connection to a server.
 
 | Direction | Source port | Destination port |
 | --- | ---: | ---: |
-| Client → server | 53000 | 443 |
-| Server → client | 443 | 53000 |
+| PC → server | 50000 | 80 |
+| Server → PC | 80 | 50000 |
 
-A second connection to the same server can use 53001. The client uses the returning traffic’s destination port to distinguish the two connections.
+The client normally selects an available ephemeral source port. A second connection can use a different source port. Responses reverse source and destination IPs and ports.
 
-## Port Number Ranges
+A TCP/UDP flow is identified by the protocol and source/destination IP addresses and ports (five-tuple).
 
-| IANA range | Port numbers |
+| IANA port range | Category |
+| --- | --- |
+| 0–1023 | Well-known |
+| 1024–49151 | Registered |
+| 49152–65535 | Dynamic/private (ephemeral) |
+
+Operating systems can use different ephemeral ranges.
+
+## 2. Transmission Control Protocol (TCP)
+
+TCP is **connection-oriented** and provides reliable, ordered delivery.
+
+| Feature | How it works |
+| --- | --- |
+| Connection setup | Three-way handshake |
+| Sequencing | Byte sequence numbers establish order |
+| Reliability | Acknowledgments and retransmission |
+| Flow control | Receiver's advertised window prevents overrunning the receiver |
+
+IP protocol number 6. Minimum TCP header = 20 bytes (up to 60 with options).
+
+| Header field | Size |
 | --- | ---: |
-| **Well-known** | `0–1023` |
-| **Registered** | `1024–49151` |
-| **Ephemeral** | `49152–65535` |
+| Source/destination port | 16 bits each |
+| Sequence/acknowledgment number | 32 bits each |
+| Data offset (header length) | 4 bits |
+| Reserved/flags | Control bits, including SYN, ACK, FIN, RST |
+| Window size | 16 bits |
+| Checksum | 16 bits |
+| Urgent pointer | 16 bits |
+| Options/padding | Variable |
 
-### Common Ports
+### Establish a connection
 
-| Protocol / service | Transport | Port |
-| --- | --- | ---: |
-| FTP data | TCP | **20** |
-| FTP control | TCP | **21** |
-| SSH | TCP | **22** |
-| Telnet | TCP | **23** |
-| SMTP | TCP | **25** |
-| DNS | TCP / UDP | **53** |
-| DHCP server | UDP | **67** |
-| DHCP client | UDP | **68** |
-| TFTP | UDP | **69** |
-| HTTP | TCP | **80** |
-| POP3 | TCP | **110** |
-| NTP | UDP | **123** |
-| SNMP agent | UDP | **161** |
-| SNMP manager | UDP | **162** |
-| HTTPS | TCP | **443** |
-| Syslog | UDP | **514** |
+TCP three-way handshake:
 
-> **Memory aid:** Learn the neighbouring ports in groups. **20–21** FTP data/control, **22–23** SSH/Telnet, **67–68** DHCP server/client, **69** TFTP, **161–162** SNMP agent/notifications.
+1. Client → Server: SYN
+2. Server → Client: SYN-ACK
+3. Client → Server: ACK
 
-## TCP
+SYN synchronizes sequence numbers; ACK acknowledges received data or control flags.
 
-TCP is **connection-oriented** and provides reliable delivery.
+### Sequencing and acknowledgment
 
-It uses sequence numbers to keep data in order, acknowledgements to track progress and retransmission to recover missing data.
+Sequence numbers count **bytes**, not packets. An acknowledgment is the next sequence number the receiver expects (forward acknowledgment).
 
-Flow control limits how much unacknowledged data the sender can send.
+Example: a segment starts at sequence 1000 and contains 500 bytes. The receiver acknowledges 1500. Missing data can trigger retransmission; out-of-order data can be reordered.
 
-These mechanisms add overhead compared with UDP.
+SYN and FIN each consume one sequence number even without payload.
 
-## Key TCP Header Fields
+### Flow control
 
-The TCP header contains fields used to identify applications and provide reliable communication.
+The **window size** advertises how many bytes the receiver is willing to accept beyond the acknowledged sequence number. The sender can transmit multiple segments before receiving an acknowledgment.
 
-| Field | Purpose |
-| --- | --- |
-| **Source port** | Identifies the sending application |
-| **Destination port** | Identifies the receiving application |
-| **Sequence number** | Allows received data to be placed in the correct order |
-| **Acknowledgement number** | Indicates the next sequence number expected |
-| **SYN / ACK / FIN flags** | Establish and terminate TCP connections |
-| **Window Size** | Provides flow control |
+A sliding window advances as acknowledgments arrive and adjusts to the receiver's available capacity.
 
-TCP chooses an initial sequence number when the connection starts.
+### Terminate a connection
 
-## TCP Connection Establishment
+Normal four-way closure: FIN → ACK → FIN → ACK. Each direction closes independently. FIN and ACK can sometimes be combined; RST aborts a connection.
 
-TCP establishes a connection with the **three-way handshake**.
+## 3. User Datagram Protocol (UDP)
 
-```text
-Client                               Server
-  |                                    |
-  |------------- SYN ----------------->|
-  |<---------- SYN + ACK ---------------|
-  |------------- ACK ----------------->|
-  |                                    |
-            Connection established
-```
+UDP is **connectionless**. It sends datagrams without establishing a transport-layer session.
 
-## TCP Connection Termination
+IP protocol number 17. Header = 8 bytes:
 
-A TCP connection normally closes using a **four-way handshake**.
+| Field | Size |
+| --- | ---: |
+| Source port | 16 bits |
+| Destination port | 16 bits |
+| Length (header + data) | 16 bits |
+| Checksum | 16 bits |
 
-```text
-Host A                               Host B
-  |                                    |
-  |------------- FIN ----------------->|
-  |<------------ ACK ------------------|
-  |<------------ FIN ------------------|
-  |------------- ACK ----------------->|
-```
-
-## Sequencing and Acknowledgement
-
-TCP uses **sequence numbers** to identify data and put received segments in the correct order.
-
-A **forward acknowledgement** tells the sender the sequence number of the **next data the receiver expects**.
-
-**Count bytes, not segments.** Assume the connection is established and the next expected byte is 1001.
-
-| What arrives | Bytes carried | Receiver replies |
+| Feature | TCP | UDP |
 | --- | --- | --- |
-| SEQ 1001, 500 bytes | 1001–1500 | ACK 1501 |
-| SEQ 2001, 500 bytes, arriving early | 2001–2500 | ACK 1501 again |
-| Missing segment arrives | 1501–2000 | ACK 2501 if the later bytes were buffered |
+| Connection-oriented | Yes | No |
+| Reliable/in-order delivery | Yes | No built-in mechanism |
+| Acknowledgments/retransmission | Yes | No built-in mechanism |
+| Flow control | Yes | No |
+| Header overhead | 20+ bytes | 8 bytes |
+| Typical applications | Web, SSH, file transfer | Voice/video, DHCP, DNS queries |
 
-The acknowledgement stays at the first gap. Once TCP fills that gap, one cumulative ACK can cover several segments.
+UDP can suit real-time applications where retransmission delays are undesirable. Applications may implement their own reliability (e.g. QUIC over UDP).
 
-## Flow Control
+## 4. Common application ports
 
-TCP uses the **Window Size** field for flow control.
+| Service | Protocol | Port |
+| --- | --- | ---: |
+| FTP data (active mode) | TCP | 20 |
+| FTP control | TCP | 21 |
+| SSH | TCP | 22 |
+| Telnet | TCP | 23 |
+| SMTP | TCP | 25 |
+| DNS | TCP/UDP | 53 |
+| DHCP server | UDP | 67 |
+| DHCP client | UDP | 68 |
+| TFTP | UDP | 69 |
+| HTTP | TCP | 80 |
+| POP3 | TCP | 110 |
+| SNMP agent | UDP | 161 |
+| SNMP traps/manager | UDP | 162 |
+| HTTPS | TCP | 443 |
+| Syslog | UDP | 514 |
 
-The advertised window limits the amount of unacknowledged data the sender can transmit. As ACKs arrive, the sliding window advances. The receiver can adjust the window according to available buffer space.
-
-## UDP
-
-UDP is **connectionless**.
-
-It does not establish a session before sending data and does not provide TCP's built-in sequencing, retransmission, or flow control.
-
-Its lower overhead makes it useful when speed and low delay are more important than guaranteed delivery, such as **real-time voice and video**.
-
-| TCP | UDP |
-| --- | --- |
-| Connection-oriented | Connectionless |
-| Reliable delivery | No built-in reliability |
-| Sequencing and acknowledgements | No sequencing/acknowledgement mechanism |
-| Retransmission | No built-in retransmission |
-| Flow control | No TCP-style flow control |
-| More overhead | Less overhead |
+These are the standard course port associations. Modern protocols may use other transports (e.g. HTTPS over QUIC/UDP 443); DNS uses both UDP and TCP.

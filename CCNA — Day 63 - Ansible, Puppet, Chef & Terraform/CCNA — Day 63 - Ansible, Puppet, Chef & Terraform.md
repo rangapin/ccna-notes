@@ -1,208 +1,102 @@
-# CCNA — Day 63: Ansible, Puppet, Chef & Terraform
+# Configuration Management and Terraform
 
-## Configuration Drift
+Configuration management tools automate repeatable configuration tasks across many devices. Instead of making the same CLI changes on each device, describe the desired changes centrally.
 
-**Configuration drift** occurs when individual changes made over time cause a device's configuration to move away from the organization's approved standard configuration.
+## 1. Ansible, Puppet and Chef
 
-For example, 20 switches should use the same NTP server. During troubleshooting, someone changes one switch and forgets to restore it. That switch has **drifted**. A configuration tool can compare its settings with the template and restore the intended server.
+| | Ansible | Puppet | Chef |
+| --- | --- | --- | --- |
+| Written in | Python | Ruby-based | Ruby-based |
+| Model | Push | Pull | Pull |
+| Agent | Agentless | Agent-based | Agent-based |
+| Configuration | YAML playbooks | Manifests (Puppet DSL) | Recipes/run-list (Ruby DSL) |
+| Main connection | SSH TCP 22 | TCP 8140 | HTTPS (typically TCP 443 on modern Chef Infra) |
 
----
+A **push** model initiates changes from the controller. A **pull** model has clients periodically request configuration from a server.
 
-## Configuration Provisioning
+The course lists TCP 10002 for Chef; that is a legacy/platform-specific detail rather than the standard modern Chef Infra client API port.
 
-**Configuration provisioning** is the process of applying configuration changes to devices, including configuring new devices.
-
-Manually connecting to devices one by one does not scale well. Configuration-management tools can generate and apply changes across many devices and verify compliance with standard configurations.
-
-Two important concepts are **templates** and **variables**.
-
-```text
-Template                       Variables
-
-hostname {{hostname}}          hostname: R1
-interface G0/0                 address: 192.168.1.1
- ip address {{address}}        mask: 255.255.255.0
-            {{mask}}
-        \                         /
-         \                       /
-          ---- Final config -----
-```
-
----
-
-## Configuration Management Tools
-
-Three configuration-management tools are especially relevant:
-
-- **Ansible**
-- **Puppet**
-- **Chef**
-
-They can be used to:
-
-- generate configurations for large numbers of devices
-- make network-wide or targeted configuration changes
-- check configurations for compliance
-- compare devices or configuration versions
-
----
-
-## Ansible
-
-**Ansible** is a configuration-management and automation tool.
-
-It is **agentless**, meaning no special Ansible software is required on the managed network devices.
-
-The Ansible server is called the **control node**. It uses **SSH** to connect to managed devices and uses a **push model** to send changes to them.
-
-```text
-Ansible Control Node
-        |
-       SSH
-        |
-   Push configuration
-        |
- Managed Devices
-```
-
-### Ansible files
-
-| File | Purpose | Format |
-| --- | --- | --- |
-| **Playbook** | Defines automation tasks and actions | YAML |
-| **Inventory** | Lists managed devices and their properties | INI, YAML, or other formats |
-| **Template** | Configuration template containing variables | Jinja2 |
-| **Variables** | Defines values substituted into templates | YAML |
-
----
-
-## Puppet and Chef
-
-Puppet and Chef are configuration-management tools typically using agents that pull configurations from a central server. Puppet uses manifests; Chef uses recipes and cookbooks.
-
----
-
-## Infrastructure as Code
-
-**IaC** stands for **Infrastructure as Code**.
-
-IaC is the practice of provisioning and managing infrastructure such as servers, networks, and cloud resources using machine-readable configuration files rather than manual procedures.
-
-Ansible, Puppet, Chef, and Terraform are all IaC tools, but they focus on different parts of the infrastructure lifecycle.
-
-```text
-Provision infrastructure          Configure infrastructure
-      Terraform            --->   Ansible / Puppet / Chef
-```
-
----
-
-## Configuration Management vs Provisioning
-
-**Configuration-management tools** such as Ansible, Puppet, and Chef primarily manage existing infrastructure: installing software, changing settings, configuring devices, and maintaining the desired state.
-
-**Provisioning tools** such as Terraform primarily create, modify, and delete infrastructure resources.
-
----
-
-## Mutable vs Immutable Infrastructure
-
-| Approach | Description | Typical tools |
-| --- | --- | --- |
-| **Mutable** | Existing infrastructure is changed after deployment | Ansible, Puppet, Chef |
-| **Immutable** | Changes are made by replacing resources with new versions | Terraform |
-
-Immutable deployments reduce configuration drift because each replacement starts from a predefined state.
-
----
-
-## Procedural vs Declarative
-
-A **procedural**, or **imperative**, approach defines the explicit steps and order required to reach the desired result.
-
-A **declarative** approach defines the desired final state and allows the tool to determine how to reach it.
-
-| Approach | Focus | Tools in this material |
-| --- | --- | --- |
-| **Procedural** | How to make the change | Ordered automation tasks |
-| **Declarative** | What the final state should be | Terraform, Puppet and desired-state modules |
-
----
-
-## Terraform
-
-**Terraform** is an open-source IaC tool developed by HashiCorp. It is primarily used for **infrastructure provisioning**.
-
-Terraform can provision infrastructure on platforms called **providers**, including cloud platforms and other infrastructure systems.
-
-Terraform is:
-
-- **agentless**
-- based on a **push model**
-- primarily **declarative**
-- associated with **immutable infrastructure**
-
-Terraform communicates with providers through their APIs.
-
----
-
-## Terraform Components
+### Ansible
 
 | Component | Purpose |
 | --- | --- |
-| **Terraform Core** | Main software that reads configurations and coordinates provider actions |
-| **Configuration files** | Define the desired infrastructure state |
-| **State file** | Maps configured resources to real objects and stores their last known attributes |
-| **Providers** | Plugins/interfaces used to manage infrastructure platforms |
+| Inventory | Devices/groups to manage |
+| Playbook | YAML file defining plays/tasks |
+| Module | Implements a specific operation |
+| Template | Generates configuration from variables (Jinja2) |
 
-Terraform configuration files use **HCL (HashiCorp Configuration Language)**.
+Ansible typically connects to Cisco IOS devices using SSH. The network device does not need an Ansible agent.
 
+Example playbook using Cisco IOS modules (collection and inventory required):
+
+```yaml
 ---
+- name: Set switch configuration
+  hosts: switches
+  gather_facts: false
+  connection: ansible.netcommon.network_cli
+  tasks:
+    - name: Configure VLAN
+      cisco.ios.ios_vlans:
+        config:
+          - vlan_id: 10
+            name: Engineering
+        state: merged
+```
 
-## Terraform Workflow
+### Puppet and Chef
 
-Suppose a lab needs two identical VMs and Terraform already manages one.
+Puppet agents request a configuration catalog from the Puppet server, then apply the desired state. Manifests describe resources and their desired configuration.
 
-| Stage | What happens |
+Chef clients retrieve policies/cookbooks from the Chef server. A **recipe** defines resources and actions; a **cookbook** packages related recipes and supporting files. A **run-list** specifies the recipes to apply and their order.
+
+Many network devices cannot directly run these agents; an external system or platform-specific integration can manage them.
+
+## 2. Declarative vs procedural
+
+| Approach | Meaning |
 | --- | --- |
-| Write | Change the desired VM count from one to two in the configuration. |
-| `terraform plan` | Compare the desired configuration with state and provider information. Expect **1 to add, 0 to change, 0 to destroy**. |
-| `terraform apply` | Review the proposed actions, approve them and let the provider create the second VM. Terraform updates state. |
+| Declarative | Describe the desired end state |
+| Procedural/imperative | Specify the steps or sequence to perform |
 
-With no further changes, another plan should report **no changes**. If the plan proposes replacing the first VM, check why before applying it.
+Puppet is declarative. Chef recipes are typically procedural in structure; Ansible tasks are ordered but modules can express declarative state.
 
-## Ansible vs Puppet vs Chef vs Terraform
+**Idempotence:** applying the same desired configuration repeatedly should not cause unnecessary additional changes.
 
-All four tools support **Infrastructure as Code (IaC)**. Terraform typically provisions a VM. Ansible, Puppet or Chef can then install Nginx and manage its configuration.
+## 3. Provisioning vs configuration management
 
-### How they work
-
-| Tool | Approach | Model | Architecture |
-| --- | --- | --- | --- |
-| **Ansible** | Ordered tasks, often declarative modules | Push | Agentless |
-| **Puppet** | Declarative | Pull | Agent-based |
-| **Chef** | Recipes describing desired resource state | Pull | Agent-based |
-| **Terraform** | Declarative | Push | Agentless |
-
-- **Procedural** specifies ordered steps. **Declarative** specifies the desired end state.
-- With **push**, the management system initiates changes. With **pull**, an agent retrieves its configuration.
-
-> **Memory aid:** In the typical setups covered here, Ansible and Terraform push without agents. Puppet and Chef use agents that pull.
-
-### Recognising each tool
-
-| Tool | Key terminology |
+| Provisioning | Configuration management |
 | --- | --- |
-| **Ansible** | Playbook, inventory, Jinja2 template |
-| **Puppet** | Manifest, module, catalogue |
-| **Chef** | Recipe, cookbook, run-list |
-| **Terraform** | Provider, resource, state file, plan |
+| Creates infrastructure resources | Configures and maintains resources |
+| Example: create VMs/networks | Example: configure VLANs and install software |
 
-### Mutable vs immutable infrastructure
+**Infrastructure as Code (IaC)** describes infrastructure through version-controlled configuration files.
 
-| Mutable | Immutable |
+| Infrastructure model | Behavior |
 | --- | --- |
-| Update Nginx on the running VM. | Deploy a replacement VM with the new Nginx version. |
-| Common with Ansible, Puppet and Chef. | Common with Terraform. |
+| Mutable | Update existing deployed resources |
+| Immutable | Replace resources with a new version instead of modifying them |
 
-Terraform can also update resources in place. Check the **plan** to see whether a resource will be updated or replaced.
+Configuration management often uses a mutable approach; provisioning tools can support immutable deployments. Neither approach is exclusive to a particular tool.
+
+## 4. Terraform
+
+Terraform is an agentless IaC provisioning tool written in Go. It generally uses a push model, calling provider APIs to create, modify or destroy infrastructure.
+
+| Component | Purpose |
+| --- | --- |
+| HCL (HashiCorp Configuration Language) | Declarative infrastructure definitions; JSON also supported |
+| Providers | Plugins that interact with platforms/APIs |
+| Resources | Infrastructure objects to manage |
+| State | Tracks real resources associated with configuration |
+
+| Command | Purpose |
+| --- | --- |
+| `terraform init` | Initialize project/download providers |
+| `terraform plan` | Preview proposed changes |
+| `terraform apply` | Apply the plan |
+| `terraform destroy` | Remove managed resources |
+
+Terraform can update resources in place or replace them depending on the change and provider. State may contain sensitive information and must be protected.
+
+Terraform primarily provisions infrastructure; Ansible is commonly used to configure it afterward.
