@@ -2,8 +2,6 @@
 
 My study notes for Jeremy's IT Lab CCNA 200-301 course, one file per lesson.
 
-[**CCNA Master Lecture — From One Packet to an Entire Network**](CCNA-Master-Lecture.md) — a connected revision of all 63 lessons.
-
 | Day | Topic |
 |---|---|
 | 1 | [Network Devices](CCNA%20%E2%80%94%20Day%201%20-%20Network%20Devices/CCNA%20%E2%80%94%20Day%201%20-%20Network%20Devices.md) |
