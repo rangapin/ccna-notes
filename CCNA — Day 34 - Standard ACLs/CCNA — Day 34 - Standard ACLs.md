@@ -1,123 +1,109 @@
-# CCNA — Day 34: Standard ACLs
+# Standard Access Control Lists (ACLs)
 
-An **ACL (Access Control List)** is an ordered list of rules.
+An **ACL (Access Control List)** is an ordered list of permit/deny rules called ACEs (Access Control Entries).
 
-Each rule is an **ACE (Access Control Entry)** that permits or denies matching traffic.
+ACLs can filter packets crossing router interfaces. Creating an ACL alone does not filter traffic; it must be applied.
 
-## What an ACL matches vs how it’s identified
+## 1. How ACLs work
 
-| Question | Options |
+- Entries are checked from top to bottom.
+- First matching entry decides the action; remaining rules are ignored.
+- An unmatched packet is dropped by the **implicit deny** at the end.
+- One IPv4 ACL per interface, per direction (in and out). IPv6 ACLs are separate.
+
+| Direction | Meaning |
 | --- | --- |
-| What can it match? | **Standard:** source IPv4 address only. **Extended:** also destination, protocol and TCP/UDP ports. |
-| How is it identified? | **Numbered:** e.g. `10`. **Named:** e.g. `LAN_FILTER`. |
+| Inbound (in) | Packet enters router interface, before routing decision |
+| Outbound (out) | Packet leaves router interface, after routing decision |
 
-Both types can be numbered or named.
+The direction depends on the router interface, not the user or original sender.
 
-Standard ACL numbers are **1–99** and **1300–1999**.
+## 2. ACL types
 
-## How a packet is checked
-
-Read the entries from top to bottom.
-
-**First match wins.**
-
-- **Match:** permit or deny the packet, then stop.
-- **No match:** skip this rule and check the next one.
-- **No rule matches:** the implicit `deny any` drops the packet.
-
-## Matching source addresses
-
-In a wildcard mask, a **0 bit must match** and a **1 bit is ignored**.
-
-For a subnet, subtract its mask from `255.255.255.255` to get the wildcard mask.
-
-| Source in the ACE | What must match |
-| --- | --- |
-| `host 192.168.1.50` | Exact address, equivalent to `192.168.1.50 0.0.0.0` |
-| `192.168.1.0 0.0.0.255` | First three octets: `192.168.1` |
-| `172.16.0.0 0.0.255.255` | First two octets: `172.16` |
-| `any` | Any source, equivalent to `0.0.0.0 255.255.255.255` |
-
-> **Memory aid:** In a wildcard, **0 checks, 1 skips**. `host` checks all 32 bits. `any` skips all 32.
-
-## Configure a standard ACL
-
-**Goal:** permit `192.168.1.50`, deny the rest of `192.168.1.0/24` and permit everyone else.
-
-Choose either method.
-
-### Numbered — global configuration mode
-
-Repeat the ACL number on each line.
-
-A `remark` is a comment, not a filtering rule.
-
-```text
-R1(config)# access-list 10 remark Allow admin PC before blocking LAN
-R1(config)# access-list 10 permit host 192.168.1.50
-R1(config)# access-list 10 deny 192.168.1.0 0.0.0.255
-R1(config)# access-list 10 permit any
-```
-
-### Named — ACL configuration mode
-
-Select the ACL once, then enter only the rules.
-
-```text
-R1(config)# ip access-list standard LAN_FILTER
-R1(config-std-nacl)# 10 permit host 192.168.1.50
-R1(config-std-nacl)# 20 deny 192.168.1.0 0.0.0.255
-R1(config-std-nacl)# 30 permit any
-R1(config-std-nacl)# exit
-```
-
-Entry syntax: `[entry-number] {deny | permit} source`
-
-- `[entry-number]` is optional. IOS assigns a sequence number if omitted.
-- `{deny | permit}` means choose one action. Use a host, network with wildcard mask, or `any` as the source.
-
-**ACL number vs entry number:** `ip access-list standard 10` opens ACL 10 for editing.
-
-Inside ACL mode, `10 permit host 192.168.1.50` identifies rule 10, not ACL 10.
-
-| Source IP | First matching entry | Result |
+| Type | Matches | Number ranges |
 | --- | --- | --- |
-| `192.168.1.50` | 10 — host exception | Permit |
-| `192.168.1.75` | 20 — same /24 | Deny |
-| `192.168.2.75` | 30 — neither earlier rule matched | Permit |
+| Standard IPv4 | Source IP only | 1–99, 1300–1999 |
+| Extended IPv4 | Protocol, source/destination IP and ports | 100–199, 2000–2699 |
 
-**Order matters:** move the /24 deny above the host exception and `.50` matches the deny first. The permit counter stays at zero even when the admin PC sends traffic.
+Both can be numbered or named.
 
-## Apply the ACL
+### Wildcard masks
 
-Creating the list doesn’t filter interface traffic.
+A wildcard mask identifies which address bits must match.
 
-Use `ip access-group` to apply it.
+- 0 = must match.
+- 1 = ignore the bit.
 
-```text
-LAN A → G0/0 [ R1 ] G0/1 → LAN B
-          in          out
+For a contiguous subnet, subtract its subnet mask from 255.255.255.255.
+
+| Match | Address + wildcard | Shortcut |
+| --- | --- | --- |
+| One host | 192.168.1.10 0.0.0.0 | `host 192.168.1.10` |
+| Entire /24 | 192.168.1.0 0.0.0.255 | — |
+| Entire /26 | 192.168.1.64 0.0.0.63 | — |
+| All addresses | 0.0.0.0 255.255.255.255 | `any` |
+
+In a standard ACL, omitting the wildcard after an IP matches that exact host.
+
+## 3. Configure a numbered standard ACL
+
+Requirement: block PC1 (192.168.1.10) from accessing the server LAN, but permit other traffic.
+
+R1's G0/0 faces PC1's LAN; G0/1 faces the server LAN.
+
 ```
-
-For traffic from A to B, `in` checks packets entering G0/0 **before routing**.
-
-`out` checks packets leaving G0/1 **after routing**.
-
-Each interface supports one IPv4 ACL per direction.
-
-**Why G0/1 outbound?** Suppose R1 also reaches LAN C through G0/2. Blocking `.75` inbound on G0/0 would cut it off from both LANs. Filtering outbound on G0/1 only affects traffic heading to LAN B. Standard ACLs can’t distinguish destinations themselves.
-
-```text
+R1(config)# access-list 10 remark BLOCK_PC1
+R1(config)# access-list 10 deny host 192.168.1.10
+R1(config)# access-list 10 permit any
 R1(config)# interface g0/1
-R1(config-if)# ip access-group LAN_FILTER out
+R1(config-if)# ip access-group 10 out
 ```
 
-For the numbered version, use `ip access-group 10 out` instead.
+Use a standard ACL as close to the **destination** as possible. Applying this one inbound on G0/0 would also block PC1's traffic to other networks.
 
-## Verify
+The final permit any permits remaining sources. Without it, everyone else is blocked by implicit deny.
 
-| Command | What to check |
+## 4. Named standard ACL
+
+Equivalent configuration using a descriptive name:
+
+```
+R1(config)# ip access-list standard BLOCK_PC1
+R1(config-std-nacl)# 10 deny host 192.168.1.10
+R1(config-std-nacl)# 20 permit any
+R1(config-std-nacl)# exit
+R1(config)# interface g0/1
+R1(config-if)# ip access-group BLOCK_PC1 out
+```
+
+These are alternative configurations, not two ACLs applied together. Applying another IPv4 ACL in the same direction replaces the existing association.
+
+Sequence numbers allow individual ACEs to be added in order or removed.
+
+### Allow only selected hosts
+
+A policy allowing only two hosts needs two permit entries and the implicit deny (no permit any).
+
+```
+R1(config)# access-list 20 permit host 172.16.1.10
+R1(config)# access-list 20 permit host 172.16.2.10
+```
+
+Apply outbound on the interface leading to the protected destination network. For policies blocking traffic in both directions between two LANs, use separate ACLs on the respective destination-facing interfaces.
+
+## 5. Verify and remove
+
+| Command | Check |
 | --- | --- |
-| `show access-lists` | All ACLs |
-| `show ip access-lists` | IPv4 rules, order and match counters |
-| `show ip interface g0/1` | Inbound and outbound ACLs on G0/1 |
+| `show access-lists` | All ACLs and match counters |
+| `show ip access-lists` | IPv4 ACL rules |
+| `show ip interface g0/1` | Inbound/outbound ACL association |
+| `show running-config` | Current running configuration |
+
+Test both a source that should be denied and one that should be permitted. The return traffic is evaluated independently if another ACL is applied in its path.
+
+```
+R1(config-if)# no ip access-group BLOCK_PC1 out
+```
+
+This detaches the ACL without deleting its entries. To delete the entire named ACL use `no ip access-list standard BLOCK_PC1`; for numbered ACL 10 use `no access-list 10`.

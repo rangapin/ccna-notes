@@ -1,97 +1,111 @@
-# CCNA — Day 3: The TCP/IP Model
+# The TCP/IP Model
 
-A **protocol** defines how devices communicate.
+A **protocol** is a set of rules governing how devices communicate. A **standard** is an agreed specification for how a protocol or technology should work.
 
-A **standard** documents agreed specifications so different vendors can implement compatible devices and software.
+Open standards allow equipment and software from different manufacturers to communicate.
 
-## The five-layer TCP/IP model
+- **IEEE (Institute of Electrical and Electronics Engineers):** Defines LAN standards such as Ethernet (802.3) and Wi-Fi (802.11).
+- **IETF (Internet Engineering Task Force):** Develops Internet protocols and publishes specifications in RFCs (Requests for Comments).
 
-Each layer handles one part of communication and provides a service to the layer above it.
+TCP/IP takes its name from Transmission Control Protocol (TCP) and Internet Protocol (IP). ARPANET adopted the suite in 1983.
 
-| Layer | Main job | Examples |
+## 1. Why use a layered model?
+
+Networking involves several different tasks: creating messages, identifying their destination, selecting a path, delivering them across local links and transmitting signals.
+
+A **layered model** separates these tasks. Each layer performs its own job and uses services provided by the layer below it. The collection of protocols working together is called a **protocol stack**.
+
+## 2. The five layers of TCP/IP
+
+| Layer | Function | Examples |
 | --- | --- | --- |
-| 5 — Application | Define how applications exchange messages | HTTP, HTTPS, FTP, SMTP |
-| 4 — Transport | Deliver data to the right process using ports | TCP, UDP |
-| 3 — Internet / Network | Deliver packets between hosts across networks using IP addresses | IPv4, IPv6, ICMP |
-| 2 — Local Network / Data Link | Deliver frames to the next hop using MAC addresses | Ethernet (802.3), Wi-Fi (802.11) |
-| 1 — Physical | Send bits as electrical, optical or radio signals | Cables, connectors, radios, antennas |
+| 5. Application | Creates and interprets messages | HTTP, FTP, DNS |
+| 4. Transport | Delivers data between application processes | TCP, UDP |
+| 3. Internet | Delivers packets between hosts across networks | IPv4, IPv6, ICMP |
+| 2. Local Network | Delivers frames to the next hop on a local network | Ethernet, Wi-Fi |
+| 1. Physical | Transmits bits as signals | Copper, fiber, radio |
 
-> **Memory aid:** **All Tigers Need Daily Practice** gives layers 5 to 1 — Application, Transport, Network, Data Link, Physical.
+### Layer 1 — Physical
 
-Layer 1 also defines signal levels and link speeds.
+Defines how bits are represented and transmitted as electrical, optical or radio signals. Cables, connectors and link speeds belong here.
 
-A **NIC (Network Interface Card)** connects a device to the network.
+### Layer 2 — Local Network (Data Link)
 
-## Next hop vs final destination
+Provides local delivery using **MAC addresses**. Switches forward frames toward the next hop.
+
+A hop is a step from a host or router to the next host or router. A Layer 2 switch extends the local network and does not count as a routed hop.
+
+### Layer 3 — Internet (Network)
+
+Uses **IP addresses** to identify the source and final destination. Routers examine the destination IP address to choose the next network path.
+
+### Layer 4 — Transport
+
+Uses **port numbers** to identify application processes on each host. For example, a web server may listen on TCP port 80 while an FTP server listens on TCP port 21 on the same host.
+
+TCP provides features such as reliable delivery; UDP is simpler and has lower overhead.
+
+### Layer 5 — Application
+
+Defines the format and meaning of messages exchanged between applications. Examples include HTTP/HTTPS for web traffic, FTP/TFTP for files and SMTP/POP3/IMAP for email.
+
+Ordinary switches and routers forward traffic without needing to interpret the application's message.
+
+## 3. Local delivery vs end-to-end delivery
+
+Consider this path:
 
 ```text
-PC1 ── SW1 ── R1 ── SW2 ── Server
-└── first hop ─┘└── second hop ──┘
+PC1 ─ SW1 ─ R1 ─ R2 ─ SW2 ─ SRV1
 ```
 
-PC1 opens an HTTPS connection to the server over TCP. Three pieces of information guide delivery at different stages.
+PC1 sends an HTTP request to SRV1.
 
-| Layer | Destination on the first link | What happens at R1 |
+- **Transport:** The destination TCP port (80) identifies the web service on SRV1.
+- **Internet:** The destination IP address identifies SRV1, even though several networks must be crossed.
+- **Data Link:** The destination MAC address identifies the next hop, initially R1. At each routed hop, a new frame is built for the next local link.
+
+The destination IP normally stays the same throughout the journey (assuming no NAT); the destination MAC changes at each routed hop.
+
+## 4. Encapsulation and decapsulation
+
+**Encapsulation** is the process of adding control information as data moves down the protocol stack.
+
+| Layer | What is added | Protocol Data Unit (PDU) |
 | --- | --- | --- |
-| 2 — Ethernet | R1’s LAN MAC | R1 builds a new frame addressed to the server’s MAC. |
-| 3 — IP | Server’s IP address | R1 uses this address to choose the outgoing interface. |
-| 4 — TCP | Port 443 | The port stays the same so the server can deliver the request to its HTTPS service. |
+| Application | Application message | Data |
+| Transport | TCP or UDP header | Segment (TCP) / datagram (UDP) |
+| Internet | IP header | Packet |
+| Data Link | Ethernet header and FCS trailer | Frame |
+| Physical | Encodes the frame as signals | Bits |
 
-SW1 and SW2 forward frames within each LAN. Only R1 moves the packet between networks.
+Data → Segment/datagram → Packet → Frame → Bits
 
-**TCP (Transmission Control Protocol)** provides reliable, ordered delivery by tracking data and retransmitting missing segments. **UDP (User Datagram Protocol)** has less overhead and leaves recovery to the application.
+A **payload** is the content carried inside a PDU, excluding its own header and trailer. A packet carries a segment or datagram; a frame carries a packet.
 
-**ICMP (Internet Control Message Protocol)** operates at Layer 3, not Layer 4.
+**Decapsulation** reverses the process at the receiver. Each layer examines and removes its own control information before passing the payload upward.
 
-At Layer 5, HTTP/HTTPS support web browsing, FTP/TFTP transfer files, and SMTP/POP3/IMAP handle email.
+## 5. How layers interact
 
-End hosts interpret these messages; ordinary forwarding doesn’t require reading their contents.
+- **Adjacent-layer interaction:** A layer uses the layer below it and provides a service to the layer above it on the same device.
+- **Same-layer interaction:** A protocol communicates logically with its equivalent layer on another device, such as HTTP with HTTP or TCP with TCP.
 
-## Encapsulation and decapsulation
+Layers are modular. For example, an HTTP application can use Ethernet or Wi-Fi without changing the meaning of its requests.
 
-**Encapsulation** adds headers as data moves down the sender’s stack.
+## 6. TCP/IP vs OSI
 
-A **PDU (Protocol Data Unit)** is the unit of data at a given layer.
+The **OSI (Open Systems Interconnection)** reference model was developed by ISO (International Organization for Standardization). Its seven-layer terminology is still widely used even though modern networks primarily use TCP/IP.
 
-Its **payload** is what it carries.
-
-```text
-L5  Application data
-L4  Transport header + data                 = TCP segment / UDP datagram
-L3  IP header + segment or datagram         = Packet
-L2  Ethernet header + packet + trailer      = Frame
-L1  Bits transmitted as signals
-```
-
-**Payload depends on the layer.** Ethernet carries the entire IP packet. IP carries the TCP segment or UDP datagram.
-
-**Decapsulation** reverses the process.
-
-The receiver reconstructs the frame from bits, checks and removes the Ethernet header and trailer, then processes the IP and transport headers to deliver the data to the application.
-
-## How layers interact
-
-| Interaction | Example |
+| OSI layer | Five-layer TCP/IP model |
 | --- | --- |
-| Adjacent layers on one device | IP passes a packet to Ethernet for delivery over a local link. |
-| Same layer on different devices | The browser and web server interpret messages using the same HTTP rules. |
+| 7. Application | Application |
+| 6. Presentation | Application |
+| 5. Session | Application |
+| 4. Transport | Transport |
+| 3. Network | Internet |
+| 2. Data Link | Local Network |
+| 1. Physical | Physical |
 
-Layering lets one technology change without redesigning the rest.
+The Presentation layer handles representation of data (e.g. encoding); the Session layer manages communication sessions. In TCP/IP, these functions are included with application-layer protocols and software.
 
-A web application can use the same HTTP messages over Ethernet or Wi-Fi.
-
-## TCP/IP vs OSI
-
-The **ISO (International Organization for Standardization)** developed the **OSI (Open Systems Interconnection)** reference model.
-
-TCP/IP is the protocol suite used in practice; OSI layer numbers are common in networking discussions.
-
-| Five-layer TCP/IP model | Seven-layer OSI model |
-| --- | --- |
-| 5 — Application | 7 — Application, 6 — Presentation, 5 — Session |
-| 4 — Transport | 4 — Transport |
-| 3 — Internet | 3 — Network |
-| 2 — Local Network | 2 — Data Link |
-| 1 — Physical | 1 — Physical |
-
-This is why **Layer 7** usually means the application layer, even though it’s Layer 5 in the five-layer model.
+The original four-layer TCP/IP model combines Physical and Local Network into a single Link layer. JITL uses the five-layer teaching model. Application is often called Layer 7 when using OSI numbering.

@@ -1,66 +1,49 @@
-# CCNA — Day 23: EtherChannel
+# EtherChannel
 
-## Why EtherChannel Is Used
+**EtherChannel** combines several physical interfaces into one logical interface (Port-channel or Link Aggregation Group, LAG). STP treats the bundle as one link instead of blocking individual redundant links.
 
-**EtherChannel** combines multiple physical interfaces into one logical interface.
+## 1. Bandwidth and load balancing
 
-It is also called a **Port Channel** or **LAG (Link Aggregation Group)**.
+- Four active 1 Gbps links provide 4 Gbps aggregate bandwidth per direction.
+- One physical link can fail without bringing down the bundle if other members remain operational.
+- A single traffic flow is normally assigned to one member, so it cannot use all four gigabits.
+- STP can still block an entire Port-channel if separate logical paths form a loop.
 
-A single uplink can become congested when many access-layer hosts send traffic toward a distribution switch.
+**Oversubscription:** total access-link capacity exceeds uplink capacity. Excessive oversubscription can cause congestion.
 
-Simply adding parallel links creates a Layer 2 loop, so STP would normally block the redundant links.
+A hash of source/destination addresses selects a member. With source-MAC-only balancing, traffic from the same source uses the same member.
 
-EtherChannel solves both problems by bundling the links together:
+| Criteria | IOS methods |
+| --- | --- |
+| MAC addresses | `src-mac`, `dst-mac`, `src-dst-mac` |
+| IP addresses | `src-ip`, `dst-ip`, `src-dst-ip` |
 
-```text
-ASW1 ==================== DSW1
-      4 physical links
-        1 EtherChannel
+Supported inputs vary by platform, including Layer 4 ports. On the course switch, IP-based hashing falls back to MAC addresses for non-IP traffic.
+
 ```
-
-STP treats the entire EtherChannel as **one logical interface**, so the physical links can all forward without being individually blocked by STP.
-
-Up to **8 interfaces** can actively forward in one EtherChannel.
-
-LACP can place up to another **8 interfaces in standby**.
-
-## EtherChannel Load Balancing
-
-**Four 1 Gbps links provide 4 Gbps in aggregate.** A single flow normally stays on one member to keep frames in order, so it can use at most 1 Gbps. If one member fails, the three remaining links provide 3 Gbps in aggregate.
-
-The switch can select a member using source, destination or both MAC or IP addresses. With source MAC alone, every flow from the same source MAC takes the same link, even when the destinations differ.
-
-View the current method:
-
-```text
 SW1# show etherchannel load-balance
+SW1(config)# port-channel load-balance src-dst-ip
 ```
 
-Configure the method:
+## 2. Negotiation protocols
 
-```text
-SW1(config)# port-channel load-balance METHOD
+| Method | Initiates | Waits | Working pairs |
+| --- | --- | --- | --- |
+| PAgP (Cisco Port Aggregation Protocol) | desirable | auto | desirable + desirable/auto |
+| LACP (Link Aggregation Control Protocol) | active | passive | active + active/passive |
+| Static (no negotiation) | on | — | on + on |
+
+LACP is standardized (originally IEEE 802.3ad, now 802.1AX). Course limits: eight active members; LACP can also have eight standby members.
+
+Two waiting ports, different protocols or static + negotiated modes do not form a working bundle.
+
+## 3. Layer 2 EtherChannel
+
+Members must match speed, duplex, switchport mode, access VLAN or trunk native/allowed VLAN settings.
+
+Example: SW1 G0/1–2 and SW2 G0/3–4 use LACP.
+
 ```
-
-## EtherChannel Negotiation Methods
-
-| Method | Forms a channel | Doesn’t form a channel |
-| --- | --- | --- |
-| PAgP | `desirable + desirable` or `desirable + auto` | `auto + auto` |
-| LACP | `active + active` or `active + passive` | `passive + passive` |
-| Static | `on + on` | `on` with PAgP or LACP |
-
-> **Memory aid:** **Active and desirable start. Passive and auto wait.** Pair modes within the same protocol. Static uses `on` at both ends.
-
-**PAgP (Port Aggregation Protocol)** is Cisco proprietary.
-
-**LACP (Link Aggregation Control Protocol)** is the IEEE 802.3ad method.
-
-## Layer 2 EtherChannel Configuration
-
-Bundle two ports with LACP, then configure the logical trunk on each switch.
-
-```text
 SW1(config)# interface range g0/1 - 2
 SW1(config-if-range)# channel-group 1 mode active
 SW1(config-if-range)# exit
@@ -74,50 +57,56 @@ SW2(config)# interface port-channel 2
 SW2(config-if)# switchport mode trunk
 ```
 
-**`exit`** leaves the physical interface range. Select the Port-Channel to apply trunk settings to the whole bundle. Members on one switch share a group number. The other switch can use its own number.
+- `channel-group` creates the logical Port-channel and adds physical members.
+- Group numbers are locally significant; they need not match across the link.
+- Configure shared trunk/access settings on the Port-channel (propagated to its members).
+- Older dual-encapsulation switches may require `switchport trunk encapsulation dot1q` before trunk mode.
 
-To specify the protocol explicitly, use `channel-protocol lacp` or `channel-protocol pagp`.
+For PAgP, use desirable/auto instead. Static bundles use `channel-group 1 mode on` on both ends. Optional `channel-protocol lacp` or `channel-protocol pagp` on members restricts negotiation to that protocol.
 
-## Member Interface Requirements
+## 4. Layer 3 EtherChannel
 
-Interfaces in the same EtherChannel must have compatible settings, including:
+A routed bundle between multilayer switches functions as one Layer 3 interface. No STP runs across this routed link.
 
-- same speed
-- same duplex
-- same switchport mode: access or trunk
-- for trunks, the same allowed VLANs and native VLAN
-
-An interface with incompatible settings is excluded from the EtherChannel.
-
-## Verification Commands
-
-```text
-SW1# show etherchannel summary
-Group  Port-channel  Protocol  Ports
-1      Po1(SU)       LACP      Gi0/1(P) Gi0/2(P)
 ```
-
-`S` means Layer 2, `U` means in use. Check **both** members for `P`. A working Port-Channel can still have a missing member.
-
-| Command | What to check |
-| --- | --- |
-| `show etherchannel summary` | A **P** beside a physical interface means it is bundled |
-| `show etherchannel port-channel` | Details of the logical Port-Channel interfaces |
-| `show spanning-tree` | STP sees one logical interface rather than individual members |
-
-## Layer 3 EtherChannel
-
-A Layer 3 EtherChannel is a routed logical interface rather than a switchport.
-
-For this separate example, start with unused ports. Convert them to Layer 3 before adding them to the channel.
-
-```text
+SW1(config)# ip routing
 SW1(config)# interface range g0/1 - 2
 SW1(config-if-range)# no switchport
 SW1(config-if-range)# channel-group 1 mode active
 SW1(config-if-range)# exit
 SW1(config)# interface port-channel 1
 SW1(config-if)# ip address 10.0.0.1 255.255.255.252
+SW1(config-if)# no shutdown
 ```
 
-The IP belongs to **Po1**. An operational routed bundle appears as `Po1(RU)`.
+Use unused interfaces; peer uses 10.0.0.2/30 and active/passive LACP. For a static routed bundle (as in the lab), use `channel-group 1 mode on` on both ends instead.
+
+Convert members to Layer 3 before grouping; assign the IP on the logical interface only. Add routes toward remote LANs on each multilayer switch.
+
+## 5. Verify the bundle
+
+```
+SW1# show etherchannel summary
+Group  Port-channel  Protocol  Ports
+1      Po1(SU)       LACP      Gi0/1(P) Gi0/2(P)
+```
+
+| Flag | Meaning |
+| --- | --- |
+| S / R | Layer 2 / Layer 3 |
+| U | In use |
+| P | Physical member bundled |
+| D | Down |
+| s | Suspended |
+| I | Stand-alone |
+
+A working Layer 3 bundle displays RU; Layer 2 displays SU. Check P next to **every intended member**, since a bundle may operate with only some members active.
+
+| Command | Check |
+| --- | --- |
+| `show etherchannel port-channel` | Members, protocol and mode |
+| `show interfaces trunk` | Logical trunk and VLAN list |
+| `show spanning-tree` | One logical interface instead of member links |
+| `show ip interface brief` | Routed Port-channel IP and state |
+
+Shutting down the logical Port-channel disables the bundle and its members.

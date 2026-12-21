@@ -1,156 +1,122 @@
-# CCNA — Day 35: Extended ACLs
+# Extended Access Control Lists
 
-An **extended ACL (Access Control List)** can match the source and destination IPv4 addresses, the protocol and, for TCP or UDP, the source and destination ports.
+Extended IPv4 ACLs can match the Layer 3 protocol, source/destination addresses and Layer 4 ports.
 
-Extended ACL numbers are **100–199** and **2000–2699**.
+Number ranges: **100–199 and 2000–2699**. Named and numbered ACLs use the same matching logic.
 
-## How to read an extended rule
+## 1. Edit ACL entries
 
-```text
-deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 443
+Named ACL configuration mode also supports numbered ACLs.
+
+```
+R1(config)# ip access-list standard 10
+R1(config-std-nacl)# no 10
+R1(config-std-nacl)# 5 deny host 192.168.1.10
+R1(config-std-nacl)# exit
+R1(config)# ip access-list resequence 10 10 10
 ```
 
-| Part | Meaning |
+`no 10` deletes ACE sequence 10 inside ACL configuration mode. Resequence sets the first entry to 10 and increments by 10.
+
+Global `no access-list 10` deletes the entire list; use sequence numbers to remove individual ACEs safely.
+
+## 2. Extended ACL syntax
+
+```
+permit|deny protocol source [source-port] destination [destination-port]
+```
+
+| Protocol | IP protocol number |
+| --- | ---: |
+| ip (matches any IPv4 protocol) | — |
+| icmp | 1 |
+| tcp | 6 |
+| udp | 17 |
+| eigrp | 88 |
+| ospf | 89 |
+
+Use protocol keywords or supported protocol numbers. Port conditions apply to TCP/UDP; ICMP can match message types (e.g. echo).
+
+Source/destination address matching uses the same wildcard, host and any syntax as standard ACLs.
+
+### Port operators
+
+| Operator | Match |
 | --- | --- |
-| `deny` | Drop the packet if all conditions match |
-| `tcp` | Match TCP traffic |
-| `192.168.1.0 0.0.0.255` | From any host in this /24 |
-| `host 10.0.1.100` | To this server only |
-| `eq 443` | Destination port 443 (HTTPS over TCP) |
+| eq 80 | Exactly 80 |
+| neq 80 | All except 80 |
+| lt 1024 | Less than 1024 |
+| gt 1024 | Greater than 1024 |
+| range 10000 20000 | Inclusive range |
 
-If any condition fails, check the next entry.
+The position matters: a port operator immediately after the source address matches the source port. After the destination address it matches the destination port.
 
-**First match wins**, just as with standard ACLs.
-
-## Matching protocols and ports
-
-Use `ip` to match all IPv4 protocols.
-
-For a specific protocol, use its name or IP protocol number.
-
-| Protocol | ICMP | TCP | UDP | EIGRP | OSPF |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| IP protocol number | 1 | 6 | 17 | 88 | 89 |
-
-For HTTPS over TCP, the IPv4 header identifies **protocol 6**. The TCP header identifies **port 443**.
-
-For TCP and UDP, a port condition belongs to the address **immediately before it**.
-
-```text
-deny tcp any host 10.0.1.100 eq 443
-deny tcp host 10.0.1.100 eq 443 any
-```
-
-- First rule: traffic **to** the server’s destination port 443.
-- Second rule: traffic **from** the server’s source port 443.
-
-| Operator | Matches |
+| ACE | Meaning |
 | --- | --- |
-| `eq 443` | Only port 443 |
-| `neq 443` | Any port except 443 |
-| `gt 1023` | Ports above 1023 |
-| `lt 1024` | Ports below 1024 |
-| `range 20 21` | Ports 20 through 21, inclusive |
+| `deny tcp any host 10.0.1.100 eq 80` | Block HTTP to server |
+| `permit udp any host 10.0.1.100 eq 53` | Allow UDP DNS queries to server |
+| `deny udp any range 20000 30000 host 10.0.1.100` | Block source UDP ports 20000–30000 |
+| `deny icmp host 192.168.1.10 any echo` | Block ping requests from PC |
+| `permit ip any any` | Allow all remaining IPv4 traffic |
 
-> **Memory aid:** **lt** and **gt** exclude the boundary. **range** includes both ends. The port belongs to the address just before it.
+## 3. Configure an extended ACL
 
-## Configure an extended ACL
+Requirement: block HTTPS from 192.168.1.0/24 to server 10.0.1.100; permit other traffic. R1's G0/0 faces the source LAN.
 
-**Goal:** block TCP port 443 from `192.168.1.0/24` to `10.0.1.100`.
-
-Permit all other IPv4 traffic.
-
-Choose either method.
-
-### Numbered — global configuration mode
-
-```text
-R1(config)# access-list 101 deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 443
-R1(config)# access-list 101 permit ip any any
 ```
-
-### Named — ACL configuration mode
-
-```text
-R1(config)# ip access-list extended WEB_FILTER
+R1(config)# ip access-list extended WEB_POLICY
 R1(config-ext-nacl)# 10 deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 443
 R1(config-ext-nacl)# 20 permit ip any any
 R1(config-ext-nacl)# exit
-```
-
-Use `ip access-list extended 101` to open the numbered ACL in the same mode.
-
-**Why two `any` keywords?** The first means any source, the second any destination.
-
-Without `permit ip any any`, the implicit deny would drop all remaining IPv4 traffic.
-
-## Apply the ACL
-
-Place an extended ACL **near the source**.
-
-It can identify the unwanted traffic precisely and drop it before it crosses the network.
-
-```text
-192.168.1.0/24 → G0/0 [ R1 ] G0/1 → 10.0.1.100
-                   in
-```
-
-```text
 R1(config)# interface g0/0
-R1(config-if)# ip access-group WEB_FILTER in
+R1(config-if)# ip access-group WEB_POLICY in
 ```
 
-For the numbered version, use `ip access-group 101 in` instead.
+Use extended ACLs close to the **source** where practical, so unwanted traffic is dropped early.
 
-### Trace the first match
+Equivalent numbered syntax:
 
-From `192.168.1.50`, before editing the ACL below, all three packets enter G0/0.
-
-| Destination | First match | Reason |
-| --- | --- | --- |
-| `10.0.1.100` TCP 443 | 10 deny | Every condition matches |
-| `10.0.1.100` TCP 80 | 20 permit | Different destination port |
-| `10.0.1.100` ICMP Echo | 20 permit | ICMP bypasses the TCP rule |
-
-A successful ping is expected even when HTTPS is blocked. Check the counters while testing the actual service.
-
-## Edit individual entries
-
-Sequence numbers let you insert or remove one **ACE (Access Control Entry)** in a named or numbered ACL.
-
-To also block TCP port 80 to the same server, insert rule 15 **between 10 and 20**.
-
-After rule 20, it would never match because rule 20 permits everything.
-
-```text
-R1(config)# ip access-list extended WEB_FILTER
-R1(config-ext-nacl)# 15 deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 80
+```
+R1(config)# access-list 100 deny tcp 192.168.1.0 0.0.0.255 host 10.0.1.100 eq 443
+R1(config)# access-list 100 permit ip any any
 ```
 
-To remove only that entry:
+Apply using `ip access-group 100 in` instead of WEB_POLICY.
 
-```text
-R1(config-ext-nacl)# no 15
-R1(config-ext-nacl)# exit
+### Combine multiple requirements
+
+If the same interface/direction requires blocking both HTTPS to one server and all traffic to 10.0.2.0/24, add the second ACE before the general permit:
+
+```
+R1(config)# ip access-list extended WEB_POLICY
+R1(config-ext-nacl)# 15 deny ip 192.168.1.0 0.0.0.255 10.0.2.0 0.0.0.255
 ```
 
-**Watch the mode:** `no 15` inside ACL mode deletes entry 15.
+Do not attach a second ACL to the same interface/direction; it replaces the previous association.
 
-`no access-list 101` in global configuration deletes the entire numbered ACL 101.
+Ordinary IP ACLs are stateless: a permit for a request does not automatically permit its reply. Consider both directions when filtering reply traffic, especially with restrictive allowlists.
 
-If there’s no gap between entries, renumber them without changing their order:
+### Block DNS or both web services
 
-```text
-R1(config)# ip access-list resequence WEB_FILTER 10 10
+DNS can use both UDP and TCP, so block both when the requirement is to deny DNS access entirely. HTTP and HTTPS also require separate port matches.
+
+```
+R1(config)# ip access-list extended SERVICES
+R1(config-ext-nacl)# deny udp 172.16.1.0 0.0.0.255 host 10.0.1.100 eq 53
+R1(config-ext-nacl)# deny tcp 172.16.1.0 0.0.0.255 host 10.0.1.100 eq 53
+R1(config-ext-nacl)# deny tcp 172.16.2.0 0.0.0.255 host 10.0.2.100 eq 80
+R1(config-ext-nacl)# deny tcp 172.16.2.0 0.0.0.255 host 10.0.2.100 eq 443
+R1(config-ext-nacl)# permit ip any any
 ```
 
-The first `10` is the starting number.
+Use actual server addresses and apply the relevant rules on the source-facing inbound interfaces (or a common transit interface with the correct direction).
 
-The second is the increment: 10, 20, 30, …
+## 4. Verify the policy
 
-## Verify
-
-| Command | What to check |
+| Command | Check |
 | --- | --- |
-| `show ip access-lists WEB_FILTER` | Rule order, sequence numbers and match counters |
-| `show ip interface g0/0` | Confirm WEB_FILTER is applied inbound |
+| `show ip access-lists` | ACE order and match counters |
+| `show ip interface g0/0` | Correct ACL and direction |
+| `show running-config` | Actual rules and interface configuration |
+
+Try the blocked service and an allowed service. If rules are not matching, check protocol, source/destination, port placement, wildcard and ACE order. A successful ping does not prove HTTPS is allowed.

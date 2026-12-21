@@ -1,83 +1,88 @@
-# CCNA — Day 40: Simple Network Management Protocol (SNMP)
+# Simple Network Management Protocol (SNMP)
 
-## SNMP Overview
+**SNMP** allows a Network Management Station (NMS) to monitor and manage network devices, for example interface status, bandwidth counters, CPU usage and uptime.
 
-**SNMP** stands for **Simple Network Management Protocol**.
+## 1. Components
 
-SNMP allows network devices to be monitored and managed from a central system.
-
-| System | Software | Role |
-| --- | --- | --- |
-| NMS (Network Management Station) | SNMP manager | Monitors and manages devices |
-| Managed device | SNMP agent | Runs on the monitored router, switch or server |
-
-```text
-Manager ── read or write request ──→ Agent
-Manager ←──────── response ───────── Agent
-Manager ←──── event notification ─── Agent
-```
-
-## MIBs and OIDs
-
-A **MIB (Management Information Base)** is the structure containing the variables that can be monitored or managed through SNMP.
-
-Each variable is identified by an **OID (Object ID)**.
-
-OIDs form a hierarchy. To graph traffic on G0/1, the manager reads that interface’s incoming byte counter twice. If it rises by 600,000 bytes in 60 seconds, the average rate is **600,000 × 8 ÷ 60 = 80,000 bps**.
-
-## SNMP Versions
-
-| Version | Characteristics |
+| Component | Purpose |
 | --- | --- |
-| **SNMPv1** | Original version; basic community-string security |
-| **SNMPv2c** | Commonly used v2 version; adds improved operations such as GetBulk; community-string security |
-| **SNMPv3** | Most secure; supports stronger authentication and encryption features |
+| NMS (Network Management Station) | Runs SNMP manager software |
+| Managed device | Router, switch or other monitored device |
+| SNMP agent | Software on managed device that provides information |
+| MIB (Management Information Base) | Structured collection/definition of managed objects |
+| OID (Object Identifier) | Uniquely identifies an object in the MIB |
 
-## Read, write and response messages
+An OID is a hierarchical dotted number. For example, 1.3.6.1.2.1.1.5 identifies sysName; the scalar instance is 1.3.6.1.2.1.1.5.0.
 
-| Message | Direction | Purpose |
+A manager polls agents using UDP 161. Agents send notifications to the manager using UDP 162.
+
+## 2. SNMP messages
+
+| Class | Message | Purpose |
 | --- | --- | --- |
-| **Get** | Manager → Agent | Read specific OIDs |
-| **GetNext** | Manager → Agent | Find the next variable in the MIB |
-| **GetBulk** | Manager → Agent | Retrieve many values efficiently (SNMPv2c and later) |
-| **Set** | Manager → Agent | Change one or more managed values |
-| **Response** | Agent → Manager | Reply to the request |
+| Read | Get | Retrieve a specific object value |
+| Read | GetNext | Retrieve the next OID in the MIB tree |
+| Read | GetBulk | Retrieve several values efficiently |
+| Write | Set | Modify a writable managed object |
+| Notification | Trap | Unsolicited notification, no acknowledgment |
+| Notification | Inform | Notification requiring acknowledgment |
+| Response | Response | Replies to requests, including Inform |
 
-**Read-only** access allows monitoring.
+GetBulk and Inform were introduced in SNMPv2. Polling is initiated by the manager; traps/informs are initiated by the agent. Example: link goes down → agent sends a trap without waiting for a poll.
 
-**Read-write** access also allows changes through Set.
+## 3. SNMP versions
 
-## Notification Messages
-
-A periodic poll can miss a brief outage between readings. An agent configured for link notifications can report the change as it happens.
-
-| Exchange | Who starts it? | Destination | What comes back? |
-| --- | --- | --- | --- |
-| Get | Manager | Agent, UDP 161 | Response with the requested value |
-| Trap | Agent | Manager, UDP 162 | No acknowledgement |
-| Inform | Agent | Manager, UDP 162 | Response confirming receipt |
-
-> **Memory aid:** **161** is where the agent listens for questions. **162** is where the manager listens for news. An Inform expects confirmation, a Trap doesn’t.
-
-## Basic SNMPv2c Configuration
-
-Set the device’s contact and location:
-
-```text
-R1(config)# snmp-server contact CONTACT-INFO
-R1(config)# snmp-server location LOCATION
-```
-
-Choose the access level for the community string:
-
-| Global configuration command | Access |
+| Version | Security / features |
 | --- | --- |
-| `snmp-server community PASSWORD ro` | Read-only |
-| `snmp-server community PASSWORD rw` | Read-write |
+| SNMPv1 | Community string, no encryption |
+| SNMPv2c | Community string, no encryption; supports GetBulk and Inform |
+| SNMPv3 | Supports authentication, integrity and encryption |
 
-Set the notification destination, then select which traps to send:
+A community string acts as a shared password; it is sent in clear text in v1/v2c.
 
-```text
-R1(config)# snmp-server host IP-ADDRESS version 2c COMMUNITY-STRING
-R1(config)# snmp-server enable traps TRAP-TYPES
+| v3 security level | Authentication | Encryption |
+| --- | --- | --- |
+| noAuthNoPriv | No | No |
+| authNoPriv | Yes | No |
+| authPriv | Yes | Yes |
+
+SNMPv3 with authPriv is preferable for secure management.
+
+## 4. Configure SNMPv2c (course lab)
+
 ```
+R1(config)# snmp-server contact netadmin@example.com
+R1(config)# snmp-server location Lab
+R1(config)# snmp-server community LAB_READ ro
+R1(config)# snmp-server community LAB_WRITE rw
+R1(config)# snmp-server host 192.168.1.10 version 2c LAB_READ
+R1(config)# snmp-server enable traps snmp linkdown linkup
+R1(config)# snmp-server enable traps config
+```
+
+- ro: read-only community (polling).
+- rw: read-write community (permits Set operations on supported objects).
+- `snmp-server host`: notification destination, version and community.
+- `snmp-server enable traps`: selects notification types to send.
+
+The contact/location settings are optional. The NMS must use the matching community when polling. Polling can work without a configured notification host; the host and traps commands are for notifications.
+
+This v2c example is for the isolated course lab. Avoid using plaintext communities or unnecessary read-write access in production.
+
+## 5. Verify and query
+
+| Object | Standard scalar OID |
+| --- | --- |
+| System uptime (sysUpTime) | 1.3.6.1.2.1.1.3.0 |
+| System name (sysName) | 1.3.6.1.2.1.1.5.0 |
+| Interface count (ifNumber) | 1.3.6.1.2.1.2.1.0 |
+
+Interface tables can be explored via GetNext/GetBulk. In Packet Tracer's MIB Browser, enter the device IP, version and community, then issue Get requests for these objects.
+
+| Command | Check |
+| --- | --- |
+| `show snmp` | SNMP counters and agent information |
+| `show snmp community` | Configured communities (where supported) |
+| `show snmp host` | Notification targets |
+
+If polling fails, verify agent IP reachability, SNMP version/community, management ACLs and UDP 161. If polling works but traps do not, check the notification host, trap enablement and UDP 162.

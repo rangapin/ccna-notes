@@ -1,108 +1,62 @@
-# CCNA — Day 15: Subnetting (Part 3 — VLSM)
+# Subnetting (Part 3)
 
-## Check both subnet and host requirements
+**Variable Length Subnet Masks (VLSM)** divide one address block into subnets of different sizes, reducing wasted addresses.
 
-**Goal:** divide a /16 into at least 100 equal subnets with at least 500 usable hosts each.
+## 1. Allocate largest subnets first
 
-| Check | Calculation | Result |
-| --- | --- | --- |
-| Subnets | 2⁶ = 64 is too few; 2⁷ = 128 is enough | Borrow 7 bits |
-| Prefix | /16 + 7 | /23 |
-| Usable hosts | 9 host bits → 2⁹ − 2 | 510 per subnet |
+Given 192.168.1.0/24 and five networks needing 110, 45, 29, 8 and 2 hosts:
 
-**/23** (`255.255.254.0`) meets both requirements.
+1. Sort networks from largest to smallest.
+2. Select the smallest prefix that accommodates each host requirement.
+3. Allocate each subnet at the next available valid network boundary.
+4. Ensure the address ranges do not overlap and remain inside the original block.
 
-## Create 2,000 subnets from 10.0.0.0/8
+| Hosts needed | Host bits | Prefix | Usable hosts | Block size |
+| ---: | ---: | --- | ---: | ---: |
+| 110 | 7 | /25 | 126 | 128 |
+| 45 | 6 | /26 | 62 | 64 |
+| 29 | 5 | /27 | 30 | 32 |
+| 8 | 4 | /28 | 14 | 16 |
+| 2 | 2 | /30 | 2 | 4 |
 
-A Class A /8 starts with 24 host bits.
+An eight-host network requires /28, not /29, because /29 has only six traditional usable addresses.
 
-Ten borrowed bits give 1,024 subnets, but eleven give **2,048**.
+## 2. Work through the allocation
 
-```text
-New prefix:    /8 + 11 = /19
-Host bits:     32 − 19 = 13
-Usable hosts:  2¹³ − 2 = 8,190 per subnet
-```
+All addresses below begin with 192.168.1.
 
-## Class A Host Example
+| Network | First usable | Last usable | Broadcast |
+| --- | --- | --- | --- |
+| .0/25 | .1 | .126 | .127 |
+| .128/26 | .129 | .190 | .191 |
+| .192/27 | .193 | .222 | .223 |
+| .224/28 | .225 | .238 | .239 |
+| .240/30 | .241 | .242 | .243 |
 
-Given:
+**Remaining:** .244–.255, available for correctly aligned smaller blocks.
 
-```text
-10.217.182.223/11
-```
+A gateway may use any available host address; first or last usable is only a convention.
 
-A `/11` borrows 3 bits beyond the original `/8` network portion.
+### Why allocate largest first?
 
-The mask is `255.224.0.0`. The step is 256 − 224 = **32** in the second octet. Since 217 falls between 192 and 224, the block runs from 192 through 223.
+A /25 must start at .0 or .128. Placing small subnets in both halves of a /24 can leave no aligned /25, even if enough total addresses remain.
 
-```text
-Network:        10.192.0.0/11
-First usable:   10.192.0.1
-Broadcast:      10.223.255.255
-Last usable:    10.223.255.254
-```
+VLSM requires routing protocols that carry prefix lengths.
 
-A `/11` leaves **21 host bits**:
+## 3. Practice the method across octets
 
-```text
-2^21 - 2 = 2,097,150 usable hosts
-```
+For 10.217.43.5/11:
 
-## Fixed vs variable subnet sizes
+- /11 mask = 255.224.0.0.
+- Block size = 32 in the second octet.
+- 217 falls within the block beginning at 192 and ending at 223.
 
-| Method | Prefix lengths | When it fits |
-| --- | --- | --- |
-| **FLSM** (Fixed-Length Subnet Masks) | Same for every subnet | All subnets need the same size block |
-| **VLSM** (Variable-Length Subnet Masks) | Can differ between subnets | Different host counts would waste space with equal blocks |
+| Result | Value |
+| --- | --- |
+| Network | 10.192.0.0/11 |
+| Broadcast | 10.223.255.255 |
+| First usable | 10.192.0.1 |
+| Last usable | 10.223.255.254 |
+| Usable hosts | 2²¹ − 2 = 2,097,150 |
 
-## Allocate subnets with VLSM
-
-1. Sort the host requirements from **largest to smallest**.
-2. Choose the smallest block with enough usable addresses.
-3. Allocate it at the start of the available space.
-4. Find its broadcast address, then start the next block one address later.
-5. Repeat for the remaining requirements.
-
-**Why start large?** A /26 must begin on a multiple of 64. If a /28 takes .0–.15 first, the next /26 can only start at .64. That leaves a gap at .16–.63. Starting with the /26 lets the /28 follow immediately at .64.
-
-## Worked example: 192.168.1.0/24
-
-**Tokyo LAN A needs 110 hosts.**
-
-A /25 provides 2⁷ − 2 = **126 usable addresses**.
-
-The first block runs from `192.168.1.0` to `192.168.1.127`.
-
-**Toronto LAN B needs 45 hosts.**
-
-A /27 provides only 30 usable addresses, so choose a /26 with 62.
-
-```text
-Previous broadcast:  192.168.1.127
-Network:             192.168.1.128/26
-First usable:        192.168.1.129
-Last usable:         192.168.1.190
-Broadcast:           192.168.1.191
-Next network:        192.168.1.192
-```
-
-**The previous broadcast is not the next network address.**
-
-## Final allocation
-
-All addresses below begin with `192.168.1`.
-
-| Network | Needed | Subnet | Usable range | Capacity | Broadcast |
-| --- | ---: | --- | --- | ---: | --- |
-| Tokyo LAN A | 110 | `192.168.1.0/25` | .1–.126 | 126 | .127 |
-| Toronto LAN B | 45 | `192.168.1.128/26` | .129–.190 | 62 | .191 |
-| Toronto LAN A | 29 | `192.168.1.192/27` | .193–.222 | 30 | .223 |
-| Tokyo LAN B | 8 | `192.168.1.224/28` | .225–.238 | 14 | .239 |
-| Router link | 2 | `192.168.1.240/30` | .241–.242 | 2 | .243 |
-
-> **Memory aid:** Add **block sizes** to find the next start. Here, 128 + 64 + 32 = **224**. Count usable hosts only when checking capacity.
-
-**Why /28 for eight hosts?** A /29 contains eight addresses in total but only six usable addresses.
-
-**Check the allocation:** 128 + 64 + 32 + 16 + 4 = 244 addresses used. That leaves 12 addresses, `.244–.255`. They fit one more /30 at `.244` and a /29 at `.248`.
+Use the same method for every prefix: find the boundary octet, calculate the block size, identify the network, then calculate the broadcast and usable range.
